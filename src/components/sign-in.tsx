@@ -149,7 +149,7 @@ export function SignIn() {
     } finally { setBusy(false); }
   }
 
-  const title = mode === 'recovery' ? 'Recover your account' : mode === 'signup' ? 'Join your team' : 'Welcome back';
+  const title = mode === 'recovery' ? 'Recover your account' : mode === 'signup' ? 'Join your team' : 'Sign in';
   const actionLabel = busy ? 'Please wait…' : mode === 'recovery' ? (cooldown ? `Try again in ${cooldown}s` : 'Send recovery link') : mode === 'signup' ? 'Send secure sign-in link' : loginMethod === 'mobile' ? 'Sign in securely' : (cooldown ? `Email sent · ${cooldown}s` : 'Email me a sign-in link');
 
   return <main className="min-h-screen bg-[#f7f5f2] lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(440px,.95fr)]">
