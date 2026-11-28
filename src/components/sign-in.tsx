@@ -16,7 +16,7 @@ function authErrorMessage(error: unknown, action: AuthAction): string {
   const message = (value.message || '').toLowerCase();
   const code = (value.code || '').toLowerCase();
   if (value.status === 429 || code.includes('rate_limit') || message.includes('security purposes') || message.includes('too many requests')) {
-    const seconds = message.match(/after (\\d+) seconds?/);
+    const seconds = message.match(/after\\s+(\\d+)\\s+seconds?/i);
     return seconds
       ? `For your security, please wait ${seconds[1]} seconds before requesting another email. Check your inbox and spam folder first.`
       : 'Too many requests were made. Please wait a minute before trying again.';
