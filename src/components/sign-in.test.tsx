@@ -145,7 +145,7 @@ describe("SignIn mobile password", () => {
       </QueryClientProvider>,
     );
 
-    fireEvent.click(await screen.findByRole("button", { name: "Mobile number" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Mobile + password" }));
     fireEvent.change(screen.getByLabelText("Mobile number"), { target: { value: "9812345678" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "StrongPass123" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in with mobile" }));
