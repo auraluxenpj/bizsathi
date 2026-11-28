@@ -1,13 +1,40 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, Eye, EyeOff, LockKeyhole, ShieldCheck, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase, isSupabaseConfigured } from '@/integrations/supabase/client';
 import { Input } from '@/components/ui/input';
 import { isEmailLoginIdentifier } from '@/lib/login-identifier';
 import { validateSignup } from '@/lib/signup-validation';
 import { signInWithMobile } from '@/lib/mobile-login.functions';
+
+type AuthAction = 'email' | 'recovery' | 'mobile' | 'google';
+
+function authErrorMessage(error: unknown, action: AuthAction): string {
+  const value = error && typeof error === 'object' ? error as { message?: string; code?: string; status?: number } : {};
+  const message = (value.message || '').toLowerCase();
+  const code = (value.code || '').toLowerCase();
+  if (value.status === 429 || code.includes('rate_limit') || message.includes('security purposes') || message.includes('too many requests')) {
+    const seconds = message.match(/after (\\d+) seconds?/);
+    return seconds
+      ? `For your security, please wait ${seconds[1]} seconds before requesting another email. Check your inbox and spam folder first.`
+      : 'Too many requests were made. Please wait a minute before trying again.';
+  }
+  if (code === 'otp_disabled' || message.includes('otp_disabled')) {
+    return 'Email sign-in is temporarily unavailable. Please use Mobile number sign-in or contact your BizSathi administrator.';
+  }
+  if (message.includes('invalid') && (message.includes('token') || message.includes('link')) || message.includes('one-time token not found')) {
+    return 'This sign-in link has expired or has already been used. Return to sign-in and request a fresh link.';
+  }
+  if (message.includes('network') || message.includes('fetch')) {
+    return 'We could not reach the sign-in service. Check your internet connection and try again.';
+  }
+  if (action === 'mobile') return 'Mobile number or password is incorrect. Check your details and try again.';
+  if (action === 'google') return 'Google sign-in could not be completed. Please try again or use another sign-in method.';
+  if (action === 'recovery') return 'We could not send the recovery email. Check the address and try again.';
+  return 'We could not send your sign-in link. Check the email address and try again.';
+}
 
 export function SignIn() {
   const navigate = useNavigate();
@@ -16,10 +43,33 @@ export function SignIn() {
   const [error, setError] = useState('');
   const [pendingEmail, setPendingEmail] = useState('');
   const [signedIn, setSignedIn] = useState(false);
-  const [mode, setMode] = useState<'login'|'signup'|'recovery'>('login'); const [hasInvite, setHasInvite] = useState(false);
-  const [email, setEmail] = useState(''); const [mobile, setMobile] = useState(''); const [fullName, setFullName] = useState(''); const [identifier, setIdentifier] = useState(''); const [message, setMessage] = useState('');
-  const [loginMethod, setLoginMethod] = useState<'email'|'mobile'>('email'); const [password, setPassword] = useState('');
-  useEffect(() => { if (isSupabaseConfigured()) { supabase.auth.getUser().then(({ data }) => setSignedIn(Boolean(data.user))).catch(() => setSignedIn(false)); } setHasInvite(Boolean(sessionStorage.getItem('bizsathi-invite') || sessionStorage.getItem('bizsathi-team-token'))); }, []);
+  const [mode, setMode] = useState<'login'|'signup'|'recovery'>('login');
+  const [hasInvite, setHasInvite] = useState(false);
+  const [email, setEmail] = useState('');
+  const [mobile, setMobile] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [identifier, setIdentifier] = useState('');
+  const [message, setMessage] = useState('');
+  const [loginMethod, setLoginMethod] = useState<'email'|'mobile'>('email');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (isSupabaseConfigured()) {
+      supabase.auth.getUser().then(({ data }) => setSignedIn(Boolean(data.user))).catch(() => setSignedIn(false));
+    }
+    setHasInvite(Boolean(sessionStorage.getItem('bizsathi-invite') || sessionStorage.getItem('bizsathi-team-token')));
+  }, []);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setTimeout(() => setCooldown((current) => Math.max(0, current - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
+
+  function startCooldown() { setCooldown(30); }
+
   async function mobileLogin() {
     if (!isSupabaseConfigured()) return;
     setBusy(true); setError(''); setMessage('');
@@ -29,34 +79,39 @@ export function SignIn() {
       if (error) throw error;
       await queryClient.invalidateQueries();
       await navigate({ to: sessionStorage.getItem('bizsathi-team-token') ? '/join' : sessionStorage.getItem('bizsathi-invite') ? '/invite' : '/dashboard' });
-    } catch {
-      setError('Mobile number or password is incorrect.');
+    } catch (cause) {
+      setError(authErrorMessage(cause, 'mobile'));
     } finally { setBusy(false); }
   }
+
   async function loginWithGoogle() {
     if (!isSupabaseConfigured()) return;
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setMessage('');
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo: `${window.location.origin}/auth` },
       });
       if (error) throw error;
-    } catch { setError('Google sign-in could not be completed. Please try again.'); }
-    finally { setBusy(false); }
+    } catch (cause) {
+      setError(authErrorMessage(cause, 'google'));
+      setBusy(false);
+    }
   }
+
   async function emailLogin() {
     if (!isSupabaseConfigured()) return;
     setBusy(true); setError(''); setMessage('');
     try {
       if (mode === 'recovery') {
-        if (!isEmailLoginIdentifier(identifier)) throw new Error('invalid email');
+        if (!isEmailLoginIdentifier(identifier)) throw new Error('Enter a valid email address.');
         const { error } = await supabase.auth.resetPasswordForEmail(identifier.trim().toLowerCase(), { redirectTo: `${window.location.origin}/reset-password` });
         if (error) throw error;
-        setMessage('If this account exists, a recovery link will be sent to its email.');
+        startCooldown();
+        setMessage('If this account exists, a recovery link has been sent. Check your inbox and spam folder.');
       } else {
         if (mode === 'signup') {
-          if (!hasInvite) throw new Error('invitation required');
+          if (!hasInvite) throw new Error('An invitation is required to create an account.');
           const values = validateSignup({ fullName, email, mobile });
           const teamToken = sessionStorage.getItem('bizsathi-team-token');
           const emailRedirectTo = teamToken ? `${window.location.origin}/join#token=${encodeURIComponent(teamToken)}` : `${window.location.origin}/auth`;
@@ -71,6 +126,7 @@ export function SignIn() {
           if (error) throw error;
           if (data.session) { setSignedIn(true); await navigate({ to: '/join' }); return; }
           setPendingEmail(values.email);
+          startCooldown();
           setMessage('Open the secure link in your email to verify your address and continue with your invitation.');
           return;
         } else {
@@ -83,51 +139,91 @@ export function SignIn() {
             },
           });
           if (error) throw error;
-          setMessage('A secure sign-in link has been sent to your email. Open it on this device to access BizSathi.');
+          startCooldown();
+          setMessage('A secure sign-in link has been sent. Open it on this device to access BizSathi. Check your spam folder if it is missing.');
           return;
         }
-        await navigate({ to: sessionStorage.getItem('bizsathi-team-token') ? '/join' : sessionStorage.getItem('bizsathi-invite') ? '/invite' : '/dashboard' });
       }
-    } catch (e) { setError(mode === 'signup' && e instanceof Error && !(e as { status?: number }).status ? e.message : 'This request could not be completed. Check your details and try again.'); }
-    finally { setBusy(false); }
+    } catch (cause) {
+      setError(authErrorMessage(cause, mode === 'recovery' ? 'recovery' : 'email'));
+    } finally { setBusy(false); }
   }
-  const title = mode === 'recovery' ? 'Recover account' : mode === 'signup' ? 'Create account' : 'Sign in';
-  return <main className="flex min-h-screen items-center justify-center bg-secondary/40 px-4 py-10">
-    <div className="w-full max-w-sm">
-      <img src="/brand/bizsathi-logo.svg" alt="BizSathi by Auraluxe" className="mx-auto mb-6 h-14 w-auto max-w-full" />
-      <div className="rounded-2xl border bg-card p-6 shadow-sm">
-        {signedIn ? <div className="space-y-3">
-          <h1 className="brand text-xl font-semibold">You are signed in</h1>
-          <Button className="w-full" size="lg" onClick={() => navigate({ to: '/dashboard' })}>Open dashboard <ArrowUpRight /></Button>
-          <Button variant="outline" className="w-full" onClick={async () => { await queryClient.cancelQueries(); queryClient.clear(); await supabase.auth.signOut(); setSignedIn(false); await navigate({ to: '/auth', replace: true }); }}>Sign out</Button>
-        </div> : <>
-          <h1 className="brand text-xl font-semibold">{title}</h1>
-          {pendingEmail ? <div className="mt-5 space-y-4"><p className="text-sm">Confirmation email requested for {pendingEmail}.</p><Button className="w-full" disabled={busy} onClick={async () => { setBusy(true); setError(''); try { const token = sessionStorage.getItem('bizsathi-team-token'); const { error } = await supabase.auth.signInWithOtp({ email: pendingEmail, options: { shouldCreateUser: true, emailRedirectTo: token ? `${window.location.origin}/join#token=${encodeURIComponent(token)}` : `${window.location.origin}/auth` } }); if(error) throw error; setMessage('A new secure sign-in link was requested. Check your inbox and spam folder.'); } catch { setError('Could not resend the confirmation email. Please wait before trying again.'); } finally { setBusy(false); } }}>Resend confirmation email</Button><Button variant="outline" className="w-full" onClick={() => { setIdentifier(pendingEmail); setPendingEmail(''); setMode('login'); setMessage(''); }}>Back to sign-in</Button></div> : <form className="mt-5 space-y-4" onSubmit={e => { e.preventDefault(); if (mode === 'login' && loginMethod === 'mobile') { void mobileLogin(); } else { void emailLogin(); } }}>
-            {mode === 'login' && <div className="grid grid-cols-2 gap-2" role="group" aria-label="Sign-in method"><Button type="button" variant={loginMethod === 'email' ? 'default' : 'outline'} aria-pressed={loginMethod === 'email'} onClick={() => { setLoginMethod('email'); setError(''); setMessage(''); }}>Email</Button><Button type="button" variant={loginMethod === 'mobile' ? 'default' : 'outline'} aria-pressed={loginMethod === 'mobile'} onClick={() => { setLoginMethod('mobile'); setError(''); setMessage(''); }}>Mobile number</Button></div>}
-            {mode === 'signup' ? <>
-              <label className="block text-sm">Full name<Input className="mt-1 h-11" type="text" autoComplete="name" required minLength={2} maxLength={120} value={fullName} onChange={e => setFullName(e.target.value)} /></label>
-              <label className="block text-sm">Email<Input className="mt-1 h-11" type="email" autoComplete="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} /></label>
-              <label className="block text-sm">Mobile number<Input className="mt-1 h-11" type="tel" inputMode="numeric" autoComplete="tel" required maxLength={20} placeholder="98XXXXXXXX" value={mobile} onChange={e => setMobile(e.target.value)} /></label>
-            </> : <>
-              <label className="block text-sm">{mode === 'recovery' ? 'Email' : loginMethod === 'mobile' ? 'Mobile number' : 'Email address'}<Input className="mt-1 h-11" type={mode === 'recovery' || loginMethod === 'email' ? 'text' : 'tel'} inputMode={mode === 'login' && loginMethod === 'mobile' ? 'tel' : undefined} autoComplete="username" required maxLength={mode === 'login' && loginMethod === 'mobile' ? 40 : 254} value={identifier} onChange={e => setIdentifier(e.target.value)} placeholder={mode === 'login' && loginMethod === 'mobile' ? '98XXXXXXXX' : 'you@example.com'} /></label>
-              {mode === 'login' && loginMethod === 'mobile' && <label className="block text-sm">Password<Input className="mt-1 h-11" type="password" autoComplete="current-password" required minLength={8} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} /></label>}
-            </>}
-            <Button className="h-11 w-full" disabled={busy || !isSupabaseConfigured()}>{busy ? 'Please wait…' : mode === 'recovery' ? 'Send recovery link' : mode === 'signup' ? 'Send secure sign-in link' : loginMethod === 'mobile' ? 'Sign in with mobile' : 'Email me a sign-in link'}</Button>
-            <div className="flex flex-wrap justify-between gap-2 text-sm">
-              {(hasInvite || mode === 'signup') && <Button type="button" variant="link" className="h-auto p-0" onClick={() => { setMode(mode === 'signup' ? 'login' : 'signup'); setError(''); setMessage(''); }}>{mode === 'signup' ? 'Already have an account?' : 'Create account'}</Button>}
-              <Button type="button" variant="link" className="h-auto p-0" onClick={() => { setMode(mode === 'recovery' ? 'login' : 'recovery'); setError(''); setMessage(''); }}>{mode === 'recovery' ? 'Back to sign-in' : 'Forgot password?'}</Button>
-            </div>
-          </form>}
-          {mode !== 'recovery' && !pendingEmail && <>
-            <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" /></div>
-            <div className="grid gap-2">
-              <Button variant="outline" className="h-11" disabled={busy || !isSupabaseConfigured()} onClick={loginWithGoogle}>Continue with Google</Button>
-            </div>
-          </>}
-        </>}
-        {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
-        {message && <p role="status" className="mt-4 text-sm">{message}</p>}
+
+  const title = mode === 'recovery' ? 'Recover your account' : mode === 'signup' ? 'Join your team' : 'Welcome back';
+  const actionLabel = busy ? 'Please wait…' : mode === 'recovery' ? (cooldown ? `Try again in ${cooldown}s` : 'Send recovery link') : mode === 'signup' ? 'Send secure sign-in link' : loginMethod === 'mobile' ? 'Sign in securely' : (cooldown ? `Email sent · ${cooldown}s` : 'Email me a sign-in link');
+
+  return <main className="min-h-screen bg-[#f7f5f2] lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(440px,.95fr)]">
+    <aside className="relative hidden min-h-screen overflow-hidden bg-[#4b1728] px-12 py-12 text-white lg:flex lg:flex-col lg:justify-between xl:px-20">
+      <div className="absolute inset-0 opacity-[0.12]" style={{ backgroundImage: 'radial-gradient(circle at 20% 20%, #f2d9c5 0, transparent 34%), radial-gradient(circle at 85% 80%, #d4a6a9 0, transparent 30%)' }} />
+      <div className="relative">
+        <img src="/brand/bizsathi-logo.svg" alt="BizSathi by Auraluxe" className="h-14 w-auto brightness-0 invert" />
       </div>
-    </div>
+      <div className="relative max-w-xl pb-10">
+        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm text-white/85">
+          <Sparkles className="h-4 w-4" /> Your business, in sync
+        </div>
+        <h2 className="text-4xl font-semibold leading-tight tracking-tight xl:text-5xl">Run your business with clarity.</h2>
+        <p className="mt-5 max-w-md text-base leading-7 text-white/75">One workspace for your people, inventory, sales and accounts — built to keep everyday business moving.</p>
+        <div className="mt-10 grid gap-4 text-sm text-white/85">
+          <div className="flex items-center gap-3"><CheckCircle2 className="h-5 w-5 text-[#e7c9b5]" /> Connected business operations</div>
+          <div className="flex items-center gap-3"><CheckCircle2 className="h-5 w-5 text-[#e7c9b5]" /> Access based on your role and business</div>
+          <div className="flex items-center gap-3"><CheckCircle2 className="h-5 w-5 text-[#e7c9b5]" /> Secure access across desktop and mobile</div>
+        </div>
+      </div>
+      <div className="relative flex items-center gap-2 text-xs text-white/55"><ShieldCheck className="h-4 w-4" /> Secure business access · BizSathi by Auraluxe</div>
+    </aside>
+
+    <section className="flex min-h-screen items-center justify-center px-4 py-8 sm:px-8">
+      <div className="w-full max-w-md">
+        <div className="mb-7 flex justify-center lg:hidden">
+          <img src="/brand/bizsathi-logo.svg" alt="BizSathi by Auraluxe" className="h-14 w-auto" />
+        </div>
+        <div className="rounded-3xl border border-[#e9e2dc] bg-white p-6 shadow-[0_20px_60px_rgba(55,30,34,0.08)] sm:p-9">
+          {signedIn ? <div className="space-y-4">
+            <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700"><CheckCircle2 className="h-6 w-6" /></div>
+            <h1 className="text-2xl font-semibold tracking-tight text-[#321b23]">You are signed in</h1>
+            <p className="text-sm text-muted-foreground">Your BizSathi workspace is ready.</p>
+            <Button className="h-12 w-full bg-[#641f37] hover:bg-[#4b1728]" size="lg" onClick={() => navigate({ to: '/dashboard' })}>Open dashboard <ArrowUpRight /></Button>
+            <Button variant="outline" className="w-full" onClick={async () => { await queryClient.cancelQueries(); queryClient.clear(); await supabase.auth.signOut(); setSignedIn(false); await navigate({ to: '/auth', replace: true }); }}>Sign out</Button>
+          </div> : <>
+            <div className="mb-7">
+              <div className="mb-3 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#8a5363]"><LockKeyhole className="h-3.5 w-3.5" /> Secure workspace access</div>
+              <h1 className="text-2xl font-semibold tracking-tight text-[#321b23] sm:text-[1.8rem]">{title}</h1>
+              <p className="mt-2 text-sm leading-6 text-[#766b6c]">{mode === 'recovery' ? 'We’ll help you get back into your BizSathi account.' : mode === 'signup' ? 'Use the email address linked to your team invitation.' : 'Sign in to continue to your business workspace.'}</p>
+            </div>
+            {pendingEmail ? <div className="space-y-4">
+              <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4 text-sm text-emerald-900"><CheckCircle2 className="mb-2 h-5 w-5" /><p className="font-medium">Check your email</p><p className="mt-1 break-all">{pendingEmail}</p><p className="mt-2 text-emerald-800">Open the secure link to verify your address and continue.</p></div>
+              <Button className="h-11 w-full bg-[#641f37] hover:bg-[#4b1728]" disabled={busy || cooldown > 0} onClick={async () => { setBusy(true); setError(''); try { const token = sessionStorage.getItem('bizsathi-team-token'); const { error } = await supabase.auth.signInWithOtp({ email: pendingEmail, options: { shouldCreateUser: true, emailRedirectTo: token ? `${window.location.origin}/join#token=${encodeURIComponent(token)}` : `${window.location.origin}/auth` } }); if (error) throw error; startCooldown(); setMessage('A new secure link has been requested. Check your inbox and spam folder.'); } catch (cause) { setError(authErrorMessage(cause, 'email')); } finally { setBusy(false); } }}>{busy ? 'Please wait…' : cooldown ? `Resend in ${cooldown}s` : 'Resend confirmation email'}</Button>
+              <Button variant="outline" className="w-full" onClick={() => { setIdentifier(pendingEmail); setPendingEmail(''); setMode('login'); setMessage(''); setError(''); }}>Back to sign-in</Button>
+            </div> : <form className="space-y-4" onSubmit={e => { e.preventDefault(); if (mode === 'login' && loginMethod === 'mobile') { void mobileLogin(); } else { void emailLogin(); } }}>
+              {mode === 'login' && <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#f5f1ef] p-1" role="group" aria-label="Sign-in method">
+                <button type="button" className={`rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${loginMethod === 'email' ? 'bg-white text-[#4b1728] shadow-sm' : 'text-[#766b6c] hover:text-[#321b23]'}`} aria-pressed={loginMethod === 'email'} onClick={() => { setLoginMethod('email'); setError(''); setMessage(''); }}>Email link</button>
+                <button type="button" className={`rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${loginMethod === 'mobile' ? 'bg-white text-[#4b1728] shadow-sm' : 'text-[#766b6c] hover:text-[#321b23]'}`} aria-pressed={loginMethod === 'mobile'} onClick={() => { setLoginMethod('mobile'); setError(''); setMessage(''); }}>Mobile + password</button>
+              </div>}
+              {mode === 'signup' ? <>
+                <label className="block text-sm font-medium text-[#493b3e]">Full name<Input className="mt-1.5 h-12 rounded-xl border-[#e6ded9]" type="text" autoComplete="name" required minLength={2} maxLength={120} value={fullName} onChange={e => setFullName(e.target.value)} /></label>
+                <label className="block text-sm font-medium text-[#493b3e]">Email<Input className="mt-1.5 h-12 rounded-xl border-[#e6ded9]" type="email" autoComplete="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} /></label>
+                <label className="block text-sm font-medium text-[#493b3e]">Mobile number<Input className="mt-1.5 h-12 rounded-xl border-[#e6ded9]" type="tel" inputMode="numeric" autoComplete="tel" required maxLength={20} placeholder="98XXXXXXXX" value={mobile} onChange={e => setMobile(e.target.value)} /></label>
+              </> : <>
+                <label className="block text-sm font-medium text-[#493b3e]">{mode === 'recovery' ? 'Email address' : loginMethod === 'mobile' ? 'Mobile number' : 'Email address'}<Input className="mt-1.5 h-12 rounded-xl border-[#e6ded9]" type={mode === 'recovery' || loginMethod === 'email' ? 'email' : 'tel'} inputMode={mode === 'login' && loginMethod === 'mobile' ? 'tel' : undefined} autoComplete="username" required maxLength={mode === 'login' && loginMethod === 'mobile' ? 40 : 254} value={identifier} onChange={e => setIdentifier(e.target.value)} placeholder={mode === 'login' && loginMethod === 'mobile' ? '98XXXXXXXX' : 'you@example.com'} /></label>
+                {mode === 'login' && loginMethod === 'mobile' && <label className="block text-sm font-medium text-[#493b3e]">Password<div className="relative mt-1.5"><Input className="h-12 rounded-xl border-[#e6ded9] pr-12" type={showPassword ? 'text' : 'password'} autoComplete="current-password" required minLength={8} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} /><button type="button" className="absolute inset-y-0 right-3 flex items-center text-muted-foreground" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(value => !value)}>{showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div></label>}
+              </>}
+              <Button className="h-12 w-full rounded-xl bg-[#641f37] text-sm font-semibold hover:bg-[#4b1728]" disabled={busy || !isSupabaseConfigured() || (cooldown > 0 && (mode === 'recovery' || (mode === 'login' && loginMethod === 'email')))}>{actionLabel}</Button>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-sm">
+                {(hasInvite || mode === 'signup') && <Button type="button" variant="link" className="h-auto p-0 text-[#6a2a40]" onClick={() => { setMode(mode === 'signup' ? 'login' : 'signup'); setError(''); setMessage(''); }}>{mode === 'signup' ? 'Already have an account?' : 'Join with an invitation'}</Button>}
+                <Button type="button" variant="link" className="ml-auto h-auto p-0 text-[#6a2a40]" onClick={() => { setMode(mode === 'recovery' ? 'login' : 'recovery'); setError(''); setMessage(''); }}>{mode === 'recovery' ? 'Back to sign-in' : 'Forgot password?'}</Button>
+              </div>
+            </form>}
+            {mode !== 'recovery' && !pendingEmail && <div className="mt-6">
+              <div className="mb-4 flex items-center gap-3 text-xs text-[#9b9090]"><span className="h-px flex-1 bg-[#eee8e4]" />or continue with<span className="h-px flex-1 bg-[#eee8e4]" /></div>
+              <Button variant="outline" className="h-12 w-full rounded-xl border-[#e6ded9] bg-white" disabled={busy || !isSupabaseConfigured()} onClick={loginWithGoogle}>Continue with Google</Button>
+            </div>}
+          </>}
+          {error && <p role="alert" className="mt-5 rounded-xl border border-red-100 bg-red-50 px-3 py-3 text-sm leading-5 text-red-800">{error}</p>}
+          {message && <p role="status" className="mt-5 rounded-xl border border-[#eee3e5] bg-[#faf6f6] px-3 py-3 text-sm leading-5 text-[#5e3342]">{message}</p>}
+        </div>
+        <p className="mt-5 text-center text-xs text-[#94898a]">Protected access for your business team · BizSathi by Auraluxe</p>
+      </div>
+    </section>
   </main>;
 }
