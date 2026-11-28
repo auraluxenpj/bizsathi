@@ -73,7 +73,7 @@ describe("SignIn email OTP", () => {
       </QueryClientProvider>,
     );
 
-    fireEvent.click(await screen.findByRole("button", { name: "Create account" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Join with an invitation" }));
     fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Test Employee" } });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "employee@example.com" } });
     fireEvent.change(screen.getByLabelText("Mobile number"), { target: { value: "9812345678" } });
@@ -148,7 +148,7 @@ describe("SignIn mobile password", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Mobile + password" }));
     fireEvent.change(screen.getByLabelText("Mobile number"), { target: { value: "9812345678" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "StrongPass123" } });
-    fireEvent.click(screen.getByRole("button", { name: "Sign in with mobile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sign in securely" }));
 
     await waitFor(() => {
       expect(mobileMocks.signInWithMobile).toHaveBeenCalledWith({ data: { mobile: "9812345678", password: "StrongPass123" } });
