@@ -94,7 +94,16 @@ describe("SignIn email OTP", () => {
     expect(screen.getByRole("status")).toHaveTextContent("secure link");
   });
 
-  it("explains email rate limits instead of showing a generic login error", async () => {\n    authMocks.signInWithOtp.mockResolvedValue({ data: { user: null, session: null }, error: { status: 429, code: "over_email_send_rate_limit", message: "For security purposes, you can only request this after 26 seconds." } });\n    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });\n    render(<QueryClientProvider client={queryClient}><SignIn /></QueryClientProvider>);\n    fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "owner@example.com" } });\n    fireEvent.click(screen.getByRole("button", { name: "Email me a sign-in link" }));\n    expect(await screen.findByRole("alert")).toHaveTextContent("wait 26 seconds");\n  });\n\n  it("sends a passwordless email link and uses the BizSathi product name", async () => {
+  it("explains email rate limits instead of showing a generic login error", async () => {
+    authMocks.signInWithOtp.mockResolvedValue({ data: { user: null, session: null }, error: { status: 429, code: "over_email_send_rate_limit", message: "For security purposes, you can only request this after 26 seconds." } });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={queryClient}><SignIn /></QueryClientProvider>);
+    fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "owner@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Email me a sign-in link" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("wait 26 seconds");
+  });
+
+  it("sends a passwordless email link and uses the BizSathi product name", async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={queryClient}>
