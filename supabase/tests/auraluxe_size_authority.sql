@@ -23,7 +23,7 @@ BEGIN
   INSERT INTO public.business_access_role_permissions(business_id,role_id,permission)
   VALUES(business_id,access_role_id,'inventory.create');
   INSERT INTO public.business_member_access_roles(business_id,user_id,role_id,is_default)
-  VALUES(business_id,owner_id,access_role_id,true);
+  VALUES(business_id,owner_id,access_role_id,false);
 
   -- Exercise the ordinary BizSathi path as an authenticated business owner.
   PERFORM set_config(
