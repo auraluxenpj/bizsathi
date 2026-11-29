@@ -2,6 +2,10 @@
 -- BizSathi catalogue writes must not create, replace, or clear size lists.
 -- The trusted service-role AURALUXE sync marker is the only permitted writer.
 BEGIN;
+-- Use the actual database role as well as JWT claims; changing claims alone
+-- does not grant service_role privileges inside PostgreSQL.
+SET LOCAL ROLE service_role;
+SELECT set_config('request.jwt.claims','{"role":"service_role"}',true);
 DO $test$
 DECLARE
   owner_id uuid := gen_random_uuid();
@@ -19,12 +23,6 @@ BEGIN
   -- This regression isolates the size-authority trigger from the unrelated
   -- inventory permission resolver. Use a role-only service claim without the
   -- AURALUXE marker: the trigger must still discard untrusted size values.
-  PERFORM set_config(
-    'request.jwt.claims',
-    jsonb_build_object('role','service_role')::text,
-    true
-  );
-
   -- A BizSathi-created product must not inherit size values from the form/import.
   INSERT INTO public.products(id,business_id,name,category,catalogue_sizes)
   VALUES(product_id,business_id,'AURALUXE size test product','Test',ARRAY['S','M','L']::text[]);
@@ -37,11 +35,6 @@ BEGIN
 
   -- Seed an existing AURALUXE-owned list through the same trusted path used by
   -- the inbound integration, then verify normal BizSathi edits cannot replace it.
-  PERFORM set_config(
-    'request.jwt.claims',
-    jsonb_build_object('role','service_role')::text,
-    true
-  );
   PERFORM set_config('app.catalogue_sync_origin','auraluxe',true);
   UPDATE public.products SET catalogue_sizes=ARRAY['S','M','L']::text[] WHERE id=product_id;
   IF NOT EXISTS (
@@ -51,9 +44,11 @@ BEGIN
     RAISE EXCEPTION 'Trusted AURALUXE sync must be allowed to set sizes';
   END IF;
 
+  RESET ROLE;
+  SET LOCAL ROLE authenticated;
   PERFORM set_config(
     'request.jwt.claims',
-    jsonb_build_object('role','authenticated')::text,
+    jsonb_build_object('sub',owner_id,'role','authenticated')::text,
     true
   );
   PERFORM set_config('app.catalogue_sync_origin','',true);
