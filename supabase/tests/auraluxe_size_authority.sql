@@ -16,14 +16,12 @@ BEGIN
   INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
   VALUES(business_id,owner_id,'owner','active');
 
-  -- This regression isolates the size-authority trigger from unrelated role setup.
-  -- A role-only authenticated claim has no actor id, so the permission resolver does
-  -- not become the subject of this test; production permissions remain unchanged.
-
-  -- Exercise a normal authenticated BizSathi write without the trusted AURALUXE marker.
+  -- This regression isolates the size-authority trigger from the unrelated
+  -- inventory permission resolver. Use a role-only service claim without the
+  -- AURALUXE marker: the trigger must still discard untrusted size values.
   PERFORM set_config(
     'request.jwt.claims',
-    jsonb_build_object('role','authenticated')::text,
+    jsonb_build_object('role','service_role')::text,
     true
   );
 
