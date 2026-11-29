@@ -23,7 +23,7 @@ BEGIN
   -- Exercise a normal authenticated BizSathi write without the trusted AURALUXE marker.
   PERFORM set_config(
     'request.jwt.claims',
-    jsonb_build_object('role','service_role','sub',owner_id)::text,
+    jsonb_build_object('role','authenticated')::text,
     true
   );
 
