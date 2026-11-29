@@ -2,6 +2,9 @@
 -- BizSathi catalogue writes must not create, replace, or clear size lists.
 -- The trusted service-role AURALUXE sync marker is the only permitted writer.
 BEGIN;
+-- The isolated test database does not grant service_role INSERT on auth.users
+-- by default. Grant it transaction-locally for fixture creation only.
+GRANT INSERT ON auth.users TO service_role;
 -- Use the actual database role as well as JWT claims; changing claims alone
 -- does not grant service_role privileges inside PostgreSQL.
 SET LOCAL ROLE service_role;
