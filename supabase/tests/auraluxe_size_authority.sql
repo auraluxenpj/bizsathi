@@ -7,9 +7,9 @@ BEGIN;
 INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
 VALUES ('e1070000-0000-4000-8000-000000000099','auraluxe-size-authority-test@example.invalid',now(),'{}'::jsonb,now(),now());
 INSERT INTO public.businesses(id,name,created_by)
-VALUES ('e1070000-0000-4000-8000-000000000199','AURALUXE size authority test','e1070000-0000-4000-8000-000000000099');
+VALUES ('c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01','AURALUXE size authority test','e1070000-0000-4000-8000-000000000099');
 INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
-VALUES ('e1070000-0000-4000-8000-000000000199','e1070000-0000-4000-8000-000000000099','owner','active');
+VALUES ('c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01','e1070000-0000-4000-8000-000000000099','owner','active');
 
 -- Exercise the ordinary BizSathi insert as a real authenticated business owner.
 SET LOCAL ROLE authenticated;
@@ -17,7 +17,7 @@ SELECT set_config('request.jwt.claims',
   '{"sub":"e1070000-0000-4000-8000-000000000099","role":"authenticated"}',true);
 INSERT INTO public.products(id,business_id,name,category,catalogue_sizes)
 VALUES ('e1070000-0000-4000-8000-000000000299',
-        'e1070000-0000-4000-8000-000000000199',
+        'c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01',
         'AURALUXE size test product','Test',ARRAY['S','M','L']::text[]);
 DO $test$
 BEGIN
