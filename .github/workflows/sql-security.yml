@@ -32,8 +32,19 @@ jobs:
         with:
           version: v2.stable
 
+      - name: Stage Supabase-layer migrations for ordered replay
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/bizsathi-supabase-migrations
+          while IFS= read -r migration; do
+            mv "${migration}" /tmp/bizsathi-supabase-migrations/
+          done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -print | sort)
+          # Keep the directory present but empty so Supabase can initialise
+          # its local platform schema before the repository's Drizzle schema.
+          mkdir -p supabase/migrations
+
       - name: Start isolated local Supabase stack
-        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,inbucket
 
       - name: Apply early test-only compatibility bootstrap
         run: |
@@ -58,6 +69,18 @@ jobs:
             fi
           done < <(find drizzle/migrations -maxdepth 1 -type f -name '*.sql' -print | sort)
 
+      - name: Replay Supabase-layer migrations after Drizzle schema
+        run: |
+          set -euo pipefail
+          DB_CONTAINER="$(docker ps --filter 'name=supabase_db_' --format '{{.Names}}' | head -n1)"
+          test -n "${DB_CONTAINER}" || { echo "Local Supabase database container was not found"; exit 1; }
+          mapfile -t migrations < <(find /tmp/bizsathi-supabase-migrations -maxdepth 1 -type f -name '*.sql' -print | sort)
+          for migration in "${migrations[@]}"; do
+            echo "::group::Applying ${migration} after Drizzle schema"
+            docker exec -i "${DB_CONTAINER}" psql -U postgres -d postgres --no-psqlrc --set ON_ERROR_STOP=1 < "${migration}"
+            echo "::endgroup::"
+          done
+
       - name: Run Stage 1 and Stage 2 SQL security regression tests
         run: |
           set -euo pipefail
@@ -77,6 +100,7 @@ jobs:
             supabase/tests/website_inventory_reservations.sql \
             supabase/tests/auraluxe_catalogue_authority.sql \
             supabase/tests/auraluxe_catalogue_mapping_persistence.sql \
+            supabase/tests/auraluxe_size_authority.sql \
             supabase/tests/rental_property_management.sql; do
             echo "::group::Running ${test_file}"
             docker exec -i "${DB_CONTAINER}" psql -U postgres -d postgres --no-psqlrc --set ON_ERROR_STOP=1 < "${test_file}"
