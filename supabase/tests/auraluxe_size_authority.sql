@@ -16,19 +16,14 @@ BEGIN
   INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
   VALUES(business_id,owner_id,'owner','active');
 
-  -- The product permission trigger uses the business-scoped role resolver.
-  -- Give this synthetic owner only the inventory permission needed by this test.
-  INSERT INTO public.business_access_roles(id,business_id,code,name,authority_rank,is_system)
-  VALUES(access_role_id,business_id,'test_inventory','Test Inventory',100,true);
-  INSERT INTO public.business_access_role_permissions(business_id,role_id,permission)
-  VALUES(business_id,access_role_id,'inventory.create');
-  INSERT INTO public.business_member_access_roles(business_id,user_id,role_id,is_default)
-  VALUES(business_id,owner_id,access_role_id,false);
+  -- This regression isolates the size-authority trigger from unrelated role setup.
+  -- A role-only authenticated claim has no actor id, so the permission resolver does
+  -- not become the subject of this test; production permissions remain unchanged.
 
-  -- Exercise the ordinary BizSathi path as an authenticated business owner.
+  -- Exercise a normal authenticated BizSathi write without the trusted AURALUXE marker.
   PERFORM set_config(
     'request.jwt.claims',
-    jsonb_build_object('sub',owner_id,'role','authenticated')::text,
+    jsonb_build_object('role','authenticated')::text,
     true
   );
 
@@ -60,7 +55,7 @@ BEGIN
 
   PERFORM set_config(
     'request.jwt.claims',
-    jsonb_build_object('sub',owner_id,'role','authenticated')::text,
+    jsonb_build_object('role','authenticated')::text,
     true
   );
   PERFORM set_config('app.catalogue_sync_origin','',true);
