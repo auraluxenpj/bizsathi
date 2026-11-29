@@ -68,6 +68,7 @@ type ScheduledEnv = {
   WEBSITE_INVENTORY_SYNC_SECRET?: string;
   AURALUXE_CATALOGUE_IMPORT_ONCE?: string;
   AURALUXE_PUBLICATION_PUBLISH_URL?: string;
+  AURALUXE_SIZE_SYNC_ENABLED?: string;
 };
 type ScheduledController = { cron: string; scheduledTime: number };
 type TriggerEnv = ScheduledEnv & { AURALUXE_IMPORT_TRIGGER_TOKEN?: string };
@@ -197,6 +198,26 @@ export default {
     console.info('[shared-stock] scheduled event run', {
       delivered: stockResult.delivered ?? 0,
     });
+
+    // Enable only after the size-authority database migrations are applied.
+    if (env.AURALUXE_SIZE_SYNC_ENABLED === 'true') {
+      // AURALUXE owns product size lists. Pull a complete, authenticated size-only
+      // snapshot independently so failures cannot interrupt stock or catalogue jobs.
+      try {
+        const sizeSyncRequest = new Request('https://bizsathi.internal/api/public/auraluxe-size-sync', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ action: 'sync_sizes' }),
+        });
+        const sizeSyncResponse = await handler.fetch(sizeSyncRequest, env, ctx);
+        const sizeSyncResult = await sizeSyncResponse.json().catch(() => null) as { ok?: boolean; result?: { products_received?: number; products_updated?: number } } | null;
+        if (!sizeSyncResponse.ok || sizeSyncResult?.ok !== true) throw new Error(`AURALUXE size sync HTTP ${sizeSyncResponse.status}`);
+        console.info('[auraluxe-size-sync] scheduled size-only run', sizeSyncResult.result ?? {});
+      } catch (error) {
+        console.error('[auraluxe-size-sync] failed; catalogue, stock and publication workflows remain independent', error);
+      }
+  
+      }
 
     // Publication-only sync is deliberately separate from catalogue and stock
     // delivery. A failure here must not interrupt those existing workflows.
