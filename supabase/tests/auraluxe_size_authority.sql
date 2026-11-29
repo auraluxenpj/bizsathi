@@ -36,10 +36,11 @@ DO UPDATE SET is_default=true,assigned_by=EXCLUDED.assigned_by,assigned_at=now()
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims',
   '{"sub":"e1070000-0000-4000-8000-000000000099","role":"authenticated"}',true);
-INSERT INTO public.products(id,business_id,name,category,catalogue_sizes)
+INSERT INTO public.products(id,business_id,name,category,catalogue_sizes,auraluxe_product_id)
 VALUES ('e1070000-0000-4000-8000-000000000299',
         'c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01',
-        'AURALUXE size test product','Test',ARRAY['S','M','L']::text[]);
+        'AURALUXE size test product','Test',ARRAY['S','M','L']::text[],
+        'e1070000-0000-4000-8000-000000000098');
 DO $test$
 BEGIN
   IF NOT EXISTS (
@@ -73,6 +74,24 @@ BEGIN
 END
 $trusted$;
 
+-- The dedicated service RPC accepts only a complete product-ID/size-list
+-- snapshot and updates no operational fields.
+SELECT public.apply_auraluxe_product_sizes(
+  'c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01',
+  '[{"product_id":"e1070000-0000-4000-8000-000000000098","sizes":["XS","S","M"]}]'::jsonb
+);
+DO $rpc$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.products
+     WHERE id='e1070000-0000-4000-8000-000000000299'
+       AND catalogue_sizes=ARRAY['XS','S','M']::text[]
+  ) THEN
+    RAISE EXCEPTION 'AURALUXE size RPC must update the mapped product size list';
+  END IF;
+END
+$rpc$;
+
 -- Return to the ordinary BizSathi owner. Non-size edits remain allowed, while
 -- size edits and marker-only attempts must preserve the AURALUXE-owned list.
 RESET ROLE;
@@ -92,9 +111,9 @@ BEGIN
     SELECT 1 FROM public.products
      WHERE id='e1070000-0000-4000-8000-000000000299'
        AND name='Name change allowed'
-       AND catalogue_sizes=ARRAY['S','M','L']::text[]
+       AND catalogue_sizes=ARRAY['XS','S','M']::text[]
   ) THEN
-    RAISE EXCEPTION 'BizSathi update must preserve the existing AURALUXE size list';
+    RAISE EXCEPTION 'BizSathi update must preserve the latest AURALUXE size list';
   END IF;
 END
 $normal$;
@@ -118,7 +137,7 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.products
      WHERE id='e1070000-0000-4000-8000-000000000299'
-       AND catalogue_sizes=ARRAY['S','M','L']::text[]
+       AND catalogue_sizes=ARRAY['XS','S','M']::text[]
   ) THEN
     RAISE EXCEPTION 'AURALUXE sync marker alone must not bypass size authority';
   END IF;
