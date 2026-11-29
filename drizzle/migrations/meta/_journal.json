@@ -491,6 +491,13 @@
       "when": 1795768200002,
       "tag": "0139_auraluxe_size_pull_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1795768200003,
+      "tag": "0140_auraluxe_size_order_preservation",
+      "breakpoints": true
     }
   ]
 }
