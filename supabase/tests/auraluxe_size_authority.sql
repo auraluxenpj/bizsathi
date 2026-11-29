@@ -64,6 +64,11 @@ BEGIN
     RAISE EXCEPTION 'BizSathi update must preserve the existing AURALUXE size list';
   END IF;
 
+  -- Reverse catalogue publication must never contain a sizes field.
+  IF pg_get_functiondef('public.enqueue_auraluxe_catalogue_variant(uuid)'::regprocedure) ILIKE '%''sizes''%' THEN
+    RAISE EXCEPTION 'BizSathi outbound catalogue payload must not include sizes';
+  END IF;
+
   -- The marker by itself is insufficient without service-role authentication.
   PERFORM set_config('app.catalogue_sync_origin','auraluxe',true);
   UPDATE public.products SET catalogue_sizes=ARRAY['XS','S','M','L','XL']::text[] WHERE id=product_id;
