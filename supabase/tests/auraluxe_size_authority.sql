@@ -1,5 +1,6 @@
 -- AURALUXE size authority regression test.
--- Confirms BizSathi cannot add or alter product size lists through any write path.
+-- BizSathi catalogue writes must not create, replace, or clear size lists.
+-- The trusted service-role AURALUXE sync marker is the only permitted writer.
 BEGIN;
 DO $test$
 DECLARE
@@ -12,38 +13,48 @@ BEGIN
   INSERT INTO public.businesses(id,name,created_by)
   VALUES(business_id,'AURALUXE size authority test',owner_id);
 
-  BEGIN
-    INSERT INTO public.products(id,business_id,name,category,catalogue_sizes)
-    VALUES(product_id,business_id,'Must not accept imported sizes','Test',ARRAY['S','M','L']::text[]);
-    RAISE EXCEPTION 'Expected AURALUXE size insert guard to reject imported size values';
-  EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM NOT LIKE 'Product sizes are managed in AURALUXE%' THEN RAISE; END IF;
-  END;
-
+  -- A BizSathi-created product must not inherit size values from the form/import.
   INSERT INTO public.products(id,business_id,name,category,catalogue_sizes)
-  VALUES(product_id,business_id,'AURALUXE size test product','Test','{}'::text[]);
-
-  UPDATE public.products SET name='Name change allowed' WHERE id=product_id;
-  IF NOT EXISTS (
-    SELECT 1 FROM public.products
-     WHERE id=product_id AND name='Name change allowed' AND catalogue_sizes='{}'::text[]
-  ) THEN
-    RAISE EXCEPTION 'Non-size product edits must remain available without changing sizes';
-  END IF;
-
-  BEGIN
-    UPDATE public.products SET catalogue_sizes=ARRAY['XS','S','M','L','XL']::text[]
-     WHERE id=product_id;
-    RAISE EXCEPTION 'Expected AURALUXE size update guard to reject changed size values';
-  EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM NOT LIKE 'Product sizes are managed in AURALUXE%' THEN RAISE; END IF;
-  END;
-
+  VALUES(product_id,business_id,'AURALUXE size test product','Test',ARRAY['S','M','L']::text[]);
   IF NOT EXISTS (
     SELECT 1 FROM public.products
      WHERE id=product_id AND catalogue_sizes='{}'::text[]
   ) THEN
-    RAISE EXCEPTION 'Rejected size update changed the stored size list';
+    RAISE EXCEPTION 'BizSathi insert must ignore incoming size values';
+  END IF;
+
+  -- Seed an existing AURALUXE-owned list through the same trusted path used by
+  -- the inbound integration, then verify normal BizSathi edits cannot replace it.
+  PERFORM set_config('request.jwt.claim.role','service_role',true);
+  PERFORM set_config('app.catalogue_sync_origin','auraluxe',true);
+  UPDATE public.products SET catalogue_sizes=ARRAY['S','M','L']::text[] WHERE id=product_id;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.products
+     WHERE id=product_id AND catalogue_sizes=ARRAY['S','M','L']::text[]
+  ) THEN
+    RAISE EXCEPTION 'Trusted AURALUXE sync must be allowed to set sizes';
+  END IF;
+
+  PERFORM set_config('request.jwt.claim.role','authenticated',true);
+  PERFORM set_config('app.catalogue_sync_origin','',true);
+  UPDATE public.products SET name='Name change allowed' WHERE id=product_id;
+  UPDATE public.products SET catalogue_sizes=ARRAY['XS','S','M','L','XL']::text[] WHERE id=product_id;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.products
+     WHERE id=product_id AND name='Name change allowed'
+       AND catalogue_sizes=ARRAY['S','M','L']::text[]
+  ) THEN
+    RAISE EXCEPTION 'BizSathi update must preserve the existing AURALUXE size list';
+  END IF;
+
+  -- The marker by itself is insufficient without service-role authentication.
+  PERFORM set_config('app.catalogue_sync_origin','auraluxe',true);
+  UPDATE public.products SET catalogue_sizes=ARRAY['XS','S','M','L','XL']::text[] WHERE id=product_id;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.products
+     WHERE id=product_id AND catalogue_sizes=ARRAY['S','M','L']::text[]
+  ) THEN
+    RAISE EXCEPTION 'AURALUXE sync marker alone must not bypass size authority';
   END IF;
 END
 $test$;
