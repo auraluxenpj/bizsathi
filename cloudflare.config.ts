@@ -9,6 +9,7 @@ export default defineConfig({
     compatibilityFlags: ["nodejs_compat", "global_fetch_strictly_public"],
     env: {
       AURALUXE_WEBSITE_INVENTORY_API_URL: bindings.text("https://www.auraluxe.com.np/api/public/bizsathi-inventory"),
+      AURALUXE_SIZE_SYNC_ENABLED: bindings.text("true"),
     },
     observability: {
       enabled: true,
