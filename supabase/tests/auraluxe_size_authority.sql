@@ -2,22 +2,21 @@
 -- BizSathi catalogue writes must not create, replace, or clear size lists.
 -- The trusted service-role AURALUXE sync marker is the only permitted writer.
 BEGIN;
--- The isolated test database does not grant service_role INSERT on auth.users
--- by default. Grant it transaction-locally for fixture creation only.
-GRANT INSERT ON auth.users TO service_role;
+-- Create the auth fixture as the database migration/test runner, before
+-- switching to service_role (which intentionally cannot insert auth.users).
+INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
+VALUES ('e1070000-0000-4000-8000-000000000099','auraluxe-size-authority-test@example.invalid',now(),'{}'::jsonb,now(),now());
 -- Use the actual database role as well as JWT claims; changing claims alone
 -- does not grant service_role privileges inside PostgreSQL.
 SET LOCAL ROLE service_role;
 SELECT set_config('request.jwt.claims','{"role":"service_role"}',true);
 DO $test$
 DECLARE
-  owner_id uuid := gen_random_uuid();
+  owner_id uuid := 'e1070000-0000-4000-8000-000000000099';
   business_id uuid := gen_random_uuid();
   product_id uuid := gen_random_uuid();
   access_role_id uuid := gen_random_uuid();
 BEGIN
-  INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
-  VALUES(owner_id,'auraluxe-size-authority-test+'||owner_id||'@example.invalid',now(),'{}'::jsonb,now(),now());
   INSERT INTO public.businesses(id,name,created_by)
   VALUES(business_id,'AURALUXE size authority test',owner_id);
   INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
