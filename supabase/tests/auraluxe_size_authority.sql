@@ -7,6 +7,7 @@ DECLARE
   owner_id uuid := gen_random_uuid();
   business_id uuid := gen_random_uuid();
   product_id uuid := gen_random_uuid();
+  access_role_id uuid := gen_random_uuid();
 BEGIN
   INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
   VALUES(owner_id,'auraluxe-size-authority-test+'||owner_id||'@example.invalid',now(),'{}'::jsonb,now(),now());
@@ -14,6 +15,15 @@ BEGIN
   VALUES(business_id,'AURALUXE size authority test',owner_id);
   INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
   VALUES(business_id,owner_id,'owner','active');
+
+  -- The product permission trigger uses the business-scoped role resolver.
+  -- Give this synthetic owner only the inventory permission needed by this test.
+  INSERT INTO public.business_access_roles(id,business_id,code,name,authority_rank,is_system)
+  VALUES(access_role_id,business_id,'test_inventory','Test Inventory',100,true);
+  INSERT INTO public.business_access_role_permissions(business_id,role_id,permission)
+  VALUES(business_id,access_role_id,'inventory.create');
+  INSERT INTO public.business_member_access_roles(business_id,user_id,role_id,is_default)
+  VALUES(business_id,owner_id,access_role_id,true);
 
   -- Exercise the ordinary BizSathi path as an authenticated business owner.
   PERFORM set_config(
