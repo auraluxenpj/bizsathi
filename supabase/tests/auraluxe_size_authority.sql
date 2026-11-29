@@ -12,6 +12,15 @@ BEGIN
   VALUES(owner_id,'auraluxe-size-authority-test+'||owner_id||'@example.invalid',now(),'{}'::jsonb,now(),now());
   INSERT INTO public.businesses(id,name,created_by)
   VALUES(business_id,'AURALUXE size authority test',owner_id);
+  INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
+  VALUES(business_id,owner_id,'owner','active');
+
+  -- Exercise the ordinary BizSathi path as an authenticated business owner.
+  PERFORM set_config(
+    'request.jwt.claims',
+    jsonb_build_object('sub',owner_id,'role','authenticated')::text,
+    true
+  );
 
   -- A BizSathi-created product must not inherit size values from the form/import.
   INSERT INTO public.products(id,business_id,name,category,catalogue_sizes)
@@ -25,7 +34,11 @@ BEGIN
 
   -- Seed an existing AURALUXE-owned list through the same trusted path used by
   -- the inbound integration, then verify normal BizSathi edits cannot replace it.
-  PERFORM set_config('request.jwt.claim.role','service_role',true);
+  PERFORM set_config(
+    'request.jwt.claims',
+    jsonb_build_object('role','service_role')::text,
+    true
+  );
   PERFORM set_config('app.catalogue_sync_origin','auraluxe',true);
   UPDATE public.products SET catalogue_sizes=ARRAY['S','M','L']::text[] WHERE id=product_id;
   IF NOT EXISTS (
@@ -35,7 +48,11 @@ BEGIN
     RAISE EXCEPTION 'Trusted AURALUXE sync must be allowed to set sizes';
   END IF;
 
-  PERFORM set_config('request.jwt.claim.role','authenticated',true);
+  PERFORM set_config(
+    'request.jwt.claims',
+    jsonb_build_object('sub',owner_id,'role','authenticated')::text,
+    true
+  );
   PERFORM set_config('app.catalogue_sync_origin','',true);
   UPDATE public.products SET name='Name change allowed' WHERE id=product_id;
   UPDATE public.products SET catalogue_sizes=ARRAY['XS','S','M','L','XL']::text[] WHERE id=product_id;
