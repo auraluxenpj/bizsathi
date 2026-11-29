@@ -11,6 +11,27 @@ VALUES ('c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01','AURALUXE size authority test','e
 INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
 VALUES ('c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01','e1070000-0000-4000-8000-000000000099','owner','active');
 
+-- The product INSERT trigger checks the explicit inventory.create grant.
+-- Seed the standard owner access bundle and make that permission explicit so
+-- the test exercises size authority rather than failing at authorization.
+SELECT public.seed_business_access_roles('c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01');
+INSERT INTO public.business_access_role_permissions(business_id,role_id,permission)
+SELECT 'c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01',r.id,'inventory.create'
+FROM public.business_access_roles r
+WHERE r.business_id='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01'
+  AND r.code='legacy_owner'
+ON CONFLICT DO NOTHING;
+INSERT INTO public.business_member_access_roles
+  (business_id,user_id,role_id,assigned_by,is_default)
+SELECT 'c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01',
+       'e1070000-0000-4000-8000-000000000099',r.id,
+       'e1070000-0000-4000-8000-000000000099',true
+FROM public.business_access_roles r
+WHERE r.business_id='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01'
+  AND r.code='legacy_owner'
+ON CONFLICT (business_id,user_id,role_id)
+DO UPDATE SET is_default=true,assigned_by=EXCLUDED.assigned_by,assigned_at=now();
+
 -- Exercise the ordinary BizSathi insert as a real authenticated business owner.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims',
