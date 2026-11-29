@@ -44,7 +44,7 @@ jobs:
           mkdir -p supabase/migrations
 
       - name: Start isolated local Supabase stack
-        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,inbucket
 
       - name: Apply early test-only compatibility bootstrap
         run: |
