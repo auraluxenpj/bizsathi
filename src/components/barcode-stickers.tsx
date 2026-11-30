@@ -35,7 +35,10 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat,price:
     const name=doc.splitTextToSize(product.name,f.width-inset*2)[0]||'';
     doc.text(name,x+f.width/2,y+3.1,{align:'center'});
     doc.addImage(barcodeCanvas.toDataURL('image/png'),'PNG',barcodeX,y+4.2,barcodeWidth,barcodeHeight,undefined,'FAST');
-    const metaY=y+barcodeHeight+5;
+    // Position text from the barcode image's true bottom edge. jsPDF text uses
+    // a baseline, so leave enough clearance for the full glyph height.
+    const barcodeBottom=y+4.2+barcodeHeight;
+    const metaY=barcodeBottom+1.8;
     doc.setFont('helvetica','normal');
     doc.setFontSize(5.5);
     const metaText=product.modelCode? `SKU: ${product.sku}   Model: ${product.modelCode}` : `SKU: ${product.sku}`;
@@ -43,7 +46,7 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat,price:
     if(price){
       doc.setFont('helvetica','normal');
       doc.setFontSize(6.2);
-      doc.text(`NPR ${stickerMoney.format(product.price)}`,x+f.width/2,y+barcodeHeight+8.1,{align:'center'});
+      doc.text(`NPR ${stickerMoney.format(product.price)}`,x+f.width/2,metaY+3.2,{align:'center'});
     }
   };
   pages.forEach((page,pageIndex)=>{
