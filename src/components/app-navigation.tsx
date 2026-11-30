@@ -24,7 +24,7 @@ import './sutra-ui-refresh.css';
 export function AppNavigation({ children, pathname }: { children: ReactNode; pathname: string }) {
  useApplyAppearance(); const load = useServerFn(listBusinesses); const client = useQueryClient(); const navigate = useNavigate(); const search = useSearch({ strict: false });
  const [person, setPerson] = useState(''); const [avatar, setAvatar] = useState(''); const [compact, setCompact] = useState(false); const [mobileOpen, setMobileOpen] = useState(false);
- const businesses = useQuery({ queryKey: ['businesses'], queryFn: () => load() });
+ const businesses = useQuery({ queryKey: ['businesses'], queryFn: () => load(), staleTime: 15_000 });
  const loadRentalAccess = useServerFn(getRentalAccess);
  const rentalAccess = useQuery({ queryKey: ['rental-access'], queryFn: () => loadRentalAccess(), retry: false });
  const businessId = businesses.data?.[0]?.id ?? '';
@@ -66,10 +66,12 @@ export function AppNavigation({ children, pathname }: { children: ReactNode; pat
  useEffect(() => { if (permissionsReady && billingStaff && shouldRedirectBillingStaff(pathname)) void navigate({ to: '/pos', replace: true }); }, [permissionsReady, billingStaff, pathname, navigate]);
  function toggleCompact() { setCompact(prev => { const next = !prev; try { localStorage.setItem('bizsathi.sidebar.compact', String(next)); } catch { /* Keep the in-memory preference when local storage is unavailable. */ } return next; }); }
  async function signOut() { await client.cancelQueries(); client.clear(); await supabase.auth.signOut(); await navigate({ to: '/auth', replace: true }); }
- if (businesses.isPending || rentalAccess.isPending) return <main className="flex min-h-screen items-center justify-center px-6 text-sm text-muted-foreground" role="status">Checking BizSathi workspace access…</main>;
+ // Only the Rental screen waits for its separate membership lookup; regular business
+ // screens can render as soon as AURALUXE workspace access is verified.
+ if (businesses.isPending || (isRentalRoute && rentalAccess.isPending)) return <main className="flex min-h-screen items-center justify-center px-6 text-sm text-muted-foreground" role="status">Checking BizSathi workspace access…</main>;
  if (businesses.error && !isRentalRoute) return <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center px-6 text-center"><h1 className="brand text-2xl">Workspace access could not be verified</h1><p role="alert" className="mt-3 text-sm text-muted-foreground">{businesses.error.message}</p><Button className="mt-5" onClick={() => client.invalidateQueries({ queryKey: ['businesses'] })}>Try again</Button></main>;
- // AURALUXE remains the existing commerce workspace; Rental Property Management has its own membership boundary.
- if (!businesses.data?.length && !canAccessRental) return <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center px-6 text-center"><Building2 className="size-10 text-primary" /><h1 className="brand mt-5 text-2xl">AURALUXE access required</h1><p className="mt-3 text-sm text-muted-foreground">Your account is not linked to the AURALUXE workspace yet. Ask an AURALUXE administrator for a staff invitation, then sign in again after accepting it.</p><Button variant="outline" className="mt-5" onClick={signOut}>Sign out</Button></main>;
+ // Do not show a false "no access" state while the separate rental membership check is still running.
+ if (!businesses.data?.length && !canAccessRental && !rentalAccess.isPending) return <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center px-6 text-center"><Building2 className="size-10 text-primary" /><h1 className="brand mt-5 text-2xl">AURALUXE access required</h1><p className="mt-3 text-sm text-muted-foreground">Your account is not linked to the AURALUXE workspace yet. Ask an AURALUXE administrator for a staff invitation, then sign in again after accepting it.</p><Button variant="outline" className="mt-5" onClick={signOut}>Sign out</Button></main>;
  if (permissionsReady && billingStaff && shouldRedirectBillingStaff(pathname)) return <main className="flex min-h-screen items-center justify-center px-6 text-sm text-muted-foreground" role="status">Opening billing workspace…</main>;
  const extras = [
   { name: 'Quotations / estimates', to: '/quotations' }, { name: 'Transactions', to: '/transactions' }, { name: 'All reports', to: '/reports' }, { name: 'Stock ledger', to: '/inventory' }, { name: 'Credit reminder', to: '/credit-reminder' },
