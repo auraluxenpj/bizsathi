@@ -15,7 +15,7 @@ function Barcode({value,onReady}:{value:string;onReady?:(ok:boolean)=>void}) {
 }
 const stickerMoney = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 function Sticker({product,price}:{product:LabelProduct;price:boolean}) {
-  return <div className="barcode-sticker"><p className="sticker-name">{product.name}</p><Barcode value={stickerValue(product)}/><p className="sticker-code">{product.sku}</p>{product.modelCode&&<p className="sticker-model">Model: {product.modelCode}</p>}{price&&<p className="sticker-price">NPR {stickerMoney.format(product.price)}</p>}</div>;
+  return <div className="barcode-sticker"><p className="sticker-name">{product.name}</p><Barcode value={stickerValue(product)}/><div className="sticker-meta"><span className="sticker-meta-item sticker-meta-left"><span className="sticker-meta-label">SKU</span><span className="sticker-code">{product.sku}</span></span>{product.modelCode&&<span className="sticker-meta-item sticker-meta-right"><span className="sticker-meta-label">Model Name</span><span className="sticker-model">{product.modelCode}</span></span>}</div>{price&&<p className="sticker-price">NPR {stickerMoney.format(product.price)}</p>}</div>;
 }
 
 function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat,price:boolean) {
@@ -35,20 +35,24 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat,price:
     const name=doc.splitTextToSize(product.name,f.width-inset*2)[0]||'';
     doc.text(name,x+f.width/2,y+3.1,{align:'center'});
     doc.addImage(barcodeCanvas.toDataURL('image/png'),'PNG',barcodeX,y+4.2,barcodeWidth,barcodeHeight,undefined,'FAST');
+    const metaY=y+barcodeHeight+6.2;
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(5.2);
+    doc.text('SKU',x+inset,metaY,{align:'left'});
     doc.setFont('courier','normal');
-    doc.setFontSize(6.3);
-    doc.text(doc.splitTextToSize(product.sku,f.width-inset*2)[0]||'',x+f.width/2,y+barcodeHeight+6.1,{align:'center'});
-    let detailOffset=0;
+    doc.setFontSize(6);
+    doc.text(doc.splitTextToSize(product.sku, f.width*0.46)[0]||'',x+inset,metaY+2.2,{align:'left'});
     if(product.modelCode){
       doc.setFont('helvetica','normal');
-      doc.setFontSize(5.8);
-      doc.text(doc.splitTextToSize(`Model: ${product.modelCode}`,f.width-inset*2)[0]||'',x+f.width/2,y+barcodeHeight+8.2,{align:'center'});
-      detailOffset=2.1;
+      doc.setFontSize(5.2);
+      doc.text('Model Name',x+f.width-inset,metaY,{align:'right'});
+      doc.setFontSize(6);
+      doc.text(doc.splitTextToSize(product.modelCode, f.width*0.46)[0]||'',x+f.width-inset,metaY+2.2,{align:'right'});
     }
     if(price){
       doc.setFont('helvetica','normal');
       doc.setFontSize(6.2);
-      doc.text(`NPR ${stickerMoney.format(product.price)}`,x+f.width/2,y+barcodeHeight+9.1+detailOffset,{align:'center'});
+      doc.text(`NPR ${stickerMoney.format(product.price)}`,x+f.width/2,y+barcodeHeight+10.1,{align:'center'});
     }
   };
   pages.forEach((page,pageIndex)=>{
