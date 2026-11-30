@@ -1,11 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useMemo, useState, type ReactNode, type ElementType } from 'react';
+import { useEffect, useMemo, useState, type ReactNode, type ElementType } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { toast } from 'sonner';
 import { formatNPR } from '@/lib/format';
+import { adToBsDate, bsToAdDate, formatBsDate } from '@/lib/nepali-date';
 import {
   BadgeCheck, Building2, CalendarDays, CreditCard, Home, Loader2, Plus,
   Receipt, RefreshCw, Share2, TrendingUp, UserPlus, Users, Wallet,
@@ -38,6 +39,33 @@ const monthBounds = (month: string) => {
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return <div className="grid gap-1.5"><Label>{label}</Label>{children}</div>;
 }
+function NepaliDateField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  const [calendar, setCalendar] = useState<'AD' | 'BS'>('AD');
+  const [bsDraft, setBsDraft] = useState('');
+  useEffect(() => {
+    setBsDraft(value ? adToBsDate(value) : '');
+  }, [value, calendar]);
+
+  return <Field label={label}>
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="min-w-0 flex-1">
+        {calendar === 'AD'
+          ? <Input type="date" value={value} onChange={e => onChange(e.target.value)} />
+          : <Input type="text" inputMode="numeric" autoComplete="off" placeholder="YYYY-MM-DD" value={bsDraft} onChange={e => {
+              const next = e.target.value;
+              setBsDraft(next);
+              const converted = bsToAdDate(next);
+              if (converted) onChange(converted);
+            }} />}
+      </div>
+      <Button type="button" size="sm" variant="outline" onClick={() => setCalendar(current => current === 'AD' ? 'BS' : 'AD')}>
+        {calendar === 'AD' ? 'Use BS' : 'Use AD'}
+      </Button>
+    </div>
+    {calendar === 'BS' && <p className="text-xs text-muted-foreground">Bikram Sambat · English numerals · YYYY-MM-DD{value ? ` · ${formatBsDate(value)}` : ''}</p>}
+  </Field>;
+}
+
 function Metric({ label, value, icon: Icon, hint }: { label: string; value: string; icon: ElementType; hint?: string }) {
   return <Card><CardContent className="flex items-start justify-between p-4"><div><p className="text-sm text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>{hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}</div><div className="rounded-lg bg-muted p-2"><Icon className="size-5 text-muted-foreground"/></div></CardContent></Card>;
 }
@@ -338,7 +366,7 @@ export function RentalWorkspace() {
           <Field label="Rental unit"><select className="h-10 rounded-md border bg-background px-3 text-sm" required value={agreementUnit} disabled={!!agreementEditId} onChange={e=>setAgreementUnit(e.target.value)}><option value="">Select unit</option>{unitRows.filter(u=>u.status==='vacant'||u.id===agreementUnit).map(u=><option key={u.id} value={u.id}>{u.unit_code} · {propertyRows.find(p=>p.id===u.property_id)?.name}</option>)}</select></Field>
           <Field label="Tenant"><select className="h-10 rounded-md border bg-background px-3 text-sm" required value={agreementTenant} disabled={!!agreementEditId} onChange={e=>setAgreementTenant(e.target.value)}><option value="">Select tenant</option>{tenantRows.filter(t=>t.status==='active').map(t=><option key={t.id} value={t.id}>{t.full_name}</option>)}</select></Field>
           <div className="grid grid-cols-3 gap-3"><Field label="Monthly rent"><Input required type="number" min="0" value={agreementRent} onChange={e=>setAgreementRent(e.target.value)}/></Field><Field label="Deposit"><Input type="number" min="0" value={agreementDeposit} onChange={e=>setAgreementDeposit(e.target.value)}/></Field><Field label="Due day"><Input type="number" min="1" max="28" value={agreementDue} onChange={e=>setAgreementDue(e.target.value)}/></Field></div>
-          <Field label="Agreement start date"><Input required type="date" value={agreementStart} onChange={e=>setAgreementStart(e.target.value)}/></Field>
+          <NepaliDateField label="Agreement start date" value={agreementStart} onChange={setAgreementStart}/>
           <div className="flex gap-2"><Button type="submit" disabled={!editor||agreementMutation.isPending||!agreementUnit||!agreementTenant}><Plus className="mr-2 size-4"/>{agreementEditId?'Update agreement':'Activate agreement'}</Button>{agreementEditId&&<Button type="button" variant="ghost" onClick={()=>setAgreementEditId('')}>Cancel</Button>}</div>
         </form></CardContent></Card>
         <Card className="xl:col-span-2"><CardHeader><CardTitle>Tenants and active agreements</CardTitle></CardHeader><CardContent className="space-y-2">
@@ -352,9 +380,9 @@ export function RentalWorkspace() {
         <Card><CardHeader><CardTitle>Record meter reading</CardTitle><CardDescription>Consumption and charge are calculated from the submeter readings.</CardDescription></CardHeader><CardContent><form className="grid gap-3" onSubmit={e=>{e.preventDefault();meterMutation.mutate();}}>
           <Field label="Rental unit"><select className="h-10 rounded-md border bg-background px-3 text-sm" required value={meterUnit} onChange={e=>setMeterUnit(e.target.value)}><option value="">Select unit</option>{unitRows.map(u=><option key={u.id} value={u.id}>{u.unit_code}</option>)}</select></Field>
           <Field label="Meter type"><select className="h-10 rounded-md border bg-background px-3 text-sm" value={meterType} onChange={e=>setMeterType(e.target.value)}><option value="electricity">Electricity submeter</option><option value="water">Water submeter</option></select></Field>
-          <div className="grid grid-cols-2 gap-3"><Field label="Period start"><Input type="date" value={meterStart} onChange={e=>setMeterStart(e.target.value)}/></Field><Field label="Period end"><Input type="date" value={meterEnd} onChange={e=>setMeterEnd(e.target.value)}/></Field></div>
+          <div className="grid grid-cols-2 gap-3"><NepaliDateField label="Period start" value={meterStart} onChange={setMeterStart}/><NepaliDateField label="Period end" value={meterEnd} onChange={setMeterEnd}/></div>
           <div className="grid grid-cols-3 gap-3"><Field label="Previous"><Input required type="number" min="0" step="0.001" value={meterPrevious} onChange={e=>setMeterPrevious(e.target.value)}/></Field><Field label="Current"><Input required type="number" min="0" step="0.001" value={meterCurrent} onChange={e=>setMeterCurrent(e.target.value)}/></Field><Field label="₹ / unit"><Input required type="number" min="0" step="0.01" value={meterRate} onChange={e=>setMeterRate(e.target.value)}/></Field></div>
-          <Field label="Reading date"><Input type="date" value={meterReadAt} onChange={e=>setMeterReadAt(e.target.value)}/></Field>
+          <NepaliDateField label="Reading date" value={meterReadAt} onChange={setMeterReadAt}/>
           <p className="text-xs text-muted-foreground">Units and amount are calculated automatically. Duplicate period readings are rejected.</p>
           <div className="flex gap-2"><Button type="submit" disabled={!editor||!meterUnit||meterMutation.isPending}><Plus className="mr-2 size-4"/>{meterEditId?'Update reading':'Save reading'}</Button>{meterEditId&&<Button type="button" variant="ghost" onClick={()=>{setMeterEditId('');setMeterPrevious('');setMeterCurrent('');setMeterReadAt(today());}}>Cancel</Button>}</div>
         </form></CardContent></Card>
@@ -370,8 +398,8 @@ export function RentalWorkspace() {
           {chargeMethod!=='equal'&&<Field label="Unit"><select className="h-10 rounded-md border bg-background px-3 text-sm" required value={chargeUnit} onChange={e=>setChargeUnit(e.target.value)}><option value="">Select unit</option>{unitRows.filter(u=>u.property_id===chargeProperty).map(u=><option key={u.id} value={u.id}>{u.unit_code}</option>)}</select></Field>}
           <Field label={chargeMethod==='equal'?'Total property charge':'Charge amount'}><Input required type="number" min="0" step="0.01" value={chargeAmount} onChange={e=>setChargeAmount(e.target.value)}/></Field>
           {chargeMethod==='percentage'&&<Field label="Unit share (%)"><Input required type="number" min="0.0001" max="100" step="0.01" value={chargePercent} onChange={e=>setChargePercent(e.target.value)}/></Field>}
-          <Field label="Start date"><Input type="date" value={chargeRuleStart} onChange={e=>setChargeRuleStart(e.target.value)}/></Field>
-          <Field label="End date (optional)"><Input type="date" value={chargeRuleEnd} onChange={e=>setChargeRuleEnd(e.target.value)}/></Field>
+          <NepaliDateField label="Start date" value={chargeRuleStart} onChange={setChargeRuleStart}/>
+          <NepaliDateField label="End date (optional)" value={chargeRuleEnd} onChange={setChargeRuleEnd}/>
           <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" checked={chargeRecurring} onChange={e=>setChargeRecurring(e.target.checked)}/>Repeat every month</label>
           <div className="flex items-end"><Button type="submit" disabled={!editor||!chargeProperty||!chargeType||ruleMutation.isPending}><Plus className="mr-2 size-4"/>{chargeRuleEditId?'Update charge rule':'Save charge rule'}</Button>{chargeRuleEditId&&<Button type="button" variant="ghost" onClick={()=>setChargeRuleEditId('')}>Cancel</Button>}</div>
         </form>
@@ -408,7 +436,7 @@ export function RentalWorkspace() {
           <Field label="Unit (optional)"><select className="h-10 rounded-md border bg-background px-3 text-sm" value={expenseUnit} onChange={e=>setExpenseUnit(e.target.value)}><option value="">Property-wide</option>{unitRows.filter(u=>u.property_id===expenseProperty).map(u=><option key={u.id} value={u.id}>{u.unit_code}</option>)}</select></Field>
           <Field label="Category"><select className="h-10 rounded-md border bg-background px-3 text-sm" value={expenseCategory} onChange={e=>setExpenseCategory(e.target.value)}><option value="maintenance">Maintenance</option><option value="repairs">Repairs</option><option value="utilities">Utilities</option><option value="taxes">Taxes</option><option value="insurance">Insurance</option><option value="cleaning">Cleaning</option><option value="other">Other</option></select></Field>
           <Field label="Description"><Input required value={expenseDescription} onChange={e=>setExpenseDescription(e.target.value)}/></Field>
-          <div className="grid grid-cols-2 gap-3"><Field label="Amount"><Input required type="number" min="0.01" step="0.01" value={expenseAmount} onChange={e=>setExpenseAmount(e.target.value)}/></Field><Field label="Expense date"><Input type="date" value={expenseDate} onChange={e=>setExpenseDate(e.target.value)}/></Field></div>
+          <div className="grid grid-cols-2 gap-3"><Field label="Amount"><Input required type="number" min="0.01" step="0.01" value={expenseAmount} onChange={e=>setExpenseAmount(e.target.value)}/></Field><NepaliDateField label="Expense date" value={expenseDate} onChange={setExpenseDate}/></div>
           <div className="flex gap-2"><Button type="submit" disabled={!editor||!expenseProperty||expenseMutation.isPending}><Plus className="mr-2 size-4"/>{expenseEditId?'Update expense':'Save expense'}</Button>{expenseEditId&&<Button type="button" variant="ghost" onClick={()=>setExpenseEditId('')}>Cancel</Button>}</div>
         </form></CardContent></Card>
         <Card><CardHeader><CardTitle>Security deposit ledger</CardTitle><CardDescription>Deposits are tracked as liabilities, not rental income.</CardDescription></CardHeader><CardContent><form className="grid gap-3" onSubmit={e=>{e.preventDefault();depositMutation.mutate();}}>
@@ -424,7 +452,7 @@ export function RentalWorkspace() {
           <Field label="Property"><select className="h-10 rounded-md border bg-background px-3 text-sm" required value={incomeProperty} onChange={e=>setIncomeProperty(e.target.value)}><option value="">Select property</option>{propertyRows.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
           <Field label="Income type"><select className="h-10 rounded-md border bg-background px-3 text-sm" value={incomeCategory} onChange={e=>setIncomeCategory(e.target.value)}><option value="parking">Parking</option><option value="late_fee">Late fee</option><option value="interest">Interest received</option><option value="miscellaneous">Miscellaneous</option><option value="other">Other</option></select></Field>
           <Field label="Description"><Input required value={incomeDescription} onChange={e=>setIncomeDescription(e.target.value)}/></Field>
-          <div className="grid grid-cols-2 gap-3"><Field label="Amount"><Input required type="number" min="0.01" step="0.01" value={incomeAmount} onChange={e=>setIncomeAmount(e.target.value)}/></Field><Field label="Received date"><Input type="date" value={incomeDate} onChange={e=>setIncomeDate(e.target.value)}/></Field></div>
+          <div className="grid grid-cols-2 gap-3"><Field label="Amount"><Input required type="number" min="0.01" step="0.01" value={incomeAmount} onChange={e=>setIncomeAmount(e.target.value)}/></Field><NepaliDateField label="Received date" value={incomeDate} onChange={setIncomeDate}/></div>
           <Button type="submit" disabled={!editor||!incomeProperty||otherIncomeMutation.isPending}>Record money in</Button>
         </form></CardContent></Card>
         <Card><CardHeader><CardTitle>Property loans & EMI</CardTitle><CardDescription>Track lender, original principal, EMI and next due date. Outstanding balance reduces by principal only.</CardDescription></CardHeader><CardContent className="space-y-4">
@@ -432,7 +460,7 @@ export function RentalWorkspace() {
             <Field label="Property"><select className="h-10 rounded-md border bg-background px-3 text-sm" required value={loanProperty} onChange={e=>setLoanProperty(e.target.value)}><option value="">Select property</option>{propertyRows.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
             <Field label="Bank / lender"><Input required value={loanLender} onChange={e=>setLoanLender(e.target.value)}/></Field>
             <div className="grid grid-cols-2 gap-3"><Field label="Original loan amount"><Input required type="number" min="0.01" step="0.01" value={loanPrincipal} onChange={e=>setLoanPrincipal(e.target.value)}/></Field><Field label="EMI amount"><Input required type="number" min="0.01" step="0.01" value={loanEmi} onChange={e=>setLoanEmi(e.target.value)}/></Field></div>
-            <div className="grid grid-cols-2 gap-3"><Field label="Loan start date"><Input type="date" value={loanStart} onChange={e=>setLoanStart(e.target.value)}/></Field><Field label="Next EMI due"><Input type="date" value={loanDue} onChange={e=>setLoanDue(e.target.value)}/></Field></div>
+            <div className="grid grid-cols-2 gap-3"><NepaliDateField label="Loan start date" value={loanStart} onChange={setLoanStart}/><NepaliDateField label="Next EMI due" value={loanDue} onChange={setLoanDue}/></div>
             <Field label="EMI frequency"><select className="h-10 rounded-md border bg-background px-3 text-sm" value={loanFrequency} onChange={e=>setLoanFrequency(e.target.value)}><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option></select></Field>
             <Button type="submit" disabled={!editor||!loanProperty||loanMutation.isPending}>Add property loan</Button>
           </form>
