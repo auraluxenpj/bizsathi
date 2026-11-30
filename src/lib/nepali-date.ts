@@ -1,6 +1,7 @@
-import NepaliDate from 'nepali-date-converter';
+import NepaliDate, { dateConfigMap } from 'nepali-date-converter';
 
 const pad = (value: number) => String(value).padStart(2, '0');
+const BS_MONTHS = ['Baisakh', 'Jestha', 'Asar', 'Shrawan', 'Bhadra', 'Aswin', 'Kartik', 'Mangsir', 'Poush', 'Magh', 'Falgun', 'Chaitra'] as const;
 
 export function adToBsDate(adDate: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(adDate)) return '';
@@ -17,7 +18,10 @@ export function bsToAdDate(bsDate: string): string | null {
   const year = Number(yearText);
   const month = Number(monthText);
   const day = Number(dayText);
-  if (month < 1 || month > 12 || day < 1 || day > 32) return null;
+  if (month < 1 || month > 12 || day < 1) return null;
+  const monthLengths = dateConfigMap[String(year)] as Record<string, number> | undefined;
+  const daysInMonth = monthLengths?.[BS_MONTHS[month - 1]];
+  if (!daysInMonth || day > daysInMonth) return null;
 
   const nepali = new NepaliDate(year, month - 1, day);
   const ad = nepali.toJsDate();
