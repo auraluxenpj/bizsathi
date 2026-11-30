@@ -70,6 +70,8 @@ export const listItemCategories = createServerFn({ method: 'GET' }).middleware([
   if (error) { console.error('Category query failed', error.code); throw new Error('Categories could not be loaded.'); }
   const counts = new Map<string, number>();
   for (const r of rows ?? []) counts.set(r.category, (counts.get(r.category) ?? 0) + 1);
+  // Keep these catalogue categories available before the first product is assigned to them.
+  for (const name of ['Clearance', 'Kurti']) if (!counts.has(name)) counts.set(name, 0);
   return { categories: [...counts.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name)) };
 });
 
