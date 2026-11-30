@@ -43,7 +43,8 @@ function NepaliDateField({ label, value, onChange }: { label: string; value: str
   const [calendar, setCalendar] = useState<'AD' | 'BS'>('AD');
   const [bsDraft, setBsDraft] = useState('');
   useEffect(() => {
-    setBsDraft(value ? adToBsDate(value) : '');
+    if (value) setBsDraft(adToBsDate(value));
+    else if (calendar === 'AD') setBsDraft('');
   }, [value, calendar]);
 
   return <Field label={label}>
@@ -51,11 +52,14 @@ function NepaliDateField({ label, value, onChange }: { label: string; value: str
       <div className="min-w-0 flex-1">
         {calendar === 'AD'
           ? <Input type="date" value={value} onChange={e => onChange(e.target.value)} />
-          : <Input type="text" inputMode="numeric" autoComplete="off" placeholder="YYYY-MM-DD" value={bsDraft} onChange={e => {
+          : <Input type="text" inputMode="numeric" autoComplete="off" placeholder="YYYY-MM-DD" value={bsDraft} aria-invalid={!!bsDraft && !bsToAdDate(bsDraft)} onBlur={() => {
+              if (bsDraft && !bsToAdDate(bsDraft)) onChange('');
+            }} onChange={e => {
               const next = e.target.value;
               setBsDraft(next);
               const converted = bsToAdDate(next);
               if (converted) onChange(converted);
+              else if (next.length === 10) onChange('');
             }} />}
       </div>
       <Button type="button" size="sm" variant="outline" onClick={() => setCalendar(current => current === 'AD' ? 'BS' : 'AD')}>
