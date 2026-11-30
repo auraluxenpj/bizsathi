@@ -6,7 +6,6 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from './ui/dialog';
 import { labelFormats, labelPages, stickerValue, initialLabelCopies, defaultLabelCopies, type LabelFormat, type LabelProduct } from '@/lib/barcode-labels';
-import { formatNPR } from '@/lib/format';
 
 function Barcode({value,onReady}:{value:string;onReady?:(ok:boolean)=>void}) {
   const ref=useRef<SVGSVGElement>(null);
@@ -14,8 +13,9 @@ function Barcode({value,onReady}:{value:string;onReady?:(ok:boolean)=>void}) {
   useEffect(()=>{if(!ref.current)return;try{JsBarcode(ref.current,value,{format:'CODE128',displayValue:false,height:38,width:1.5,margin:10});setError(false);onReady?.(true);}catch{setError(true);onReady?.(false);}},[value,onReady]);
   return <>{error&&<p className="text-xs text-destructive">Code cannot be printed</p>}<svg ref={ref} aria-label={`Barcode ${value}`} className="sticker-barcode"/></>;
 }
+const stickerMoney = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 function Sticker({product,price}:{product:LabelProduct;price:boolean}) {
-  return <div className="barcode-sticker"><p className="sticker-name">{product.name}</p><Barcode value={stickerValue(product)}/><p className="sticker-code">{product.sku}</p>{price&&<p className="sticker-price">{formatNPR(product.price)}</p>}</div>;
+  return <div className="barcode-sticker"><p className="sticker-name">{product.name}</p><Barcode value={stickerValue(product)}/><p className="sticker-code">{product.sku}</p>{product.modelCode&&<p className="sticker-model">Model: {product.modelCode}</p>}{price&&<p className="sticker-price">NPR {stickerMoney.format(product.price)}</p>}</div>;
 }
 
 function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat,price:boolean) {
@@ -38,10 +38,17 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat,price:
     doc.setFont('courier','normal');
     doc.setFontSize(6.3);
     doc.text(doc.splitTextToSize(product.sku,f.width-inset*2)[0]||'',x+f.width/2,y+barcodeHeight+6.1,{align:'center'});
+    let detailOffset=0;
+    if(product.modelCode){
+      doc.setFont('helvetica','normal');
+      doc.setFontSize(5.8);
+      doc.text(doc.splitTextToSize(`Model: ${product.modelCode}`,f.width-inset*2)[0]||'',x+f.width/2,y+barcodeHeight+8.2,{align:'center'});
+      detailOffset=2.1;
+    }
     if(price){
       doc.setFont('helvetica','normal');
-      doc.setFontSize(6.5);
-      doc.text(formatNPR(product.price),x+f.width/2,y+barcodeHeight+9.1,{align:'center'});
+      doc.setFontSize(6.2);
+      doc.text(`NPR ${stickerMoney.format(product.price)}`,x+f.width/2,y+barcodeHeight+9.1+detailOffset,{align:'center'});
     }
   };
   pages.forEach((page,pageIndex)=>{
@@ -64,7 +71,7 @@ export function BarcodeStickers({products, autoOpen=false}:{products:LabelProduc
   const [printing,setPrinting]=useState(false),[error,setError]=useState('');
   const showDialog=()=>{setCopies(initialLabelCopies(products));setOpen(true);setError('');};
   useEffect(()=>{if(autoOpen&&products.length){setCopies(initialLabelCopies(products));setOpen(true);}},[autoOpen,products.length]);
-  const filteredProducts=products.filter(p=>`${p.name} ${p.sku}`.toLowerCase().includes(search.toLowerCase()));
+  const filteredProducts=products.filter(p=>`${p.name} ${p.sku} ${p.modelCode??''}`.toLowerCase().includes(search.toLowerCase()));
   const selected=products.filter(p=>(copies[p.id]??0)>0);
   const selectVisible=()=>setCopies(current=>({...current,...Object.fromEntries(filteredProducts.map(p=>[p.id,Math.max(1,defaultLabelCopies(p.stock))]))}));
   const unselectVisible=()=>setCopies(current=>({...current,...Object.fromEntries(filteredProducts.map(p=>[p.id,0]))}));
@@ -94,7 +101,7 @@ export function BarcodeStickers({products, autoOpen=false}:{products:LabelProduc
       <div className="grid gap-3 sm:grid-cols-3"><label className="text-sm">Label format<select aria-label="Label format" className="mt-1 h-11 w-full rounded-md border bg-card px-2" value={format} onChange={e=>{setFormat(e.target.value as LabelFormat);setStart(1);}}>{Object.entries(labelFormats).map(([key,v])=><option key={key} value={key}>{v.name}</option>)}</select></label>
         <label className="text-sm">Starting slot<Input aria-label="Starting label slot" type="number" min="1" max={f.columns*f.rows} disabled={f.rows===1} value={start} onChange={e=>setStart(Number(e.target.value))}/></label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={price} onChange={e=>setPrice(e.target.checked)}/>Include selling price</label></div>
-      <Input aria-label="Search label products" placeholder="Search product / SKU" value={search} onChange={e=>setSearch(e.target.value)}/>
+      <Input aria-label="Search label products" placeholder="Search product / SKU / model code" value={search} onChange={e=>setSearch(e.target.value)}/>
       <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">{filteredProducts.length} products shown</p><div className="flex gap-2"><Button type="button" size="sm" variant="outline" disabled={!filteredProducts.length} onClick={selectVisible}>Select all</Button><Button type="button" size="sm" variant="ghost" disabled={!filteredProducts.some(p=>(copies[p.id]??0)>0)} onClick={unselectVisible}>Unselect all</Button></div></div>
       <div className="max-h-56 divide-y overflow-y-auto border-y">{filteredProducts.map(p=><div key={p.id} className="flex items-center gap-3 py-3"><label className="flex min-w-0 flex-1 items-center gap-3 text-sm"><input type="checkbox" checked={(copies[p.id]??0)>0} onChange={e=>setCopies({...copies,[p.id]:e.target.checked?Math.max(1,defaultLabelCopies(p.stock)):0})}/><span className="break-words">{p.name}<span className="block text-xs text-muted-foreground">{p.sku}</span></span></label><Input aria-label={`Label copies ${p.sku}`} className="w-20 shrink-0" type="number" min="0" max="2000" value={copies[p.id]??defaultLabelCopies(p.stock)} onChange={e=>setCopies({...copies,[p.id]:Number(e.target.value)})}/></div>)}</div>
       {(validation||invalid||error)&&<p role="alert" className="text-sm text-destructive">{validation||error||(invalid?'One selected SKU/barcode contains characters that Code 128 cannot encode.':'')}</p>}
