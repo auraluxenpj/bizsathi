@@ -6,7 +6,6 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from './ui/dialog';
 import { labelFormats, labelPages, stickerValue, initialLabelCopies, defaultLabelCopies, type LabelFormat, type LabelProduct } from '@/lib/barcode-labels';
-import { formatNPR } from '@/lib/format';
 
 function Barcode({value,onReady}:{value:string;onReady?:(ok:boolean)=>void}) {
   const ref=useRef<SVGSVGElement>(null);
