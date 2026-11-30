@@ -1672,3 +1672,26 @@ body { background: var(--background); color: var(--foreground); }
 @media (prefers-reduced-motion: reduce) {
   .pos-billing-checkout * { transition-duration: .01ms !important; }
 }
+
+/* Compact barcode sticker row: centered product title, tightly grouped SKU/model below barcode. */
+.barcode-sticker { gap: .6mm; }
+.barcode-sticker .sticker-name,
+.barcode-sticker .sticker-price { margin: 0; text-align: center; }
+.sticker-meta {
+  justify-content: center;
+  align-items: center;
+  gap: 2mm;
+  margin: 0;
+  width: 100%;
+}
+.sticker-meta-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .5mm;
+  min-width: 0;
+  font-size: 6pt;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.sticker-meta-line strong { font-weight: 700; }
+.barcode-sticker .sticker-price { margin-top: .2mm; text-align: center; }
