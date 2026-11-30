@@ -3,14 +3,14 @@ import NepaliDate from 'nepali-date-converter';
 const pad = (value: number) => String(value).padStart(2, '0');
 
 export function adToBsDate(adDate: string): string {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(adDate)) return '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(adDate)) return '';
   const [year, month, day] = adDate.split('-').map(Number);
   const converted = new NepaliDate(new Date(year, month - 1, day));
   return converted.format('YYYY-MM-DD');
 }
 
 export function bsToAdDate(bsDate: string): string | null {
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(bsDate);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(bsDate);
   if (!match) return null;
 
   const [, yearText, monthText, dayText] = match;
@@ -28,7 +28,7 @@ export function bsToAdDate(bsDate: string): string | null {
 }
 
 export function formatBsDate(adDate: string): string {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(adDate)) return adDate;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(adDate)) return adDate;
   const [year, month, day] = adDate.split('-').map(Number);
   return new NepaliDate(new Date(year, month - 1, day)).format('YYYY MMMM DD');
 }
