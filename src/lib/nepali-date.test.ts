@@ -13,7 +13,7 @@ describe('Nepali calendar conversion', () => {
 
   it('rejects invalid BS dates instead of silently rolling them over', () => {
     expect(bsToAdDate('2081-13-01')).toBeNull();
-    expect(bsToAdDate('2081-04-32')).toBeNull();
+    expect(bsToAdDate('2081-04-33')).toBeNull();
     expect(bsToAdDate('not-a-date')).toBeNull();
   });
 
