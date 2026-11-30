@@ -5,6 +5,7 @@ import { useServerFn } from '@tanstack/react-start';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { toast } from 'sonner';
+import { formatNPR } from '@/lib/format';
 import {
   BadgeCheck, Building2, CalendarDays, CreditCard, Home, Loader2, Plus,
   Receipt, RefreshCw, Share2, TrendingUp, UserPlus, Users, Wallet,
@@ -27,9 +28,7 @@ import {
 } from '@/lib/rental.functions';
 
 const today = () => new Date().toISOString().slice(0,10);
-const money = (value: number | string | null | undefined) => new Intl.NumberFormat('en-IN', {
-  style: 'currency', currency: 'INR', maximumFractionDigits: 2,
-}).format(Number(value ?? 0));
+const money = formatNPR;
 const monthBounds = (month: string) => {
   const [year,mon] = month.split('-').map(Number);
   const start = new Date(Date.UTC(year,mon-1,1));
