@@ -6,6 +6,7 @@ import { CalendarDays, Clock3, Users, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { businessQuery } from '@/lib/inventory-queries';
+import { formatNPR } from '@/lib/format';
 import { HrmDraftEmployeeProfiles } from '@/components/hrm-draft-employee-profiles';
 import {
   getHrmWorkspace, getHrmReports, createHrmEmployee, updateHrmEmployee, saveHrmAttendance, saveHrmAttendancePolicy, clockHrmAttendance, createHrmLeaveType, createHrmLeaveRequest,
@@ -14,7 +15,7 @@ import {
 } from '@/lib/hrm.functions';
 
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kathmandu' }).format(new Date());
-const money = (value: number | string) => `Rs ${Number(value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const money = (value: number | string) => formatNPR(value);
 const inputClass = 'mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm';
 const hrRoles = ['Store Manager','Assistant Store Manager','Branch Manager','Department Manager','Sales Manager','Sales Associate','Cashier','Inventory Executive','Stock Controller','HR Executive','Accountant','Operations Executive','Security Officer','Housekeeping','Delivery Associate','Other'];
 const hrDepartments = ['Store Operations','Retail Sales','Inventory & Stock','Finance & Accounts','Human Resources','Customer Service','Logistics','Administration','Security','Other'];
