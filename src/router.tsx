@@ -9,7 +9,9 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
-    defaultPreloadStaleTime: 0,
+    // Keep route preloads warm briefly so revisiting a screen does not repeat
+    // the same loader request immediately.
+    defaultPreloadStaleTime: 15_000,
   });
 
   return router;
