@@ -5,6 +5,7 @@ import { useServerFn } from '@tanstack/react-start';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { toast } from 'sonner';
+import { formatNPR } from '@/lib/format';
 import {
   BadgeCheck, Building2, CalendarDays, CreditCard, Home, Loader2, Plus,
   Receipt, RefreshCw, Share2, TrendingUp, UserPlus, Users, Wallet,
@@ -27,9 +28,7 @@ import {
 } from '@/lib/rental.functions';
 
 const today = () => new Date().toISOString().slice(0,10);
-const money = (value: number | string | null | undefined) => new Intl.NumberFormat('en-IN', {
-  style: 'currency', currency: 'INR', maximumFractionDigits: 2,
-}).format(Number(value ?? 0));
+const money = formatNPR;
 const monthBounds = (month: string) => {
   const [year,mon] = month.split('-').map(Number);
   const start = new Date(Date.UTC(year,mon-1,1));
@@ -318,7 +317,7 @@ export function RentalWorkspace() {
         <Card><CardHeader><CardTitle>Add rental unit</CardTitle><CardDescription>Set the base rent, security deposit and electricity rate.</CardDescription></CardHeader><CardContent><form className="grid gap-3" onSubmit={e=>{e.preventDefault();unitMutation.mutate();}}>
           <Field label="Property"><select className="h-10 rounded-md border bg-background px-3 text-sm" required value={unitProperty} onChange={e=>setUnitProperty(e.target.value)}><option value="">Select property</option>{propertyRows.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
           <div className="grid grid-cols-2 gap-3"><Field label="Unit / portion"><Input required value={unitCode} onChange={e=>setUnitCode(e.target.value)} placeholder="Ground floor"/></Field><Field label="Floor"><Input value={unitFloor} onChange={e=>setUnitFloor(e.target.value)} placeholder="Ground"/></Field></div>
-          <div className="grid grid-cols-3 gap-3"><Field label="Monthly rent"><Input required type="number" min="0" value={unitRent} onChange={e=>setUnitRent(e.target.value)}/></Field><Field label="Deposit"><Input type="number" min="0" value={unitDeposit} onChange={e=>setUnitDeposit(e.target.value)}/></Field><Field label="Electricity ₹/unit"><Input type="number" min="0" step="0.01" value={unitRate} onChange={e=>setUnitRate(e.target.value)}/></Field></div>
+          <div className="grid grid-cols-3 gap-3"><Field label="Monthly rent (NPR)"><Input required type="number" min="0" value={unitRent} onChange={e=>setUnitRent(e.target.value)}/></Field><Field label="Deposit (NPR)"><Input type="number" min="0" value={unitDeposit} onChange={e=>setUnitDeposit(e.target.value)}/></Field><Field label="Electricity rate (NPR/unit)"><Input type="number" min="0" step="0.01" value={unitRate} onChange={e=>setUnitRate(e.target.value)}/></Field></div>
           <p className="text-xs text-muted-foreground">Occupancy is updated automatically when a rental agreement is activated.</p>
           <div className="flex gap-2"><Button type="submit" disabled={!editor||!unitProperty||unitMutation.isPending}><Plus className="mr-2 size-4"/>{unitEditId?'Update unit':'Save unit'}</Button>{unitEditId&&<Button type="button" variant="ghost" onClick={()=>{setUnitEditId('');setUnitCode('');setUnitRent('');setUnitStatus('vacant');}}>Cancel</Button>}</div>
         </form></CardContent></Card>
