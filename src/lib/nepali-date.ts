@@ -20,10 +20,10 @@ export function bsToAdDate(bsDate: string): string | null {
   if (month < 1 || month > 12 || day < 1 || day > 32) return null;
 
   const nepali = new NepaliDate(year, month - 1, day);
-  const bs = nepali.getBS();
-  if (bs.year !== year || bs.month !== month - 1 || bs.date !== day) return null;
-
   const ad = nepali.toJsDate();
+  const roundTrip = new NepaliDate(ad).getBS();
+  if (roundTrip.year !== year || roundTrip.month !== month - 1 || roundTrip.date !== day) return null;
+
   return `${ad.getFullYear()}-${pad(ad.getMonth() + 1)}-${pad(ad.getDate())}`;
 }
 
