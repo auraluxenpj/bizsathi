@@ -27,7 +27,7 @@ describe('Karobar reports',()=>{
 
  it('costing readiness audit reports movement and source coverage without guessing costs',()=>{
   const data={...s,branches:[{id:'br',name:'Nepalgunj'}],movements:[movement('open','2026-01-01','5'),{...movement('sale','2026-02-01','-2'),source_type:'document',kind:'sale'}]};
-  const docs=[{id:'p',kind:'purchase',document_date:'2026-01-01',lines:[{variantId:'v',quantity:5,price:100,discount:0}]},{id:'g',kind:'goods_receipt',document_date:'2026-01-02',lines:[{variantId:'v',quantity:5,price:100,discount:0}]},{id:'s',kind:'sale',document_date:'2026-02-01',lines:[{variantId:'v',quantity:2,price:200,discount:0}]}];
+  const docs=[{id:'p',kind:'purchase',branch_id:'br',document_date:'2026-01-01',lines:[{variantId:'v',quantity:5,price:100,discount:0}]},{id:'g',kind:'goods_receipt',branch_id:'br',document_date:'2026-01-02',lines:[{variantId:'v',quantity:5,price:100,discount:0}]},{id:'s',kind:'sale',branch_id:'br',document_date:'2026-02-01',lines:[{variantId:'v',quantity:2,price:200,discount:0}]}];
   const r=buildBusinessReport(data,{...f,view:'costing'},docs);
   expect(r.rows).toHaveLength(1);
   expect(r.rows[0]).toMatchObject({Branch:'Nepalgunj',SKU:'SKU','On hand':'3.000','Stock movements':'2','Purchase lines':'1','Goods receipt lines':'1','Sale lines':'1','Cost status':'Unvalued · no cost ledger'});
