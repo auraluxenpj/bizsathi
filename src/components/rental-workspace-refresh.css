@@ -151,3 +151,135 @@ main:has(> header svg.lucide-building-2) button:not([data-slot="tabs-trigger"]) 
 @media (prefers-reduced-motion: reduce) {
   main:has(> header svg.lucide-building-2) [data-slot="tabs-content"][data-state="active"] { animation: none; }
 }
+
+
+/* Screenshot-matched Property Management dashboard composition */
+main:has(> header svg.lucide-building-2) {
+  max-width: none !important;
+  padding: 18px clamp(16px, 1.7vw, 28px) 30px !important;
+  background: linear-gradient(145deg,#fff 0%,#fbf8fb 60%,#f7f2f5 100%);
+}
+main:has(> header svg.lucide-building-2) > header {
+  padding: 2px 4px 16px;
+  border: 0;
+}
+main:has(> header svg.lucide-building-2) > header h1 {
+  color:#10102d;
+  font-family: Georgia,serif;
+  font-size:clamp(1.7rem,2.3vw,2.15rem);
+  letter-spacing:-.035em;
+}
+main:has(> header svg.lucide-building-2) > header p { color:#34265d; }
+main:has(> header svg.lucide-building-2) > header > div:first-child > div:first-child { color:#8a123f; }
+main:has(> header svg.lucide-building-2) > header > div:first-child > div:first-child span { display:none; }
+main:has(> header svg.lucide-building-2) > header > div:last-child > span { background:#f9edf2; }
+main:has(> header svg.lucide-building-2) > header button { border-radius:999px; }
+main:has(> header svg.lucide-building-2) > div.grid.sm\:grid-cols-2.xl\:grid-cols-4 {
+  gap:14px; margin-top:0; margin-bottom:20px;
+}
+main:has(> header svg.lucide-building-2) > div.grid.sm\:grid-cols-2.xl\:grid-cols-4 [data-slot="card"] {
+  min-height:112px; border-radius:14px; border-color:#e8dfe9;
+  background:linear-gradient(135deg,#fff 0%,#fff7fa 100%);
+  box-shadow:0 2px 7px rgb(42 20 48 / 5%);
+}
+main:has(> header svg.lucide-building-2) > div.grid.sm\:grid-cols-2.xl\:grid-cols-4 [data-slot="card"]:nth-child(2) { background:linear-gradient(135deg,#fff,#f5f0ff); }
+main:has(> header svg.lucide-building-2) > div.grid.sm\:grid-cols-2.xl\:grid-cols-4 [data-slot="card"]:nth-child(3) { background:linear-gradient(135deg,#fff,#effaf3); }
+main:has(> header svg.lucide-building-2) > div.grid.sm\:grid-cols-2.xl\:grid-cols-4 [data-slot="card"]:nth-child(4) { background:linear-gradient(135deg,#fff,#fff7e9); }
+main:has(> header svg.lucide-building-2) > div.grid.sm\:grid-cols-2.xl\:grid-cols-4 [data-slot="card"] p.mt-1 { font-size:1.8rem; }
+main:has(> header svg.lucide-building-2) > [data-slot="tabs"] { margin-top:0; }
+main:has(> header svg.lucide-building-2) [data-slot="tabs-list"] {
+  border:0; box-shadow:none; background:transparent; padding:0 0 12px;
+  min-height:0; gap:4px;
+}
+main:has(> header svg.lucide-building-2) [data-slot="tabs-trigger"] {
+  min-height:34px; border:1px solid #eadfe5; background:#fff;
+  font-size:.76rem; padding:6px 10px;
+}
+main:has(> header svg.lucide-building-2) .rental-quick-heading h2 {
+  margin:0 0 10px; color:#11102d; font:700 1.25rem Georgia,serif;
+}
+main:has(> header svg.lucide-building-2) .rental-quick-actions {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:24px;
+}
+main:has(> header svg.lucide-building-2) .rental-quick-actions button {
+  min-height:66px; justify-content:flex-start; gap:12px; padding:0 20px;
+  border:1px solid #e3d5df; border-radius:12px; background:#fff;
+  color:#4b1740; font-weight:700; box-shadow:0 2px 5px rgb(30 20 40 / 4%);
+}
+main:has(> header svg.lucide-building-2) .rental-quick-actions button:first-child {
+  color:#fff; border-color:#79113f; background:linear-gradient(110deg,#74113d,#94194d);
+}
+main:has(> header svg.lucide-building-2) .rental-quick-actions button:nth-child(2) { background:#f5effb; color:#4e1c6b; border-color:#cbb4e5; }
+main:has(> header svg.lucide-building-2) .rental-quick-actions button:nth-child(3) { background:#eef9f2; color:#08733c; border-color:#a8ddbd; }
+main:has(> header svg.lucide-building-2) .rental-quick-actions button:nth-child(4) { background:#fff7e9; color:#965400; border-color:#f1ce91; }
+main:has(> header svg.lucide-building-2) .rental-quick-actions button span { margin-left:auto; font-size:1.35rem; }
+main:has(> header svg.lucide-building-2) .rental-overview-columns {
+  display:grid; grid-template-columns:1.05fr 1.05fr 1.08fr; gap:14px; align-items:stretch;
+}
+main:has(> header svg.lucide-building-2) .rental-dashboard-panel {
+  overflow:hidden; border:1px solid #e6dfe8; border-radius:13px; background:#fff;
+  box-shadow:0 2px 7px rgb(35 20 40 / 5%);
+}
+main:has(> header svg.lucide-building-2) .rental-dashboard-panel [data-slot="card-header"] {
+  padding:14px 17px 10px; border-bottom:1px solid #eee8ee;
+}
+main:has(> header svg.lucide-building-2) .rental-dashboard-panel [data-slot="card-title"] {
+  color:#11102d; font:700 1.13rem Georgia,serif;
+}
+main:has(> header svg.lucide-building-2) .rental-dashboard-panel [data-slot="card-content"] { padding:0 15px 12px; }
+main:has(> header svg.lucide-building-2) .rental-dashboard-list { display:flex; flex-direction:column; }
+main:has(> header svg.lucide-building-2) .rental-rent-row,
+main:has(> header svg.lucide-building-2) .rental-invoice-row {
+  display:flex; align-items:center; gap:10px; min-height:74px; padding:10px 0;
+  border-bottom:1px solid #f0ebf0; font-size:.83rem;
+}
+main:has(> header svg.lucide-building-2) .rental-rent-row strong,
+main:has(> header svg.lucide-building-2) .rental-invoice-row strong { color:#14132f; }
+main:has(> header svg.lucide-building-2) .rental-rent-row p,
+main:has(> header svg.lucide-building-2) .rental-invoice-row p { margin-top:3px; color:#5e5272; font-size:.76rem; }
+main:has(> header svg.lucide-building-2) .rental-round-icon,
+main:has(> header svg.lucide-building-2) .rental-paid-icon {
+  display:grid; place-items:center; flex:0 0 42px; width:42px; height:42px;
+  border-radius:50%; background:#f8eaf0; color:#841443;
+}
+main:has(> header svg.lucide-building-2) .rental-paid-icon { background:#e4f5e9; color:#078346; }
+main:has(> header svg.lucide-building-2) .rental-property-highlight [data-slot="card-content"] { padding:0 14px 12px; }
+main:has(> header svg.lucide-building-2) .rental-building-art {
+  display:flex; align-items:center; justify-content:center; height:148px; margin:0 0 10px;
+  border-radius:9px; color:#7d294d;
+  background:linear-gradient(145deg,#e7edf5 0%,#c7d8e7 42%,#f5e4d5 43%,#e7c5a4 100%);
+}
+main:has(> header svg.lucide-building-2) .rental-property-highlight h3 { font-weight:750; color:#17152e; }
+main:has(> header svg.lucide-building-2) .rental-property-address { margin:2px 0 10px; color:#5e5272; font-size:.8rem; }
+main:has(> header svg.lucide-building-2) .rental-property-stats {
+  display:flex; justify-content:space-around; gap:5px; padding:10px 6px;
+  border-radius:8px; background:#f8eee4; color:#641b38; font-size:.74rem; font-weight:700;
+}
+main:has(> header svg.lucide-building-2) .rental-management-shortcuts {
+  margin-top:14px; border:1px solid #e6dfe8; border-radius:13px; background:#fff;
+}
+main:has(> header svg.lucide-building-2) .rental-management-shortcuts [data-slot="card-header"] { padding:12px 16px 8px; }
+main:has(> header svg.lucide-building-2) .rental-management-shortcuts [data-slot="card-title"] { font:700 1.15rem Georgia,serif; color:#11102d; }
+main:has(> header svg.lucide-building-2) .rental-management-grid {
+  display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; padding:0 15px 14px;
+}
+main:has(> header svg.lucide-building-2) .rental-management-grid button {
+  display:flex; min-height:124px; flex-direction:column; align-items:center; justify-content:center;
+  gap:5px; padding:10px; border:1px solid #e7dce5; border-radius:11px;
+  background:linear-gradient(145deg,#fff,#fbf3f6); color:#75143e; text-align:center;
+}
+main:has(> header svg.lucide-building-2) .rental-management-grid button svg { width:27px; height:27px; }
+main:has(> header svg.lucide-building-2) .rental-management-grid button strong { color:#14132f; font-size:.88rem; }
+main:has(> header svg.lucide-building-2) .rental-management-grid button span { max-width:140px; color:#4e4262; font-size:.74rem; line-height:1.35; }
+@media(max-width:1100px) {
+  main:has(> header svg.lucide-building-2) .rental-overview-columns { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  main:has(> header svg.lucide-building-2) .rental-property-highlight { grid-column:1/-1; }
+  main:has(> header svg.lucide-building-2) .rental-management-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:700px) {
+  main:has(> header svg.lucide-building-2) .rental-quick-actions { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  main:has(> header svg.lucide-building-2) .rental-quick-actions button { min-height:58px; padding:0 10px; font-size:.78rem; }
+  main:has(> header svg.lucide-building-2) .rental-overview-columns { grid-template-columns:1fr; }
+  main:has(> header svg.lucide-building-2) .rental-management-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  main:has(> header svg.lucide-building-2) .rental-property-highlight { grid-column:auto; }
+}
