@@ -66,7 +66,7 @@ const groups: { title: string; description: string; items: Item[] }[] = [
       { label: 'Cash Balance', description: 'See cash received, cash paid and recorded cash balance.', icon: Wallet, view: 'cash' },
       { label: 'Bank & QR Balance', description: 'See bank, QR and digital wallet movements.', icon: Landmark, view: 'bank' },
       { label: 'Business Position', description: 'A snapshot of recorded balances and business activity.', icon: Scale, view: 'balance' },
-      { label: 'Accounting Check', description: 'An accountant's check that journal debits and credits balance.', icon: BookOpen, view: 'trial' },
+      { label: 'Accounting Check', description: 'Check that journal debits and credits balance.', icon: BookOpen, view: 'trial' },
     ],
   },
 ];
