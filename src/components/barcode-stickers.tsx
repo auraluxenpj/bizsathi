@@ -15,7 +15,7 @@ function Barcode({value,onReady}:{value:string;onReady?:(ok:boolean)=>void}) {
 }
 const stickerMoney = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 function Sticker({product}:{product:LabelProduct}) {
-  return <div className="barcode-sticker"><p className="sticker-name">{product.name}</p><Barcode value={stickerValue(product)}/><div className="sticker-meta"><span className="sticker-meta-line"><strong>SKU:</strong> {product.sku}</span>{product.modelCode&&<span className="sticker-meta-line"><strong>Model:</strong> {product.modelCode}</span>}</div><div style={{display:'flex',alignItems:'baseline',justifyContent:'center',gap:'2mm',width:'100%',whiteSpace:'nowrap'}}>{Number(product.mrp)>0&&<span style={{fontSize:'5.2pt',color:'#555'}}>MRP: <s>{'NPR '+stickerMoney.format(Number(product.mrp))}</s></span>}<strong style={{fontSize:'8pt',fontWeight:800,color:'#4a1728'}}>NPR {stickerMoney.format(product.price)}</strong></div></div>;
+  return <div className="barcode-sticker"><p className="sticker-name">{product.name}</p><Barcode value={stickerValue(product)}/><div className="sticker-meta">{product.modelCode&&<span className="sticker-meta-line"><strong>Model:</strong> {product.modelCode}</span>}<span className="sticker-meta-line"><strong>SKU:</strong> {product.sku}</span></div><div style={{display:'flex',alignItems:'baseline',justifyContent:'center',gap:'2mm',width:'100%',whiteSpace:'nowrap'}}>{Number(product.mrp)>0&&<span style={{fontSize:'5.2pt',color:'#555'}}>MRP: <s>{'NPR '+stickerMoney.format(Number(product.mrp))}</s></span>}<strong style={{fontSize:'8pt',fontWeight:800,color:'#4a1728'}}>NPR {stickerMoney.format(product.price)}</strong></div></div>;
 }
 
 function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
@@ -41,7 +41,7 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     const metaY=barcodeBottom+1.8;
     doc.setFont('helvetica','normal');
     doc.setFontSize(5.5);
-    const metaText=product.modelCode? `SKU: ${product.sku}   Model: ${product.modelCode}` : `SKU: ${product.sku}`;
+    const metaText=product.modelCode? `Model: ${product.modelCode}   SKU: ${product.sku}` : `SKU: ${product.sku}`;
     doc.text(doc.splitTextToSize(metaText,f.width-inset*2)[0]||'',x+f.width/2,metaY,{align:'center'});
     const priceY=metaY+3.2;
     const mrpText=Number(product.mrp)>0? `MRP ${stickerMoney.format(Number(product.mrp))}` : '';
