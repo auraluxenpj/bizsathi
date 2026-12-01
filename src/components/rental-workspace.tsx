@@ -82,6 +82,7 @@ function statusBadge(status: string) {
 }
 
 export function RentalWorkspace() {
+  const [activeTab, setActiveTab] = useState('overview');
   const client = useQueryClient();
   const loadWorkspaces = useServerFn(listRentalWorkspaces);
   const createWorkspace = useServerFn(createRentalWorkspace);
@@ -303,13 +304,13 @@ export function RentalWorkspace() {
     </header>
 
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <Metric label="Properties" value={String(overview.data?.properties ?? 0)} icon={Building2}/>
-      <Metric label="Rental units" value={String(overview.data?.units ?? 0)} icon={Home} hint={`${overview.data?.occupiedUnits ?? 0} occupied`}/>
-      <Metric label="Monthly rent run rate" value={currency(overview.data?.monthlyRentRunRate)} icon={TrendingUp}/>
-      <Metric label="Outstanding invoices" value={currency(overview.data?.outstanding)} icon={Receipt} hint={`${overview.data?.pendingApproval ?? 0} awaiting your approval`}/>
+      <Metric label="Total Properties" value={String(overview.data?.properties ?? 0)} icon={Building2}/>
+      <Metric label="Total Units" value={String(overview.data?.units ?? 0)} icon={Home}/>
+      <Metric label="Active Tenants" value={String(overview.data?.activeTenancies ?? tenantRows.filter(t=>t.status==='active').length)} icon={Users}/>
+      <Metric label="Pending Invoices" value={String(invoiceRows.filter(i=>['pending_approval','approved','sent','partially_paid'].includes(i.status)).length)} icon={Receipt}/>
     </div>
 
-    <Tabs defaultValue="overview" className="space-y-4">
+    <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
       <TabsList className="h-auto flex-wrap justify-start">
         <TabsTrigger value="overview">Overview</TabsTrigger>
         <TabsTrigger value="properties">Properties & units</TabsTrigger>
@@ -321,22 +322,62 @@ export function RentalWorkspace() {
         {owner && <TabsTrigger value="team">Accountant & audit</TabsTrigger>}
       </TabsList>
 
-      <TabsContent value="overview" className="space-y-4">
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Card><CardHeader><CardTitle>Rental portfolio</CardTitle><CardDescription>Current occupancy and rent position</CardDescription></CardHeader><CardContent className="space-y-3">
-            <div className="flex justify-between text-sm"><span className="text-muted-foreground">Occupied units</span><strong>{overview.data?.occupiedUnits ?? 0} / {overview.data?.units ?? 0}</strong></div>
-            <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{width:`${overview.data?.units?Math.min(100,(overview.data.occupiedUnits/overview.data.units)*100):0}%`}}/></div>
-            <div className="flex justify-between text-sm"><span className="text-muted-foreground">Active tenancies</span><strong>{overview.data?.activeTenancies ?? 0}</strong></div>
-            <div className="flex justify-between text-sm"><span className="text-muted-foreground">Current-month expenses</span><strong>{currency(monthExpenseTotal)}</strong></div>
-            <div className="flex justify-between text-sm"><span className="text-muted-foreground">Payments received (all time)</span><strong>{currency(overview.data?.collected)}</strong></div>
-          </CardContent></Card>
-          <Card><CardHeader><CardTitle>Invoice workflow</CardTitle><CardDescription>Invoices cannot be sent before owner approval</CardDescription></CardHeader><CardContent className="space-y-3">
-            {['pending_approval','approved','sent','partially_paid','paid'].map(s=><div key={s} className="flex items-center justify-between text-sm"><span>{statusBadge(s)}</span><strong>{invoiceRows.filter(i=>i.status===s).length}</strong></div>)}
-          </CardContent></Card>
+      <TabsContent value="overview" className="space-y-5">
+        <div className="rental-quick-heading"><h2>⚡ Quick Actions</h2></div>
+        <div className="rental-quick-actions">
+          <Button onClick={()=>setActiveTab('properties')}><Building2 className="mr-2 size-5"/>Add Property <span>→</span></Button>
+          <Button variant="outline" onClick={()=>setActiveTab('tenants')}><Users className="mr-2 size-5"/>Add Tenant <span>→</span></Button>
+          <Button variant="outline" onClick={()=>setActiveTab('invoices')}><Receipt className="mr-2 size-5"/>Create Invoice <span>→</span></Button>
+          <Button variant="outline" onClick={()=>setActiveTab('invoices')}><CreditCard className="mr-2 size-5"/>Record Payment <span>→</span></Button>
         </div>
-        <Card><CardHeader><CardTitle>Next steps</CardTitle><CardDescription>Set up your rental portfolio in this order</CardDescription></CardHeader><CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[['1','Add property and units'],['2','Register tenants and agreements'],['3','Enter meter readings and common charges'],['4','Generate monthly invoices for approval']].map(([n,t])=><div key={n} className="rounded-lg border p-3"><span className="text-xs font-semibold text-muted-foreground">STEP {n}</span><p className="mt-1 text-sm font-medium">{t}</p></div>)}
-        </CardContent></Card>
+        <div className="rental-overview-columns">
+          <Card className="rental-dashboard-panel">
+            <CardHeader><CardTitle>Upcoming Rent</CardTitle></CardHeader>
+            <CardContent className="rental-dashboard-list">
+              {agreementRows.slice(0,4).map((a:any)=><div className="rental-rent-row" key={a.id}>
+                <span className="rental-round-icon"><Home className="size-5"/></span>
+                <div className="min-w-0 flex-1"><strong>{a.property_name || a.unit_code}</strong><p>{a.unit_code} · {a.tenant_name}</p></div>
+                <div className="text-right"><Badge variant="secondary">Due day {a.due_day}</Badge><strong className="block">{currency(a.monthly_rent)}</strong></div>
+              </div>)}
+              {agreementRows.length===0&&<p className="text-sm text-muted-foreground">No active rental agreements yet.</p>}
+              <Button variant="ghost" size="sm" onClick={()=>setActiveTab('tenants')}>View all agreements →</Button>
+            </CardContent>
+          </Card>
+          <Card className="rental-dashboard-panel">
+            <CardHeader><CardTitle>Recent Invoices</CardTitle></CardHeader>
+            <CardContent className="rental-dashboard-list">
+              {[...invoiceRows].sort((a:any,b:any)=>String(b.issue_date).localeCompare(String(a.issue_date))).slice(0,4).map((i:any)=><div className="rental-invoice-row" key={i.id}>
+                <span className="rental-paid-icon"><BadgeCheck className="size-5"/></span>
+                <div className="min-w-0 flex-1"><strong>{i.invoice_number}</strong><p>{i.tenant?.full_name || i.tenant_name || 'Tenant'} · {i.issue_date}</p></div>
+                <div className="text-right"><strong>{currency(i.total)}</strong><p>{statusBadge(i.status)}</p></div>
+              </div>)}
+              {invoiceRows.length===0&&<p className="text-sm text-muted-foreground">No invoices have been created yet.</p>}
+              <Button variant="ghost" size="sm" onClick={()=>setActiveTab('invoices')}>View all invoices →</Button>
+            </CardContent>
+          </Card>
+          <Card className="rental-dashboard-panel rental-property-highlight">
+            <CardHeader><CardTitle>Property Overview</CardTitle></CardHeader>
+            <CardContent>
+              {propertyRows[0]?<>
+                <div className="rental-building-art"><Building2 className="size-16"/></div>
+                <h3>{propertyRows[0].name}</h3>
+                <p className="rental-property-address">{[propertyRows[0].address,propertyRows[0].city].filter(Boolean).join(', ') || 'Address not added'}</p>
+                <div className="rental-property-stats"><span>{propertyRows.length} Properties</span><span>{unitRows.length} Units</span><span>{tenantRows.filter(t=>t.status==='active').length} Tenants</span></div>
+              </>:<p className="text-sm text-muted-foreground">Add your first property to see the portfolio overview.</p>}
+            </CardContent>
+          </Card>
+        </div>
+        <Card className="rental-management-shortcuts">
+          <CardHeader><CardTitle>▦ Management</CardTitle></CardHeader>
+          <CardContent className="rental-management-grid">
+            <button onClick={()=>setActiveTab('properties')}><Building2/><strong>Properties</strong><span>Property details and units</span></button>
+            <button onClick={()=>setActiveTab('properties')}><Home/><strong>Units</strong><span>Vacant and occupied units</span></button>
+            <button onClick={()=>setActiveTab('tenants')}><Users/><strong>Tenants</strong><span>Tenant profiles and contacts</span></button>
+            <button onClick={()=>setActiveTab('tenants')}><Receipt/><strong>Rental Agreements</strong><span>Terms, dates and renewals</span></button>
+            <button onClick={()=>setActiveTab('invoices')}><Receipt/><strong>Invoices</strong><span>Draft, pending and approved</span></button>
+            <button onClick={()=>setActiveTab('invoices')}><CreditCard/><strong>Payments</strong><span>Collections and payment history</span></button>
+          </CardContent>
+        </Card>
       </TabsContent>
 
       <TabsContent value="properties" className="grid gap-4 xl:grid-cols-2">
