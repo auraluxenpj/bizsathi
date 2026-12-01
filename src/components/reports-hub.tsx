@@ -20,53 +20,53 @@ type Item = {
 
 const groups: { title: string; description: string; items: Item[] }[] = [
   {
-    title: 'Transaction Reports',
-    description: 'Review sales, purchases, returns and daily business transactions.',
+    title: 'Sales & Purchases',
+    description: 'See what was sold, bought, returned and collected each day.',
     items: [
-      { label: 'Sales Report', description: 'Confirmed sales, sales returns and net sales.', icon: Tag, view: 'sales' },
-      { label: 'Purchase Report', description: 'Confirmed purchases and purchase returns.', icon: ShoppingBag, view: 'purchases' },
-      { label: 'Day Book', description: 'Daily invoices, payments and recorded expenses.', icon: CalendarDays, view: 'daybook' },
+      { label: 'Sales Summary', description: 'Total billed, discounts, returns and net sales.', icon: Tag, view: 'sales' },
+      { label: 'Purchase Summary', description: 'Supplier purchases, purchase returns and purchase totals.', icon: ShoppingBag, view: 'purchases' },
+      { label: 'Daily Activity', description: 'A day-by-day list of bills, money received, money paid and expenses.', icon: CalendarDays, view: 'daybook' },
       { label: 'All Transactions', description: 'Browse the complete transaction register.', icon: Banknote, to: '/transactions' },
-      { label: 'Profit & Loss', description: 'Unavailable until product costing is validated.', icon: BarChart3, view: 'profit' },
+      { label: 'Business Profit', description: 'Shows profit only after stock costs and expenses are verified. No estimated profit is shown.', icon: BarChart3, view: 'profit' },
     ],
   },
   {
-    title: 'Party Reports',
-    description: 'Understand customer and supplier balances and activity.',
+    title: 'Customers & Suppliers',
+    description: 'See who owes the business and who the business needs to pay.',
     items: [
-      { label: 'Party Statement', description: 'View a selected party’s debit and credit history.', icon: Users, view: 'statement' },
-      { label: 'All Party Outstanding', description: 'Review outstanding and credit balances across parties.', icon: Receipt, view: 'outstanding' },
-      { label: 'Receivables', description: 'Track customer invoices and amounts to collect.', icon: Receipt, view: 'receivables' },
-      { label: 'Payables', description: 'Track supplier invoices and amounts to pay.', icon: Receipt, view: 'payables' },
+      { label: 'Customer / Supplier Statement', description: 'See bills, payments, returns and the running balance for one party.', icon: Users, view: 'statement' },
+      { label: 'Who Owes Whom', description: 'See customer dues and supplier dues in one place.', icon: Receipt, view: 'outstanding' },
+      { label: 'Customer Dues', description: 'Money customers still need to pay.', icon: Receipt, view: 'receivables' },
+      { label: 'Supplier Dues', description: 'Money the business still needs to pay suppliers.', icon: Receipt, view: 'payables' },
     ],
   },
   {
-    title: 'Inventory Reports',
-    description: 'Monitor stock movement, available quantities and low-stock items.',
+    title: 'Stock & Products',
+    description: 'Understand stock coming in, stock going out and what is available.',
     items: [
-      { label: 'Stock Movement', description: 'Trace quantity changes by item, branch and date.', icon: Package, view: 'stock' },
-      { label: 'Stock Quantity & Low Stock', description: 'See current on-hand quantities and reorder alerts.', icon: Package, view: 'lowstock' },
-      { label: 'Inventory Valuation', description: 'Unavailable until opening stock and costing are validated.', icon: Scale, view: 'valuation' },
+      { label: 'Stock In / Out', description: 'See each stock receipt, sale, return, adjustment and transfer.', icon: Package, view: 'stock' },
+      { label: 'Available Stock', description: 'See how many units are available and which products need reordering.', icon: Package, view: 'lowstock' },
+      { label: 'Stock Value', description: 'Stock value will appear after opening quantities and costs are reconciled.', icon: Scale, view: 'valuation' },
     ],
   },
   {
-    title: 'Income & Expense Reports',
-    description: 'Review recorded operating expenses and accounting entries.',
+    title: 'Expenses & Cash Movement',
+    description: 'Understand recorded business expenses and where money moved.',
     items: [
-      { label: 'Income & Expense', description: 'Review recorded expense postings for the selected period.', icon: Wallet, view: 'expenses' },
-      { label: 'Cash Flow', description: 'Review recorded cash, bank and wallet movements.', icon: BarChart3, view: 'cashflow' },
-      { label: 'Tax Summary', description: 'Review configured VAT postings; not a tax filing.', icon: Receipt, view: 'vat' },
+      { label: 'Business Expenses', description: 'Review expenses recorded for the selected dates.', icon: Wallet, view: 'expenses' },
+      { label: 'Money In & Out', description: 'Track money received and paid through cash, bank and digital wallets.', icon: BarChart3, view: 'cashflow' },
+      { label: 'VAT Summary', description: 'Review recorded VAT amounts; this is not a tax filing.', icon: Receipt, view: 'vat' },
     ],
   },
   {
-    title: 'Business Status Reports',
-    description: 'Review staff activity, cash, bank and accounting position.',
+    title: 'Staff & Business Position',
+    description: 'See team activity and the recorded cash and bank position.',
     items: [
-      { label: 'Staff Report', description: 'Sales and collections attributed to posting staff.', icon: UserRound, view: 'staff' },
-      { label: 'Cash in Hand', description: 'View recorded cash account movements and balance.', icon: Wallet, view: 'cash' },
-      { label: 'Bank Statement', description: 'View bank and digital wallet account movements.', icon: Landmark, view: 'bank' },
-      { label: 'Business Status', description: 'Summary of recorded balances and operating indicators.', icon: Scale, view: 'balance' },
-      { label: 'Trial Balance', description: 'Review debit and credit totals from recorded journals.', icon: BookOpen, view: 'trial' },
+      { label: 'Team Sales & Collections', description: 'Compare bills handled, sales recorded and payments collected by each employee.', icon: UserRound, view: 'staff' },
+      { label: 'Cash Balance', description: 'See cash received, cash paid and recorded cash balance.', icon: Wallet, view: 'cash' },
+      { label: 'Bank & QR Balance', description: 'See bank, QR and digital wallet movements.', icon: Landmark, view: 'bank' },
+      { label: 'Business Position', description: 'A snapshot of recorded balances and business activity.', icon: Scale, view: 'balance' },
+      { label: 'Accounting Check', description: 'An accountant's check that journal debits and credits balance.', icon: BookOpen, view: 'trial' },
     ],
   },
 ];
@@ -113,6 +113,16 @@ export function ReportsHub() {
         </div>
         <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary">Reports centre</span>
       </header>
+      <section aria-label="Report guide" className="mt-4 rounded-xl border bg-card p-4 shadow-sm">
+        <h2 className="text-sm font-semibold">Quick guide · read reports with confidence</h2>
+        <div className="mt-3 grid gap-3 text-xs leading-5 text-muted-foreground sm:grid-cols-2 lg:grid-cols-4">
+          <p><strong className="text-foreground">Sales</strong><br/>Value of confirmed bills, less sales returns. It is not the same as money collected.</p>
+          <p><strong className="text-foreground">Money collected</strong><br/>Payments actually received by cash, bank, QR or other methods.</p>
+          <p><strong className="text-foreground">Stock value</strong><br/>Cost value of goods still on hand, not their selling price.</p>
+          <p><strong className="text-foreground">Profit</strong><br/>Sales after discounts and returns, less the cost of goods sold and business expenses.</p>
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">Reports use confirmed records. Where opening balances or product costs are not verified, BizSathi will show a warning instead of guessing.</p>
+      </section>
       <div className="reports-filters mt-4 grid grid-cols-1 gap-4 rounded-xl border bg-card p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
         <ReportRangeFilters
           branch={search.branch ?? 'all'}
