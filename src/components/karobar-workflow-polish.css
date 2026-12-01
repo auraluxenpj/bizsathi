@@ -194,3 +194,58 @@
   .app-workspace .products-table-wrap tbody tr,
   .app-workspace .commerce-document-row { transition: none; }
 }
+
+
+/* POS keeps its dedicated checkout layout, with the same Karobar palette. */
+.pos-workspace {
+  --auraluxe-burgundy: #416db8;
+  --auraluxe-burgundy-deep: #315a9d;
+  --auraluxe-ivory: #f7f9fe;
+  --auraluxe-line: #dce5f2;
+  background:
+    radial-gradient(ellipse at 4% 0%, rgb(220 234 255 / 58%), transparent 38%),
+    radial-gradient(ellipse at 96% 3%, rgb(251 232 242 / 46%), transparent 36%),
+    #f5f7fc !important;
+}
+.pos-workspace .pos-billing-checkout { background: linear-gradient(145deg,#fff 0%,#f3f7ff 100%); }
+.pos-workspace .pos-checkout-details,
+.pos-workspace .pos-billing-catalogue,
+.pos-workspace .pos-billing-cart {
+  border-color: #dce5f2;
+  background: linear-gradient(160deg,#fff 0%,#f8faff 100%);
+  box-shadow: 0 8px 24px rgb(49 90 157 / 6%);
+}
+.pos-workspace .pos-detail-heading h2,
+.pos-workspace .pos-cart-heading h2,
+.pos-workspace .pos-catalogue-heading h2 { color: #315a9d; }
+.pos-workspace .pos-checkout-steps button[aria-current="step"] {
+  border-bottom-color: #416db8;
+  color: #315a9d !important;
+}
+.pos-workspace .pos-checkout-steps button[aria-current="step"] > span:first-child {
+  background: #416db8;
+  border-color: #416db8;
+}
+.pos-workspace .pos-category-filters button[aria-pressed="true"] {
+  background: #416db8 !important;
+  border-color: #416db8 !important;
+}
+.pos-workspace .pos-desktop-order-totals .pos-grand-total {
+  background: #edf3ff;
+  color: #315a9d;
+}
+.pos-workspace .pos-checkout-footer {
+  border-color: #dce5f2;
+  background: rgb(255 255 255 / 94%);
+}
+.pos-workspace .pos-product-card {
+  border-color: #dce5f2 !important;
+  box-shadow: 0 4px 14px rgb(49 90 157 / 6%) !important;
+}
+.pos-workspace .pos-product-card:hover {
+  border-color: #b9cde9 !important;
+  box-shadow: 0 10px 24px rgb(49 90 157 / 12%) !important;
+}
+.pos-workspace .pos-payment-collection {
+  border-color: #dce5f2 !important;
+}
