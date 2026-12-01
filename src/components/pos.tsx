@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import './pos-workspace.css';
+import './karobar-workflow-polish.css';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
