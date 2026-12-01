@@ -1,0 +1,251 @@
+/* Screen-specific workflow polish inspired by Karobar-app.
+   Presentation only: no data, posting, permission, or API behaviour changes. */
+.app-workspace {
+  --kb-blue: #5f84c9;
+  --kb-blue-strong: #416db8;
+  --kb-blue-soft: #edf3ff;
+  --kb-pink-soft: #fbf0f5;
+  --kb-ink: #27344a;
+  --kb-muted: #718096;
+  --kb-line: #e2e8f1;
+}
+.dark .app-workspace {
+  --kb-blue: #a9c3f3;
+  --kb-blue-strong: #c4d5f7;
+  --kb-blue-soft: #293950;
+  --kb-pink-soft: #3a2d3b;
+  --kb-ink: #edf2fa;
+  --kb-muted: #a9b6c9;
+  --kb-line: #39465b;
+}
+
+/* Dashboard: give the KPI row clearer hierarchy and responsive breathing room. */
+.app-workspace .dashboard-header,
+.app-workspace .dashboard-toolbar {
+  border-color: var(--kb-line);
+  border-radius: 16px;
+  box-shadow: 0 8px 26px -24px rgb(45 67 105 / 40%);
+}
+.app-workspace .dashboard-summary { gap: .85rem; }
+.app-workspace .dashboard-summary > * {
+  min-width: 0;
+  border: 1px solid var(--kb-line);
+  border-radius: 15px;
+  background: linear-gradient(145deg, #fff 0%, #f7f9fe 100%);
+  box-shadow: 0 7px 22px -20px rgb(45 67 105 / 42%);
+  transition: border-color .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+.app-workspace .dashboard-summary > *:hover {
+  border-color: #c6d6ef;
+  box-shadow: 0 12px 26px -22px rgb(45 67 105 / 45%);
+  transform: translateY(-1px);
+}
+.dark .app-workspace .dashboard-summary > * {
+  background: linear-gradient(145deg, #202c3e 0%, #263246 100%);
+}
+.app-workspace .dashboard-summary [class*="text-revenue"] { color: #14845a; }
+.app-workspace .dashboard-summary [class*="text-purchase"] { color: #bd7b24; }
+
+/* Inventory catalogue: toolbar, filters, table hierarchy and product imagery. */
+.app-workspace .products-workspace { min-width: 0; }
+.app-workspace .products-toolbar {
+  position: relative;
+  align-items: center;
+  gap: .85rem;
+  border-color: var(--kb-line);
+  border-radius: 15px;
+  background: linear-gradient(110deg, #fff 0%, #f7f9ff 68%, #fcf4f8 100%);
+  box-shadow: 0 8px 24px -22px rgb(45 67 105 / 36%);
+}
+.dark .app-workspace .products-toolbar {
+  background: linear-gradient(110deg, #202c3e 0%, #263247 68%, #352c3b 100%);
+}
+.app-workspace .products-toolbar > div { min-width: 0; }
+.app-workspace .products-toolbar input { min-height: 42px; }
+.app-workspace .products-toolbar button { min-height: 40px; border-radius: 10px; }
+.app-workspace .products-table-wrap {
+  border-color: var(--kb-line);
+  border-radius: 15px;
+  box-shadow: 0 9px 26px -24px rgb(45 67 105 / 40%);
+  scrollbar-color: #b9c9e2 transparent;
+}
+.app-workspace .products-table-wrap table { border-collapse: separate; border-spacing: 0; }
+.app-workspace .products-table-wrap thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: linear-gradient(90deg, #edf3ff, #f8eff5);
+}
+.dark .app-workspace .products-table-wrap thead {
+  background: linear-gradient(90deg, #293a53, #3b3040);
+}
+.app-workspace .products-table-wrap th {
+  padding-block: .9rem;
+  color: #60718b;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .025em;
+  white-space: nowrap;
+}
+.dark .app-workspace .products-table-wrap th { color: #c0cce0; }
+.app-workspace .products-table-wrap tbody tr { transition: background-color .14s ease; }
+.app-workspace .products-table-wrap tbody tr:hover { background: #f4f7fd; }
+.dark .app-workspace .products-table-wrap tbody tr:hover { background: #29364a; }
+.app-workspace .products-table-wrap td { vertical-align: middle; }
+.app-workspace .products-table-wrap td img {
+  width: 54px;
+  height: 64px;
+  flex: 0 0 54px;
+  border-radius: 9px;
+  object-fit: cover;
+  background: var(--kb-blue-soft);
+}
+.app-workspace .products-table-wrap td:nth-child(5),
+.app-workspace .products-table-wrap td:nth-child(6),
+.app-workspace .products-table-wrap td:nth-child(7) {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.app-workspace .products-table-wrap td button { border-radius: 9px; }
+
+/* Sales and purchase documents: readable status-first rows and consistent filters. */
+.app-workspace .commerce-document-toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.5fr) repeat(3, minmax(130px, 1fr));
+  gap: .75rem;
+  padding: 1rem;
+  border: 1px solid var(--kb-line);
+  border-radius: 15px;
+  background: linear-gradient(110deg, #fff, #f7f9ff 70%, #fcf3f7);
+}
+.dark .app-workspace .commerce-document-toolbar {
+  background: linear-gradient(110deg, #202c3e, #263247 70%, #352c3b);
+}
+.app-workspace .commerce-document-list {
+  overflow: hidden;
+  border: 1px solid var(--kb-line);
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 8px 25px -23px rgb(45 67 105 / 38%);
+}
+.dark .app-workspace .commerce-document-list { background: #202b3d; }
+.app-workspace .commerce-document-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .85rem 1rem;
+  border-bottom: 1px solid var(--kb-line);
+  transition: background-color .14s ease;
+}
+.app-workspace .commerce-document-row:last-child { border-bottom: 0; }
+.app-workspace .commerce-document-row:hover { background: #f5f8fe; }
+.dark .app-workspace .commerce-document-row:hover { background: #29364a; }
+.app-workspace .commerce-document-row > button { min-width: 0; flex: 1 1 auto; }
+.app-workspace .commerce-document-row > span { flex: 0 0 auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Reports: clear grouping, consistent cards and focus states. */
+.app-workspace .reports-hub { color: var(--kb-ink); }
+.app-workspace .reports-heading,
+.app-workspace .reports-filters {
+  border-color: var(--kb-line);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px -23px rgb(45 67 105 / 38%);
+}
+.app-workspace .report-group { margin-top: 1.6rem; }
+.app-workspace .report-group > div:first-child {
+  padding-left: .15rem;
+  border-left: 3px solid #a9bee3;
+  padding-inline-start: .8rem;
+}
+.app-workspace .report-card-grid { gap: .8rem; }
+.app-workspace .report-link-card {
+  min-height: 7rem;
+  border-color: var(--kb-line);
+  border-radius: 14px;
+  background: linear-gradient(145deg, #fff 0%, #f7f9fe 100%);
+  box-shadow: 0 7px 22px -21px rgb(45 67 105 / 40%);
+}
+.dark .app-workspace .report-link-card {
+  background: linear-gradient(145deg, #202c3e 0%, #293448 100%);
+}
+.app-workspace .report-link-card:hover {
+  border-color: #bdcfe9;
+  box-shadow: 0 12px 24px -21px rgb(45 67 105 / 45%);
+}
+
+/* Responsive controls remain usable without hiding important table fields. */
+@media (max-width: 767px) {
+  .app-workspace .products-toolbar { align-items: stretch; }
+  .app-workspace .products-toolbar > div { width: 100%; }
+  .app-workspace .products-toolbar > div:last-child { display: flex; flex-wrap: wrap; }
+  .app-workspace .products-toolbar > div:last-child button { flex: 1 1 auto; }
+  .app-workspace .products-table-wrap { max-height: 70dvh; }
+  .app-workspace .commerce-document-toolbar { grid-template-columns: minmax(0,1fr); }
+  .app-workspace .commerce-document-row { align-items: flex-start; padding: .8rem; }
+  .app-workspace .report-card-grid { grid-template-columns: minmax(0,1fr); }
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  .app-workspace .commerce-document-toolbar { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-workspace .dashboard-summary > *,
+  .app-workspace .products-table-wrap tbody tr,
+  .app-workspace .commerce-document-row { transition: none; }
+}
+
+
+/* POS keeps its dedicated checkout layout, with the same Karobar palette. */
+.pos-workspace {
+  --auraluxe-burgundy: #416db8;
+  --auraluxe-burgundy-deep: #315a9d;
+  --auraluxe-ivory: #f7f9fe;
+  --auraluxe-line: #dce5f2;
+  background:
+    radial-gradient(ellipse at 4% 0%, rgb(220 234 255 / 58%), transparent 38%),
+    radial-gradient(ellipse at 96% 3%, rgb(251 232 242 / 46%), transparent 36%),
+    #f5f7fc !important;
+}
+.pos-workspace .pos-billing-checkout { background: linear-gradient(145deg,#fff 0%,#f3f7ff 100%); }
+.pos-workspace .pos-checkout-details,
+.pos-workspace .pos-billing-catalogue,
+.pos-workspace .pos-billing-cart {
+  border-color: #dce5f2;
+  background: linear-gradient(160deg,#fff 0%,#f8faff 100%);
+  box-shadow: 0 8px 24px rgb(49 90 157 / 6%);
+}
+.pos-workspace .pos-detail-heading h2,
+.pos-workspace .pos-cart-heading h2,
+.pos-workspace .pos-catalogue-heading h2 { color: #315a9d; }
+.pos-workspace .pos-checkout-steps button[aria-current="step"] {
+  border-bottom-color: #416db8;
+  color: #315a9d !important;
+}
+.pos-workspace .pos-checkout-steps button[aria-current="step"] > span:first-child {
+  background: #416db8;
+  border-color: #416db8;
+}
+.pos-workspace .pos-category-filters button[aria-pressed="true"] {
+  background: #416db8 !important;
+  border-color: #416db8 !important;
+}
+.pos-workspace .pos-desktop-order-totals .pos-grand-total {
+  background: #edf3ff;
+  color: #315a9d;
+}
+.pos-workspace .pos-checkout-footer {
+  border-color: #dce5f2;
+  background: rgb(255 255 255 / 94%);
+}
+.pos-workspace .pos-product-card {
+  border-color: #dce5f2 !important;
+  box-shadow: 0 4px 14px rgb(49 90 157 / 6%) !important;
+}
+.pos-workspace .pos-product-card:hover {
+  border-color: #b9cde9 !important;
+  box-shadow: 0 10px 24px rgb(49 90 157 / 12%) !important;
+}
+.pos-workspace .pos-payment-collection {
+  border-color: #dce5f2 !important;
+}
