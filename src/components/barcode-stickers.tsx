@@ -15,7 +15,7 @@ function Barcode({value,onReady}:{value:string;onReady?:(ok:boolean)=>void}) {
 }
 const stickerMoney = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 function Sticker({product}:{product:LabelProduct}) {
-  return <div className="barcode-sticker"><p className="sticker-name">{product.name}</p><Barcode value={stickerValue(product)}/><div className="sticker-meta">{product.modelCode&&<span className="sticker-meta-line"><strong>Model:</strong> {product.modelCode}</span>}<span className="sticker-meta-line"><strong>SKU:</strong> {product.sku}</span></div><div style={{display:'flex',alignItems:'baseline',justifyContent:'center',gap:'2mm',width:'100%',whiteSpace:'nowrap'}}>{Number(product.mrp)>0&&<span style={{fontSize:'5.2pt',color:'#555'}}>MRP: <s>{'NPR '+stickerMoney.format(Number(product.mrp))}</s></span>}<strong style={{fontSize:'8pt',fontWeight:800,color:'#4a1728'}}>NPR {stickerMoney.format(product.price)}</strong></div></div>;
+  return <div className="barcode-sticker"><p className="sticker-name">{product.name}</p><Barcode value={stickerValue(product)}/><div className="sticker-meta">{product.modelCode&&<span className="sticker-meta-line"><strong>Model:</strong> {product.modelCode}</span>}<span className="sticker-meta-line"><strong>SKU:</strong> {product.sku}</span></div><div className="sticker-price-row">{Number(product.mrp)>0&&<span className="sticker-mrp">MRP: <s>{'NPR '+stickerMoney.format(Number(product.mrp))}</s></span>}<strong className="sticker-selling-price">NPR {stickerMoney.format(product.price)}</strong></div></div>;
 }
 
 function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
@@ -24,12 +24,18 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
   const drawLabel=(product:LabelProduct,x:number,y:number)=>{
     const inset=2;
     const barcodeCanvas=document.createElement('canvas');
-    JsBarcode(barcodeCanvas,stickerValue(product),{format:'CODE128',displayValue:false,height:90,width:2,margin:0});
+    JsBarcode(barcodeCanvas,stickerValue(product),{format:'CODE128',displayValue:false,height:90,width:2,margin:0,background:'#FFF9F0'});
+    // Premium Auraluxe sticker stock: warm ivory, champagne keyline and charcoal copy.
+    doc.setFillColor(255,249,240);
+    doc.rect(x,y,f.width,f.height,'F');
+    doc.setDrawColor(183,165,138);
+    doc.setLineWidth(0.25);
+    doc.rect(x+0.55,y+0.55,f.width-1.1,f.height-1.1,'S');
     const barcodeHeight=Math.min(10.5,Math.max(7.5,f.height*0.38));
     const barcodeWidth=Math.min(f.width-inset*2,barcodeHeight*(barcodeCanvas.width/barcodeCanvas.height));
     const barcodeX=x+(f.width-barcodeWidth)/2;
     const nameFont=f.width<45?6.5:7;
-    doc.setTextColor(0,0,0);
+    doc.setTextColor(23,23,23);
     doc.setFont('helvetica','bold');
     doc.setFontSize(nameFont);
     const name=doc.splitTextToSize(product.name,f.width-inset*2)[0]||'';
@@ -50,10 +56,12 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     doc.setFontSize(5.2);
     const mrpWidth=mrpText?doc.getTextWidth(mrpText):0;
     doc.setFont('helvetica','bold');
-    doc.setFontSize(f.width<45?7:7.5);
+    doc.setFontSize(f.width<45?6.5:7);
     const sellingWidth=doc.getTextWidth(sellingText);
     const gap=mrpText?1.5:0;
-    const totalWidth=mrpWidth+gap+sellingWidth;
+    const chipPadding=2.4;
+    const chipHeight=3.5;
+    const totalWidth=mrpWidth+gap+sellingWidth+chipPadding;
     const priceStart=x+(f.width-totalWidth)/2;
     if(mrpText){
       doc.setFont('helvetica','normal');
@@ -61,12 +69,16 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
       doc.setTextColor(85,85,85);
       doc.text(mrpText,priceStart,priceY);
       doc.setLineWidth(0.18);
+      doc.setDrawColor(85,85,85);
       doc.line(priceStart,priceY-0.65,priceStart+mrpWidth,priceY-0.65);
     }
+    const chipX=priceStart+mrpWidth+gap;
+    doc.setFillColor(112,31,53);
+    doc.roundedRect(chipX,priceY-2.55,sellingWidth+chipPadding,chipHeight,0.8,0.8,'F');
     doc.setFont('helvetica','bold');
-    doc.setFontSize(f.width<45?7:7.5);
-    doc.setTextColor(74,23,40);
-    doc.text(sellingText,priceStart+mrpWidth+gap,priceY);
+    doc.setFontSize(f.width<45?6.5:7);
+    doc.setTextColor(255,255,255);
+    doc.text(sellingText,chipX+chipPadding/2,priceY-0.1);
   };
   pages.forEach((page,pageIndex)=>{
     if(pageIndex>0)doc.addPage([f.pageWidth,f.pageHeight],'portrait');
