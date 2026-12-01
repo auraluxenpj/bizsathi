@@ -24,6 +24,16 @@ describe('Business report filters and exports',()=>{
  it('prior party postings still produce an opening row with no in-range activity',()=>{const journal={id:'j',business_id:'b',branch_id:'br',entry_date:'2026-01-01',created_at:'2026-01-01',account_code:'receivable',source_id:'one',source_type:'document',debit:'100',credit:'0',actor_id:'u'};const result=buildBusinessReport({...s,documents:[doc('one','u')],journals:[journal]},{...f,view:'customer',partyId:'c'});expect(result.rows).toHaveLength(1);expect(result.rows[0]?.['Running signed']).toBe('100.00');});
 });const jr=(id:string,account_code:string,debit:string,credit:string,entry_date='2026-02-05')=>({id,business_id:'b',branch_id:'br',entry_date,created_at:entry_date,account_code,source_id:id,source_type:'document',debit,credit,actor_id:'u'});
 describe('Karobar reports',()=>{
+
+ it('costing readiness audit reports movement and source coverage without guessing costs',()=>{
+  const data={...s,branches:[{id:'br',name:'Nepalgunj'}],movements:[movement('open','2026-01-01','5'),{...movement('sale','2026-02-01','-2'),source_type:'document',kind:'sale'}]};
+  const docs=[{id:'p',kind:'purchase',branch_id:'br',document_date:'2026-01-01',lines:[{variantId:'v',quantity:5,price:100,discount:0}]},{id:'g',kind:'goods_receipt',branch_id:'br',document_date:'2026-01-02',lines:[{variantId:'v',quantity:5,price:100,discount:0}]},{id:'s',kind:'sale',branch_id:'br',document_date:'2026-02-01',lines:[{variantId:'v',quantity:2,price:200,discount:0}]}];
+  const r=buildBusinessReport(data,{...f,view:'costing'},docs);
+  expect(r.rows).toHaveLength(1);
+  expect(r.rows[0]).toMatchObject({Branch:'Nepalgunj',SKU:'SKU','On hand':'3.000','Stock movements':'2','Purchase lines':'1','Goods receipt lines':'1','Sale lines':'1','Cost status':'Unvalued · no cost ledger'});
+  expect(r.notice).toMatch(/Catalogue purchase prices are deliberately not used/);
+  expect(supportsUser('costing')).toBe(false);
+ });
  it('keeps profit and loss unavailable until costing and expense classifications are validated',()=>{const data={...s,documents:[doc('sale','u','sale',null,'500')],journals:[jr('e','expense_rent','100','0')]};const lines=[{id:'p',kind:'purchase',document_date:'2026-01-10',lines:[{variantId:'v',quantity:2,price:150,discount:0}]},{id:'sale',kind:'sale',document_date:'2026-02-01',lines:[{variantId:'v',quantity:2,price:250,discount:0}]}];const r=buildBusinessReport(data,{...f,view:'profit'},lines);expect(r.rows).toEqual([]);expect(r.hasRecords).toBe(false);expect(r.notice).toMatch(/reliable cost-of-goods-sold method/i);});
  it('does not present quantity-on-hand as inventory valuation without approved costs',()=>{const r=buildBusinessReport({...s,movements:[movement('m','2026-02-01','3')]},{...f,view:'valuation'});expect(r.rows).toEqual([]);expect(r.hasRecords).toBe(false);expect(r.notice).toMatch(/approved opening stock costs/i);});
  it('business status totals cash, banks and receivables as at the end date',()=>{const r=buildBusinessReport({...s,journals:[jr('a','cash','300','0'),jr('b','wallet','50','0'),jr('c','bank','20','0'),jr('d','receivable','80','0'),jr('late','cash','999','0','2026-03-01')]},{...f,view:'balance'}).rows;expect(r[0]?.['Value']).toBe('300.00');expect(r[1]?.['Value']).toBe('70.00');expect(r[2]?.['Value']).toBe('80.00');});
