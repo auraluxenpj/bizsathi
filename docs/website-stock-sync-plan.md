@@ -54,7 +54,7 @@ SKU is the only mapping key. Every orderable website SKU must map one-to-one to 
 
 ## Remaining implementation work
 
-1. Add a BizSathi admin workflow for accepting website returns. The service-only return RPC exists, but staff need a controlled receive/inspect/sellable-or-damaged/accept workflow. Restock only after physical receipt.
+1. **Website returns:** the administrator receiving workflow is implemented in PR #287 (pending release). It lists only committed sales with unreturned quantities, checks branch access and inventory-view permission, requires administrator approval to accept, records physical received quantity separately from sellable restock quantity, and reuses the immutable service-only return RPC. It does not issue refunds or accounting vouchers. The new read RPC migration must be applied and verified in an isolated staging database before production release.
 2. Add admin SKU mapping review, mismatch/exception queue, uncertain-operation recovery, and stock revision visibility. Do not auto-map existing website products.
 3. Complete cross-system verification against the Auraluxe PR #27 branch: checkout and POS last-unit races, order commit/cancel retries, lost responses, customer-versus-admin authorization, projection ordering, and return handoff. The Auraluxe change remains draft.
 4. Reconcile migration history and obtain fresh recovery evidence before any database migration. Confirm migration sequence across both repositories.
