@@ -14,7 +14,7 @@ export function exportReportRows(rows:ReportRow[],context:Record<string,string>)
 export function reportSummary(rows:ReportRow[],view:ReportInput['view']):Record<string,string>{
  if(view==='profit')return {'Net profit':rows.find(r=>r['Line']==='Net profit')?.['Amount']??'0.00'};
  if(view==='staff'){
-  const sum=(field:string)=>rows.reduce((n,r)=>n.plus(r[field]??0),new Decimal(0));
+  const sum=(field:string)=>rows.reduce((n,r)=>n.plus(r[field]||0),new Decimal(0));
   const transactions=new Set(rows.map(r=>r['Transaction key']).filter(Boolean)).size;
   return {'Transactions':String(transactions),'Sales net of returns':rows.filter(r=>['Sales invoice','Sales return'].includes(r['Type'])).reduce((n,r)=>n.plus(r['Amount']??0),new Decimal(0)).toFixed(2),'Purchases net of returns':rows.filter(r=>['Purchase bill','Purchase return'].includes(r['Type'])).reduce((n,r)=>n.plus(r['Amount']??0),new Decimal(0)).toFixed(2),'Payments received':sum('Money in').toFixed(2),'Payments paid':sum('Money out').toFixed(2),'Expenses posted':rows.filter(r=>r['Type']==='Expense posted').reduce((n,r)=>n.plus(r['Amount']??0),new Decimal(0)).toFixed(2),'Stock received (qty)':rows.filter(r=>r['Type']==='Stock received').reduce((n,r)=>n.plus(r['Quantity']??0),new Decimal(0)).toFixed(3),'Stock issued (qty)':rows.filter(r=>r['Type']==='Stock issued').reduce((n,r)=>n.plus(r['Quantity']??0),new Decimal(0)).toFixed(3)};
  }
