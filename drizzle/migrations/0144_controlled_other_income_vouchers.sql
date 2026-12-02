@@ -77,8 +77,7 @@ BEGIN
   IF orig.kind='other_income' THEN
    SELECT * INTO tag FROM public.account_movements WHERE business_id=b AND source_type='voucher' AND source_id=orig.id FOR UPDATE;
    IF NOT FOUND OR tag.amount<=0 OR (SELECT count(*) FROM public.account_movements WHERE business_id=b AND source_type='voucher' AND source_id=orig.id)<>1 THEN RAISE EXCEPTION 'Original income account evidence is missing or ambiguous';END IF;
-   INSERT INTO public.account_movements(business_id,account_id,amount,source_type,source_id,entry_date,memo)
-   VALUES(b,tag.account_id,-tag.amount,'voucher',vid,dt,'Reversal of other income');
+   -- The existing accounting_vouchers_mirror_reversal trigger mirrors the tagged movement atomically.
   END IF;
  ELSE
   FOR r IN SELECT value FROM jsonb_array_elements(_request->'lines') LOOP
