@@ -35,6 +35,13 @@ describe('Cash & Bank accounts', () => {
     expect(screen.getByText('Cash in counters and other')).toBeInTheDocument(); expect(screen.getByText(/Bank \(not in a named account\)/)).toBeInTheDocument();
     expect(screen.queryByText(/Digital wallet \(not in a named account\)/)).not.toBeInTheDocument();
     expect(screen.getByText('Rs. 62,200.00')).toBeInTheDocument();
+    const summary = screen.getByRole('region', { name: 'Balances by account type' });
+    expect(within(summary).getByText('Cash in hand')).toBeInTheDocument();
+    expect(within(summary).getByText('Rs. 10,700.00')).toBeInTheDocument();
+    expect(within(summary).getByText('Rs. 51,500.00')).toBeInTheDocument();
+    expect(within(summary).getByText('Rs. 0.00')).toBeInTheDocument();
+    expect(within(summary).getByRole('link', { name: 'View cash statement' })).toHaveAttribute('href', '/accounting?view=cash');
+    expect(within(summary).getByRole('link', { name: 'View bank statement' })).toHaveAttribute('href', '/accounting?view=bank');
   });
   it('creates an account with an opening balance in the open financial year', async () => {
     seed(); mount(); fireEvent.click(await screen.findByRole('button', { name: /New account/ }));
@@ -82,6 +89,7 @@ describe('Cash & Bank accounts', () => {
     ctx.role = 'staff'; seed(); mount();
     expect(await screen.findByText('Overall Account Balance')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /New account/ })).not.toBeInTheDocument(); expect(screen.queryByText('Himalayan Bank')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Balances by account type' })).not.toBeInTheDocument();
     expect(fns.balances).not.toHaveBeenCalled();
   });
 });

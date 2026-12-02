@@ -33,9 +33,29 @@ function Body({ w, commerce }: { w: CommerceWorkspace; commerce: CommerceData })
        ...(['cash', 'bank', 'wallet'] as const).filter(k => Math.abs(un?.[k] ?? 0) > 0.004).map(k => ({ key: `un-${k}`, name: k === 'cash' ? 'Cash in counters and other' : `${kindLabel(k)} (not in a named account)`, sub: 'Not assigned', value: un![k], kind: k, account: null as NamedAccount | null }))]
     : (['cash', 'bank', 'wallet'] as const).map(k => ({ key: k, name: kindLabel(k) === 'Cash (safe)' ? 'Cash' : kindLabel(k), sub: '', value: journal(k), kind: k, account: null as NamedAccount | null }));
   const total = rows.reduce((s, r) => s + r.value, 0);
+  const kindBalance = (kind: 'cash' | 'bank' | 'wallet') =>
+    rows.filter(r => r.kind === kind).reduce((sum, r) => sum.plus(r.value), new Decimal(0)).toNumber();
 
   return <>
     <section className="mt-5 rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">Overall Account Balance</p><p className={`mt-1 text-3xl font-semibold tabular-nums ${tone(total)}`}>{formatNPR(total)}</p></section>
+    {canManage && accounts.data && <section aria-label="Balances by account type" className="mt-4 grid gap-3 sm:grid-cols-3">
+      <article className="rounded-xl border bg-card p-4">
+        <p className="text-xs font-medium text-muted-foreground">Cash in hand</p>
+        <p className={`mt-2 text-xl font-semibold tabular-nums ${tone(kindBalance('cash'))}`}>{formatNPR(kindBalance('cash'))}</p>
+        <Link to="/accounting" search={{ view: 'cash' }} className="mt-3 inline-flex text-xs font-medium text-primary underline-offset-4 hover:underline">View cash statement</Link>
+      </article>
+      <article className="rounded-xl border bg-card p-4">
+        <p className="text-xs font-medium text-muted-foreground">Bank balance</p>
+        <p className={`mt-2 text-xl font-semibold tabular-nums ${tone(kindBalance('bank'))}`}>{formatNPR(kindBalance('bank'))}</p>
+        <Link to="/accounting" search={{ view: 'bank' }} className="mt-3 inline-flex text-xs font-medium text-primary underline-offset-4 hover:underline">View bank statement</Link>
+      </article>
+      <article className="rounded-xl border bg-card p-4">
+        <p className="text-xs font-medium text-muted-foreground">Digital wallet balance</p>
+        <p className={`mt-2 text-xl font-semibold tabular-nums ${tone(kindBalance('wallet'))}`}>{formatNPR(kindBalance('wallet'))}</p>
+        <Link to="/accounting" search={{ view: 'bank' }} className="mt-3 inline-flex text-xs font-medium text-primary underline-offset-4 hover:underline">View wallet statement</Link>
+      </article>
+    </section>}
+    {canManage && accounts.data && <p className="mt-3 text-xs text-muted-foreground">These are recorded book balances. Match cash against the counted drawer and bank or wallet balances against provider statements.</p>}
     <div className="mb-2 mt-6 flex items-center justify-between"><h2 className="text-lg font-semibold">All Accounts</h2>{canManage && can('accounts.create') && <Button size="sm" onClick={() => setDialog({ type: 'new' })}><Plus />New account</Button>}</div>
     {accounts.error && canManage && <p role="alert" className="mb-2 text-sm text-destructive">Named accounts could not be loaded: {accounts.error.message}</p>}
     <ul className="divide-y rounded-2xl border bg-card">{rows.map(r => { const Icon = icon[r.kind]; return <li key={r.key} className="flex items-center gap-3 px-4 py-4">
