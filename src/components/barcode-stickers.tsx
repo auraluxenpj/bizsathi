@@ -18,6 +18,22 @@ function Sticker({product}:{product:LabelProduct}) {
   return <div className="barcode-sticker"><p className="sticker-name">{product.name}</p><Barcode value={stickerValue(product)}/><div className="sticker-meta">{product.modelCode&&<span className="sticker-meta-line"><strong>Model:</strong> {product.modelCode}</span>}<span className="sticker-meta-line"><strong>SKU:</strong> {product.sku}</span></div><div className="sticker-price-row">{Number(product.mrp)>0&&<span className="sticker-mrp">MRP: <s>{'NPR '+stickerMoney.format(Number(product.mrp))}</s></span>}<strong className="sticker-selling-price">NPR {stickerMoney.format(product.price)}</strong></div></div>;
 }
 
+function fitPdfText(doc:jsPDF,text:string,maxWidth:number,fontSize:number,minFontSize=4) {
+  let size=fontSize;
+  doc.setFontSize(size);
+  while(doc.getTextWidth(text)>maxWidth && size>minFontSize){
+    size=Math.max(minFontSize,size-0.25);
+    doc.setFontSize(size);
+  }
+  if(doc.getTextWidth(text)>maxWidth){
+    const suffix='…';
+    let shortened=text;
+    while(shortened.length>1 && doc.getTextWidth(shortened+suffix)>maxWidth) shortened=shortened.slice(0,-1);
+    text=shortened.length<text.length?shortened+suffix:shortened;
+  }
+  return text;
+}
+
 function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
   const f=labelFormats[format];
   const doc=new jsPDF({orientation:'portrait',unit:'mm',format:[f.pageWidth,f.pageHeight],compress:true});
@@ -37,8 +53,7 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     const nameFont=f.width<45?6.5:7;
     doc.setTextColor(23,23,23);
     doc.setFont('helvetica','bold');
-    doc.setFontSize(nameFont);
-    const name=doc.splitTextToSize(product.name,f.width-inset*2)[0]||'';
+    const name=fitPdfText(doc,product.name,f.width-inset*2,nameFont,4.5);
     doc.text(name,x+f.width/2,y+3.1,{align:'center'});
     doc.addImage(barcodeCanvas.toDataURL('image/png'),'PNG',barcodeX,y+4.2,barcodeWidth,barcodeHeight,undefined,'FAST');
     // Position text from the barcode image's true bottom edge. jsPDF text uses
@@ -46,28 +61,41 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     const barcodeBottom=y+4.2+barcodeHeight;
     const metaY=barcodeBottom+1.8;
     doc.setFont('helvetica','normal');
-    doc.setFontSize(5.5);
     const metaText=product.modelCode? `Model: ${product.modelCode}   SKU: ${product.sku}` : `SKU: ${product.sku}`;
-    doc.text(doc.splitTextToSize(metaText,f.width-inset*2)[0]||'',x+f.width/2,metaY,{align:'center'});
+    doc.setFontSize(5.5);
+    doc.text(fitPdfText(doc,metaText,f.width-inset*2,5.5,4),x+f.width/2,metaY,{align:'center'});
     const priceY=metaY+3.2;
     const mrpText=Number(product.mrp)>0? `MRP ${stickerMoney.format(Number(product.mrp))}` : '';
     const sellingText=`NPR ${stickerMoney.format(product.price)}`;
-    doc.setFont('helvetica','normal');
-    doc.setFontSize(5.2);
-    const mrpWidth=mrpText?doc.getTextWidth(mrpText):0;
-    doc.setFont('helvetica','bold');
-    doc.setFontSize(f.width<45?6.5:7);
-    const sellingWidth=doc.getTextWidth(sellingText);
-    const gap=mrpText?1.5:0;
-    const chipPadding=2.4;
+    const availablePriceWidth=f.width-inset*2;
+    let mrpFontSize=5.2;
+    let sellingFontSize=f.width<45?6.5:7;
+    const gap=mrpText?1.2:0;
+    const chipPadding=1.8;
     const chipHeight=3.5;
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(mrpFontSize);
+    let mrpWidth=mrpText?doc.getTextWidth(mrpText):0;
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(sellingFontSize);
+    let sellingWidth=doc.getTextWidth(sellingText);
+    while(mrpWidth+gap+sellingWidth+chipPadding>availablePriceWidth && (mrpFontSize>4 || sellingFontSize>4.5)){
+      mrpFontSize=Math.max(4,mrpFontSize-0.25);
+      sellingFontSize=Math.max(4.5,sellingFontSize-0.25);
+      doc.setFont('helvetica','normal');doc.setFontSize(mrpFontSize);mrpWidth=mrpText?doc.getTextWidth(mrpText):0;
+      doc.setFont('helvetica','bold');doc.setFontSize(sellingFontSize);sellingWidth=doc.getTextWidth(sellingText);
+    }
+    const safeMrpText=mrpText?fitPdfText(doc,mrpText,Math.max(0,availablePriceWidth-sellingWidth-gap-chipPadding),mrpFontSize,3.8):'';
+    doc.setFont('helvetica','normal');doc.setFontSize(mrpFontSize);
+    mrpWidth=safeMrpText?doc.getTextWidth(safeMrpText):0;
+    doc.setFont('helvetica','bold');doc.setFontSize(sellingFontSize);sellingWidth=doc.getTextWidth(sellingText);
     const totalWidth=mrpWidth+gap+sellingWidth+chipPadding;
     const priceStart=x+(f.width-totalWidth)/2;
     if(mrpText){
       doc.setFont('helvetica','normal');
-      doc.setFontSize(5.2);
+      doc.setFontSize(mrpFontSize);
       doc.setTextColor(85,85,85);
-      doc.text(mrpText,priceStart,priceY);
+      doc.text(safeMrpText,priceStart,priceY);
       doc.setLineWidth(0.18);
       doc.setDrawColor(85,85,85);
       doc.line(priceStart,priceY-0.65,priceStart+mrpWidth,priceY-0.65);
@@ -76,7 +104,7 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     doc.setFillColor(112,31,53);
     doc.roundedRect(chipX,priceY-2.55,sellingWidth+chipPadding,chipHeight,0.8,0.8,'F');
     doc.setFont('helvetica','bold');
-    doc.setFontSize(f.width<45?6.5:7);
+    doc.setFontSize(sellingFontSize);
     doc.setTextColor(255,255,255);
     doc.text(sellingText,chipX+chipPadding/2,priceY-0.1);
   };
@@ -130,6 +158,7 @@ export function BarcodeStickers({products, autoOpen=false}:{products:LabelProduc
       <div className="grid gap-3 sm:grid-cols-3"><label className="text-sm">Label format<select aria-label="Label format" className="mt-1 h-11 w-full rounded-md border bg-card px-2" value={format} onChange={e=>{setFormat(e.target.value as LabelFormat);setStart(1);}}>{Object.entries(labelFormats).map(([key,v])=><option key={key} value={key}>{v.name}</option>)}</select></label>
         <label className="text-sm">Starting slot<Input aria-label="Starting label slot" type="number" min="1" max={f.columns*f.rows} disabled={f.rows===1} value={start} onChange={e=>setStart(Number(e.target.value))}/></label>
         </div>
+      <p className="rounded-md border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">For accurate sticker alignment, print on A4 paper in portrait orientation at <strong>Actual size / 100%</strong>. Disable “Fit”, “Shrink” or “Scale to page” in the PDF print dialog.</p>
       <Input aria-label="Search label products" placeholder="Search product / SKU / model code" value={search} onChange={e=>setSearch(e.target.value)}/>
       <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">{filteredProducts.length} products shown</p><div className="flex gap-2"><Button type="button" size="sm" variant="outline" disabled={!filteredProducts.length} onClick={selectVisible}>Select all</Button><Button type="button" size="sm" variant="ghost" disabled={!filteredProducts.some(p=>(copies[p.id]??0)>0)} onClick={unselectVisible}>Unselect all</Button></div></div>
       <div className="max-h-56 divide-y overflow-y-auto border-y">{filteredProducts.map(p=><div key={p.id} className="flex items-center gap-3 py-3"><label className="flex min-w-0 flex-1 items-center gap-3 text-sm"><input type="checkbox" checked={(copies[p.id]??0)>0} onChange={e=>setCopies({...copies,[p.id]:e.target.checked?Math.max(1,defaultLabelCopies(p.stock)):0})}/><span className="break-words">{p.name}<span className="block text-xs text-muted-foreground">{p.sku}</span></span></label><Input aria-label={`Label copies ${p.sku}`} className="w-20 shrink-0" type="number" min="0" max="2000" value={copies[p.id]??defaultLabelCopies(p.stock)} onChange={e=>setCopies({...copies,[p.id]:Number(e.target.value)})}/></div>)}</div>
