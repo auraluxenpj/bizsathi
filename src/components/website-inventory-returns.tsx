@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { CheckCircle2, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -30,8 +30,12 @@ export function WebsiteInventoryReturns({ businessId, branchId }: Props) {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
+  useEffect(() => {
+    setRows([]); setSelected(null); setQuantities({}); setReference(''); setReturnId(''); setLoaded(false); setError(''); setMessage('');
+  }, [businessId, branchId]);
+
   async function refresh() {
-    if (businessId !== AURALUXE_BUSINESS_ID || !branchId || loading || saving) return;
+    if (businessId !== AURALUXE_BUSINESS_ID || !branchId || loading) return;
     setLoading(true); setError(''); setMessage('');
     try {
       const result = await list({ data: { businessId: AURALUXE_BUSINESS_ID, branchId } });
@@ -75,7 +79,9 @@ export function WebsiteInventoryReturns({ businessId, branchId }: Props) {
       } });
       setMessage('Return accepted. The inventory ledger has recorded the sellable quantity once.');
       setSelected(null);
-      await refresh();
+      const refreshed = await list({ data: { businessId: AURALUXE_BUSINESS_ID, branchId } });
+      setRows(refreshed as Candidate[]);
+      setLoaded(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Return acceptance failed. If the result is uncertain, retry with the same return draft and do not change its quantities or reference.');
     } finally { setSaving(false); }
