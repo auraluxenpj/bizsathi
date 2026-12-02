@@ -1,0 +1,111 @@
+-- Isolated disposable PostgreSQL only. All fixtures and activation changes roll back.
+BEGIN;
+DO $test$
+DECLARE
+  owner_id uuid := gen_random_uuid();
+  admin_id uuid := gen_random_uuid();
+  business_id uuid := 'c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01';
+  party_id uuid := gen_random_uuid();
+  stale_party_id uuid := gen_random_uuid();
+  request_id uuid;
+  duplicate_request_id uuid;
+  stale_request_id uuid;
+  v_decision_id uuid;
+  v_stale_decision_id uuid;
+  execution_id uuid;
+  stale_execution_id uuid;
+  opt_in_at timestamptz := now()-interval '2 days';
+  actual_name text;
+  actual_opt_in boolean;
+  actual_opt_in_at timestamptz;
+  stale_outcome text;
+BEGIN
+  INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
+  VALUES
+    (owner_id,'party-adapter-owner+'||owner_id||'@example.invalid',now(),'{}'::jsonb,now(),now()),
+    (admin_id,'party-adapter-admin+'||admin_id||'@example.invalid',now(),'{}'::jsonb,now(),now());
+  INSERT INTO public.businesses(id,name,created_by)
+  VALUES (business_id,'Synthetic party adapter test',owner_id);
+  INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
+  VALUES (business_id,owner_id,'owner','active'),(business_id,admin_id,'admin','active');
+  PERFORM public.seed_business_access_roles(business_id);
+
+  UPDATE public.record_change_action_registry SET is_active=true
+  WHERE scope_kind='business' AND domain_code='parties';
+
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',admin_id,'role','authenticated')::text,true);
+  ASSERT public.has_permission(business_id,'customers.edit'),'Admin has customer edit permission';
+  ASSERT public.has_permission(business_id,'customers.delete'),'Admin has customer delete permission';
+
+  INSERT INTO public.parties(
+    id,business_id,kind,name,phone,email,address,pan_vat_number,category,is_active,
+    whatsapp_marketing_opt_in,whatsapp_opt_in_at
+  ) VALUES (
+    party_id,business_id,'customer','Before Name','9800000000','before@example.invalid',
+    'Old address','PAN-1','Retail',true,true,opt_in_at
+  );
+  INSERT INTO public.parties(id,business_id,kind,name,phone,email,address,pan_vat_number,category,is_active)
+  VALUES (stale_party_id,business_id,'customer','Stale Candidate','9800000001','','','','Retail',true);
+
+  request_id := public.request_party_record_change(
+    business_id,party_id,'edit',
+    '{"name":"After Name","phone":"9811111111","address":"New address"}'::jsonb,
+    'Correct contact details against verified customer information',
+    'party-edit-test-0001'
+  );
+  duplicate_request_id := public.request_party_record_change(
+    business_id,party_id,'edit',
+    '{"name":"After Name","phone":"9811111111","address":"New address"}'::jsonb,
+    'Correct contact details against verified customer information',
+    'party-edit-test-0001'
+  );
+  ASSERT duplicate_request_id=request_id,'Repeated request with the same idempotency key returns the original request';
+
+  stale_request_id := public.request_party_record_change(
+    business_id,stale_party_id,'edit',
+    '{"name":"Proposed Name"}'::jsonb,
+    'Correct the name after reviewing the customer record',
+    'party-stale-test-0001'
+  );
+  UPDATE public.parties SET address='Changed after request' WHERE id=stale_party_id;
+
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
+  v_decision_id := public.decide_record_change_request(request_id,'approved','Verified the updated customer details');
+  execution_id := public.execute_party_record_change(request_id,'party-exec-test-0001');
+  v_stale_decision_id := public.decide_record_change_request(stale_request_id,'approved','Reviewed the proposed correction');
+  stale_execution_id := public.execute_party_record_change(stale_request_id,'party-stale-exec-0001');
+
+  SELECT name,whatsapp_marketing_opt_in,whatsapp_opt_in_at
+  INTO actual_name,actual_opt_in,actual_opt_in_at
+  FROM public.parties WHERE id=party_id;
+  ASSERT actual_name='After Name','Approved edit updates the requested field';
+  ASSERT actual_opt_in IS TRUE AND actual_opt_in_at=opt_in_at,'WhatsApp consent fields remain untouched';
+  ASSERT EXISTS(
+    SELECT 1 FROM public.record_change_executions e
+    WHERE e.id=execution_id AND e.outcome='executed' AND e.decision_id=v_decision_id
+  ),'Execution evidence links to the approved decision';
+  SELECT outcome INTO stale_outcome FROM public.record_change_executions WHERE id=stale_execution_id;
+  ASSERT stale_outcome='stale','Changed source version is rejected and recorded as stale';
+  ASSERT (SELECT name FROM public.parties WHERE id=stale_party_id)='Stale Candidate',
+    'Stale request does not overwrite the intervening source edit';
+
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',admin_id,'role','authenticated')::text,true);
+  request_id := public.request_party_record_change(
+    business_id,party_id,'delete',NULL,
+    'Deactivate duplicate customer contact after confirming the surviving record',
+    'party-deactivate-test-0001'
+  );
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
+  v_decision_id := public.decide_record_change_request(request_id,'approved','Confirmed duplicate contact');
+  execution_id := public.execute_party_record_change(request_id,'party-deactivate-exec-0001');
+  ASSERT (SELECT is_active=false FROM public.parties WHERE id=party_id),
+    'Approved delete performs soft deactivation rather than physical deletion';
+  ASSERT EXISTS(
+    SELECT 1 FROM public.record_change_executions e
+    WHERE e.id=execution_id AND e.outcome='executed' AND e.decision_id=v_decision_id
+  ),'Deactivation execution is recorded against its approval';
+
+  RAISE NOTICE 'PARTY_RECORD_CHANGE_ADAPTER_TESTS_PASSED';
+END;
+$test$;
+ROLLBACK;
