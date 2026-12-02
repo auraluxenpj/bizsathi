@@ -10,7 +10,7 @@ DECLARE
   product_id uuid:=gen_random_uuid();
   variant_id uuid:=gen_random_uuid();
   quotation_id uuid:=gen_random_uuid();
-  request_id uuid;
+  test_request_id uuid;
   decision_id uuid;
   execution_id uuid;
   saved_id uuid;
@@ -61,23 +61,23 @@ BEGIN
   UPDATE public.record_change_action_registry
   SET is_active=true
   WHERE scope_kind='business' AND domain_code='quotations' AND action_code='quotation_edit';
-  request_id:=public.request_quotation_record_change(
+  test_request_id:=public.request_quotation_record_change(
     business_id,quotation_id,request,
     'Correct the quotation reference after reviewing the customer request',
     'quotation-lifecycle-test-0001'
   );
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
   decision_id:=public.decide_record_change_request(
-    request_id,'approved','Reviewed the source quotation and approved the reference correction'
+    test_request_id,'approved','Reviewed the source quotation and approved the reference correction'
   );
-  execution_id:=public.execute_quotation_record_change(request_id,'quotation-lifecycle-exec-0001');
+  execution_id:=public.execute_quotation_record_change(test_request_id,'quotation-lifecycle-exec-0001');
   SELECT revision,reference INTO revision_now,reference_now
   FROM public.quotations WHERE id=quotation_id;
   ASSERT revision_now=2,'Approved edit increments the quotation revision exactly once';
   ASSERT reference_now='EST-APPROVAL-BYPASS','Approved edit updates the requested field';
   ASSERT EXISTS(
     SELECT 1 FROM public.record_change_executions e
-    WHERE e.id=execution_id AND e.request_id=request_id
+    WHERE e.id=execution_id AND e.request_id=test_request_id
       AND e.decision_id=decision_id AND e.outcome='executed'
   ),'Successful execution is linked to its approved decision and request';
 
