@@ -85,7 +85,7 @@ export const executeBillDeleteChange = createServerFn({ method: 'POST' }).middle
 
 export const listBillRecordChangeRequests = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator(businessOnly).handler(async ({ data, context }) => {
   const rpc = context.supabase.rpc as unknown as BillApprovalRpc;
-  const { data: rows, error } = await rpc('list_bill_record_change_requests', { _business_id: data.businessId });
+  const { data: rows, error } = await rpc('list_bill_record_change_requests_v2', { _business_id: data.businessId });
   if (error) throw new Error('Bill approval history could not be loaded.');
   return (rows ?? []) as {
     request_id: string; source_record_id: string; operation: 'edit' | 'delete'; reason: string;
@@ -93,6 +93,7 @@ export const listBillRecordChangeRequests = createServerFn({ method: 'GET' }).mi
     requested_by: string; requested_at: string; decision: 'pending' | 'approved' | 'rejected' | 'withdrawn';
     decision_reason: string | null; decided_by: string | null; decided_at: string | null;
     execution_id: string | null; execution_outcome: 'executed' | 'failed' | 'stale' | 'blocked' | null; executed_at: string | null;
+    cleanup_state: 'pending' | 'processing' | 'completed' | 'failed' | null; cleanup_attempts: number | null; cleanup_error: string | null;
   }[];
 });
 
