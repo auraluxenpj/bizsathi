@@ -67,7 +67,11 @@ BEGIN
     'Correct the name after reviewing the customer record',
     'party-stale-test-0001'
   );
-  UPDATE public.parties SET address='Changed after request' WHERE id=stale_party_id;
+  -- Simulate a committed concurrent edit in this single-transaction regression harness.
+  -- The normal touch trigger uses transaction_timestamp(), so disable it briefly for this fixture only.
+  ALTER TABLE public.parties DISABLE TRIGGER parties_touch;
+  UPDATE public.parties SET address='Changed after request',updated_at=updated_at+interval '1 second' WHERE id=stale_party_id;
+  ALTER TABLE public.parties ENABLE TRIGGER parties_touch;
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
   v_decision_id := public.decide_record_change_request(request_id,'approved','Verified the updated customer details');
