@@ -64,7 +64,7 @@ BEGIN
 
   IF v_publication_changed AND NEW.auraluxe_product_id IS NOT NULL THEN
     FOR v IN
-      SELECT id,sku,auraluxe_variant_id,is_active
+      SELECT id,sku,auraluxe_variant_id
         FROM public.product_variants
        WHERE business_id=NEW.business_id AND product_id=NEW.id
          AND auraluxe_variant_id IS NOT NULL
@@ -79,7 +79,11 @@ BEGIN
         'auraluxe_product_id',NEW.auraluxe_product_id,
         'auraluxe_variant_id',v.auraluxe_variant_id,
         'sku',v.sku,
-        'published',(NEW.website_published AND NEW.is_active AND v.is_active)
+        'published',(NEW.website_published AND NEW.is_active AND EXISTS (
+          SELECT 1 FROM public.product_variants active_variant
+           WHERE active_variant.business_id=NEW.business_id
+             AND active_variant.product_id=NEW.id AND active_variant.is_active
+        ))
       ));
     END LOOP;
   END IF;
@@ -129,7 +133,11 @@ BEGIN
         'auraluxe_product_id',p.auraluxe_product_id,
         'auraluxe_variant_id',NEW.auraluxe_variant_id,
         'sku',NEW.sku,
-        'published',(p.website_published AND p.is_active AND NEW.is_active)
+        'published',(p.website_published AND p.is_active AND EXISTS (
+          SELECT 1 FROM public.product_variants active_variant
+           WHERE active_variant.business_id=NEW.business_id
+             AND active_variant.product_id=NEW.product_id AND active_variant.is_active
+        ))
       ));
     END IF;
   END IF;
