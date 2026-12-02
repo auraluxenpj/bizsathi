@@ -10,7 +10,7 @@ DECLARE
   party_id uuid := gen_random_uuid();
   stale_party_id uuid := gen_random_uuid();
   credit_party_id uuid := gen_random_uuid();
-  request_id uuid;
+  v_request_id uuid;
   duplicate_request_id uuid;
   stale_request_id uuid;
   deactivation_guard_request_id uuid;
@@ -69,7 +69,7 @@ BEGIN
   INSERT INTO public.parties(id,business_id,kind,name,phone,email,address,pan_vat_number,category,is_active)
   VALUES (credit_party_id,business_id,'customer','Credit Candidate','9800000002','','','','Retail',true);
 
-  request_id := public.request_party_record_change(
+  v_request_id := public.request_party_record_change(
     business_id,party_id,'edit',
     '{"name":"After Name","phone":"9811111111","address":"New address"}'::jsonb,
     'Correct contact details against verified customer information',
@@ -93,7 +93,7 @@ BEGIN
     NULL;
   END;
   EXECUTE 'SET LOCAL ROLE authenticated';
-  SELECT count(*) INTO inbox_count FROM public.record_change_requests WHERE id=request_id;
+  SELECT count(*) INTO inbox_count FROM public.record_change_requests WHERE id=v_request_id;
   EXECUTE 'RESET ROLE';
   ASSERT inbox_count=0,'Direct request-table SELECT does not expose contact snapshots without customers.view permission';
   PERFORM set_config('request.jwt.claims',json_build_object('sub',admin_id,'role','authenticated')::text,true);
@@ -103,7 +103,7 @@ BEGIN
     'Correct contact details against verified customer information',
     'party-edit-test-0001'
   );
-  ASSERT duplicate_request_id=request_id,'Repeated request with the same idempotency key returns the original request';
+  ASSERT duplicate_request_id=v_request_id,'Repeated request with the same idempotency key returns the original request';
 
   stale_request_id := public.request_party_record_change(
     business_id,stale_party_id,'edit',
@@ -120,8 +120,8 @@ BEGIN
   ALTER TABLE public.parties ENABLE TRIGGER parties_touch;
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
-  v_decision_id := public.decide_record_change_request(request_id,'approved','Verified the updated customer details');
-  execution_id := public.execute_party_record_change(request_id,'party-exec-test-0001');
+  v_decision_id := public.decide_record_change_request(v_request_id,'approved','Verified the updated customer details');
+  execution_id := public.execute_party_record_change(v_request_id,'party-exec-test-0001');
   v_stale_decision_id := public.decide_record_change_request(stale_request_id,'approved','Reviewed the proposed correction');
   stale_execution_id := public.execute_party_record_change(stale_request_id,'party-stale-exec-0001');
 
@@ -137,8 +137,8 @@ BEGIN
   PERFORM set_config('request.jwt.claims',json_build_object('sub',limited_id,'role','authenticated')::text,true);
   EXECUTE 'SET LOCAL ROLE authenticated';
   SELECT count(*) INTO inbox_count FROM public.record_change_requests WHERE id=request_id;
-  SELECT count(*) INTO decision_count FROM public.record_change_decisions WHERE record_change_decisions.request_id=request_id;
-  SELECT count(*) INTO execution_count FROM public.record_change_executions WHERE request_id=request_id;
+  SELECT count(*) INTO decision_count FROM public.record_change_decisions WHERE record_change_decisions.request_id=v_request_id;
+  SELECT count(*) INTO execution_count FROM public.record_change_executions WHERE record_change_executions.request_id=v_request_id;
   EXECUTE 'RESET ROLE';
   ASSERT inbox_count=0 AND decision_count=0 AND execution_count=0,
     'Direct evidence-table SELECT does not expose party snapshots without the matching view permission';
