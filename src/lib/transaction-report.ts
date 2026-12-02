@@ -9,6 +9,8 @@ export type TransactionRow = {
   reference: string;
   label: string;
   amount: string;
+  method?: string;
+  documentReference?: string;
 };
 
 export function filterTransactions<T extends TransactionRow>(
@@ -27,7 +29,7 @@ export function filterTransactions<T extends TransactionRow>(
         (f.type === 'in' && r.type === 'payment_in') ||
         (f.type === 'out' && r.type === 'payment_out') ||
         (f.type === 'returns' && r.type.endsWith('_return'))) &&
-      `${r.party} ${r.reference} ${r.label}`.toLowerCase().includes(q),
+      `${r.party} ${r.reference} ${r.documentReference ?? ''} ${r.method ?? ''} ${r.label}`.toLowerCase().includes(q),
   );
 }
 

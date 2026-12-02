@@ -73,4 +73,25 @@ describe('Transaction Book filters', () => {
   it('keeps the dedicated returns view limited to returns', () => {
     expect(filter('returns').map(r => r.type)).toEqual(['sale_return', 'purchase_return']);
   });
+
+  it('finds payments by linked invoice and payment method', () => {
+    const payment = {
+      ...row('payment_in', '20.00'),
+      reference: 'BANK-UTR-77',
+      documentReference: 'INV-2026-0042',
+      method: 'bank',
+    };
+    const search = (term: string) =>
+      filterTransactions([payment], {
+        from: '2026-12-01',
+        to: '2026-12-02',
+        branch: 'all',
+        type: 'all',
+        search: term,
+      });
+
+    expect(search('INV-2026-0042')).toHaveLength(1);
+    expect(search('bank')).toHaveLength(1);
+    expect(search('BANK-UTR-77')).toHaveLength(1);
+  });
 });

@@ -65,11 +65,14 @@ describe('Karobar-style screens', () => {
 
   it('Transactions lists sales and payments and filters them', async () => {
     mount(<Transactions />,'/transactions');
-    expect(await screen.findByText(/Sale · INV-1/)).toBeInTheDocument();
-    expect(screen.getByText(/Payment in · first part/)).toBeInTheDocument();
+    expect(await screen.findByText('Sale')).toBeInTheDocument();
+    expect(screen.getByText('Reference: INV-1')).toBeInTheDocument();
+    expect(screen.getByText('Payment in · Bank')).toBeInTheDocument();
+    expect(screen.getByText('Against invoice: INV-1')).toBeInTheDocument();
+    expect(screen.getByText('Payment ref: first part')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Payment In' }));
-    expect(screen.queryByText(/Sale · INV-1/)).not.toBeInTheDocument();
-    expect(screen.getByText(/Payment in · first part/)).toBeInTheDocument();
+    expect(screen.queryByText('Sale')).not.toBeInTheDocument();
+    expect(screen.getByText('Payment in · Bank')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Search transactions'), { target: { value: 'zzz' } });
     expect(screen.getByText('No transactions found.')).toBeInTheDocument();
   });
