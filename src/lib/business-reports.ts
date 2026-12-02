@@ -12,6 +12,28 @@ export function paginateRows(rows:ReportRow[],page:number,all:boolean){const act
 export function reportColumns(rows:ReportRow[]){return [...new Set(rows.flatMap(r=>Object.keys(r)))];}
 export function exportReportRows(rows:ReportRow[],context:Record<string,string>){const columns=reportColumns(rows);return rows.map(row=>({...context,...Object.fromEntries(columns.map(key=>[key,row[key]??'']))}));}
 export function reportSummary(rows:ReportRow[],view:ReportInput['view']):Record<string,string>{
+ if((view==='customer'||view==='supplier')&&rows.length){
+  const openingRow=rows.find(r=>r['Source type']==='opening');
+  const opening=new Decimal(openingRow?.['Running signed']??0);
+  const periodRows=rows.filter(r=>r['Source type']!=='opening'&&r['Type']!=='TOTAL');
+  const debit=periodRows.reduce((sum,r)=>sum.plus(r['Debit']??0),new Decimal(0));
+  const credit=periodRows.reduce((sum,r)=>sum.plus(r['Credit']??0),new Decimal(0));
+  const closing=periodRows.length?new Decimal(periodRows[periodRows.length-1]?.['Running signed']??0):opening;
+  if(view==='customer'){
+   return {
+    [opening.gte(0)?'Opening customer due':'Opening customer credit']:opening.abs().toFixed(2),
+    'Customer bills & adjustments':debit.toFixed(2),
+    'Receipts & credits':credit.toFixed(2),
+    [closing.gte(0)?'Customer owes business':'Business owes customer']:closing.abs().toFixed(2),
+   };
+  }
+  return {
+   [opening.lte(0)?'Opening payable to supplier':'Opening supplier advance']:opening.abs().toFixed(2),
+   'Supplier bills & credits':credit.toFixed(2),
+   'Payments & returns':debit.toFixed(2),
+   [closing.lte(0)?'Business owes supplier':'Supplier advance / credit']:closing.abs().toFixed(2),
+  };
+ }
  const columns:Partial<Record<ReportInput['view'],string[]>>={sales:['Net','Tax','Total'],purchases:['Net','Tax','Total'],outstanding:['Outstanding / credit'],receivables:['Outstanding / credit'],payables:['Outstanding / credit'],expenses:['Net'],stock:['Quantity'],staff:['Invoices','Sales amount','Payments collected'],sizes:['Net Qty'],costing:['On hand','Indicative stock cost'],daybook:['Money in','Money out'],cash:['In','Out'],bank:['In','Out'],ledger:['Debit','Credit'],statement:['Debit','Credit'],customer:['Debit','Credit'],supplier:['Debit','Credit'],cashbook:['Debit','Credit'],cashflow:['Debit','Credit'],trial:['Debit','Credit'],accounts:['Debit','Credit'],vat:['Debit','Credit']};
  if(view==='stock'){
   const total=(direction:string)=>rows.filter(r=>r['Direction']===direction).reduce((n,r)=>n.plus(r['Quantity']||0),new Decimal(0)).toFixed(3);
