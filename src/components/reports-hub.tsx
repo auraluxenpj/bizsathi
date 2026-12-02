@@ -25,7 +25,7 @@ const groups: { title: string; description: string; items: Item[] }[] = [
     items: [
       { label: 'Sales Summary', description: 'Total billed, discounts, returns and net sales.', icon: Tag, view: 'sales' },
       { label: 'Purchase Summary', description: 'Supplier purchases, purchase returns and purchase totals.', icon: ShoppingBag, view: 'purchases' },
-      { label: 'Daily Activity', description: 'A day-by-day list of bills, money received, money paid and expenses.', icon: CalendarDays, view: 'daybook' },
+      { label: 'Day Book · Daily Activity', description: 'A day-by-day list of bills, money received, money paid and expenses.', icon: CalendarDays, view: 'daybook' },
       { label: 'All Transactions', description: 'Browse the complete transaction register.', icon: Banknote, to: '/transactions' },
       { label: 'Business Profit', description: 'Shows profit only after stock costs and expenses are verified. No estimated profit is shown.', icon: BarChart3, view: 'profit' },
     ],
@@ -45,7 +45,8 @@ const groups: { title: string; description: string; items: Item[] }[] = [
     description: 'Understand stock coming in, stock going out and what is available.',
     items: [
       { label: 'Stock In / Out', description: 'See each stock receipt, sale, return, adjustment and transfer.', icon: Package, view: 'stock' },
-      { label: 'Available Stock', description: 'See how many units are available and which products need reordering.', icon: Package, view: 'lowstock' },
+      { label: 'Available Stock & Low Stock', description: 'See current quantities, reorder levels and products needing replenishment.', icon: Package, view: 'lowstock' },
+      { label: 'Size-wise Sales', description: 'Compare quantities sold and returned by product size.', icon: Package, view: 'sizes' },
       { label: 'Costing & Stock Cost Check', description: 'Review synced purchase prices, indicative stock cost and products needing a price check. Not an accounting valuation.', icon: Scale, view: 'costing' },
       { label: 'Stock Value', description: 'Stock value will appear after opening quantities and costs are reconciled.', icon: Scale, view: 'valuation' },
     ],
@@ -56,6 +57,9 @@ const groups: { title: string; description: string; items: Item[] }[] = [
     items: [
       { label: 'Business Expenses', description: 'Review expenses recorded for the selected dates.', icon: Wallet, view: 'expenses' },
       { label: 'Money In & Out', description: 'Track money received and paid through cash, bank and digital wallets.', icon: BarChart3, view: 'cashflow' },
+      { label: 'Cash & Bank Ledger', description: 'See account postings, opening balances and running balances.', icon: Landmark, view: 'cashbook' },
+      { label: 'Cash in Hand Statement', description: 'See cash received, cash paid and the running cash balance.', icon: Wallet, view: 'cash' },
+      { label: 'Bank & Wallet Statement', description: 'Review bank, QR and wallet receipts, payments and balances.', icon: Landmark, view: 'bank' },
       { label: 'VAT Summary', description: 'Review recorded VAT amounts; this is not a tax filing.', icon: Receipt, view: 'vat' },
     ],
   },
@@ -68,6 +72,7 @@ const groups: { title: string; description: string; items: Item[] }[] = [
       { label: 'Bank & QR Balance', description: 'See bank, QR and digital wallet movements.', icon: Landmark, view: 'bank' },
       { label: 'Business Position', description: 'A snapshot of recorded balances and business activity.', icon: Scale, view: 'balance' },
       { label: 'Accounting Check', description: 'Check that journal debits and credits balance.', icon: BookOpen, view: 'trial' },
+      { label: 'General Ledger', description: 'Review debit, credit and running balances by account.', icon: BookOpen, view: 'ledger' },
     ],
   },
 ];
