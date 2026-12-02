@@ -26,6 +26,10 @@ BEGIN
  req:=jsonb_build_object('businessId',b,'branchId',br,'periodId',per,'id',gen_random_uuid(),'date','2026-10-27','reference','INC-1','reason','Commission received into bank','kind','other_income','lines',jsonb_build_array(jsonb_build_object('account','bank','debit','250.50','credit','0'),jsonb_build_object('account','income_commission','debit','0','credit','250.50')));
  denied:=false;BEGIN PERFORM public.post_accounting_voucher(req);EXCEPTION WHEN OTHERS THEN denied:=true;END;
  ASSERT denied,'Direct base RPC cannot bypass named-account income tagging';
+ PERFORM set_config('bizsathi.allow_other_income','on',true);
+ denied:=false;BEGIN PERFORM public.post_accounting_voucher(req||jsonb_build_object('id',gen_random_uuid(),'reference','GUC-BYPASS'));EXCEPTION WHEN OTHERS THEN denied:=true;END;
+ ASSERT denied,'Caller-controlled custom GUC cannot bypass private Other Income posting';
+ PERFORM set_config('bizsathi.allow_other_income','off',true);
  income_id:=public.post_accounting_voucher_with_account(req,bank_id);
  ASSERT public.post_accounting_voucher_with_account(req,bank_id)=income_id,'Exact retry is idempotent';
  ASSERT (SELECT count(*) FROM public.commerce_journal_entries WHERE source_id=income_id AND source_type='voucher')=2,'Exactly two income journal lines';
