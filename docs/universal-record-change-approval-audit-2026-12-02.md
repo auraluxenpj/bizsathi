@@ -113,6 +113,14 @@ Business registration, branch creation, invitations, member activation/removal, 
 - Staging showed no general before/after audit trigger across several mutable HR master/operational tables; future adapters must append central execution evidence atomically while retaining existing leave/payroll guards.
 - Detailed boundaries are recorded in `docs/hr-record-change-adapter-findings-2026-12-02.md`. No HR action, table, policy, employee, leave balance, payroll run or payment was changed by this audit.
 
+## Bills, attachments and notes audit (2026-12-02)
+
+- `business_bills` is business-scoped, has a unique tenant-prefixed storage path and staff/uploader/admin RLS. The private `bills` bucket separately enforces business-prefix read/upload/delete rules.
+- `saveBillMeta` directly updates caption/date. `deleteBill` deletes the metadata row before attempting storage-object removal and ignores storage cleanup errors. A future approved delete needs a tombstone plus idempotent cleanup/outbox; it must not remove the object before approval or lose the bill evidence if storage deletion fails.
+- `business_bills` has no database audit triggers in staging. The typed adapter must provide before/after request/execution evidence and preserve uploader/admin authority and bucket checks.
+- The current app code references `public.business_notes`, but staging confirms that table is absent. Do not implement a notes adapter until the staging/production schema mismatch is reconciled.
+- Details are in `docs/workspace-bills-record-change-adapter-findings-2026-12-02.md`. No bill row, storage object, bucket policy or production data was changed by this audit.
+
 ## Coverage still required before implementation can be called universal
 
 Trace every feature from UI through server function/RPC to database enforcement and tests, including:
