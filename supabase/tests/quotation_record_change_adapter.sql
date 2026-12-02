@@ -5,6 +5,7 @@ DECLARE
   action_count integer;
   trigger_count integer;
   save_def text;
+  request_def text;
   guard_def text;
   execute_def text;
   convert_def text;
@@ -27,12 +28,17 @@ BEGIN
   SELECT count(*) INTO trigger_count FROM pg_trigger
   WHERE tgrelid='public.quotations'::regclass AND tgname='quotations_approval_guard' AND NOT tgisinternal;
   ASSERT trigger_count=1,'Quotation UPDATE has a final database capability guard';
+  SELECT pg_get_functiondef('public.request_quotation_record_change(uuid,uuid,jsonb,text,text)'::regprocedure) INTO request_def;
   SELECT pg_get_functiondef('public.save_quotation(jsonb)'::regprocedure) INTO save_def;
   SELECT pg_get_functiondef('public.guard_quotation_approved_update()'::regprocedure) INTO guard_def;
   SELECT pg_get_functiondef('public.execute_quotation_record_change(uuid,text)'::regprocedure) INTO execute_def;
   SELECT pg_get_functiondef('public.convert_quotation(uuid,uuid,uuid,date)'::regprocedure) INTO convert_def;
   ASSERT position('ON CONFLICT(id) DO UPDATE' IN save_def)>0,
     'The existing validated quotation upsert remains the typed write engine';
+  ASSERT position('sizeBreakdown' IN request_def)>0,
+    'Direct RPC proposals validate nested size allocations and field allowlists';
+  ASSERT position('permission_key<>'+'sales.edit' IN execute_def)>0,
+    'Execution is bound to the registered sales.edit permission';
   ASSERT position('quotation_change_execution_context' IN guard_def)>0,
     'Quotation updates require a private transaction-bound capability';
   ASSERT position('approved_edit' IN execute_def)>0 AND position('save_quotation' IN execute_def)>0,
