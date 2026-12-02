@@ -17,9 +17,10 @@ BEGIN
  INSERT INTO public.financial_periods(business_id,name,start_date,end_date)VALUES(b,'Open','2026-01-01','2026-12-31')RETURNING id INTO per;
  INSERT INTO public.branch_memberships(business_id,branch_id,user_id,granted_by)VALUES(b,br,acc,owner_id);
  SET LOCAL ROLE authenticated;
- PERFORM set_config('request.jwt.claims',json_build_object('sub',acc,'role','authenticated')::text,true);
  bank_id:=public.create_payment_account(b,br,per,gen_random_uuid(),'Income Bank','bank',0,'2026-10-27');
  wallet_id:=public.create_payment_account(b,br,per,gen_random_uuid(),'Income Wallet','wallet',0,'2026-10-27');
+ -- Account setup is owner-authorized; voucher posting below is tested as the accountant.
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',acc,'role','authenticated')::text,true);
  req:=jsonb_build_object('businessId',b,'branchId',br,'periodId',per,'id',gen_random_uuid(),'date','2026-10-27','reference','INC-1','reason','Commission received into bank','kind','other_income','lines',jsonb_build_array(jsonb_build_object('account','bank','debit','250.50','credit','0'),jsonb_build_object('account','income_commission','debit','0','credit','250.50')));
  denied:=false;BEGIN PERFORM public.post_accounting_voucher(req);EXCEPTION WHEN OTHERS THEN denied:=true;END;
  ASSERT denied,'Direct base RPC cannot bypass named-account income tagging';
