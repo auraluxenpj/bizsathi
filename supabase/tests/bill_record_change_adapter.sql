@@ -79,9 +79,12 @@ BEGIN
   END;
   ASSERT rejected,'Authenticated direct metadata DELETE is denied';
 
-  DELETE FROM storage.objects WHERE bucket_id='bills' AND name=file_path;
-  ASSERT EXISTS (SELECT 1 FROM storage.objects WHERE bucket_id='bills' AND name=file_path),
-    'Authenticated direct deletion of a referenced bill file is denied';
+  rejected:=false;
+  BEGIN
+    DELETE FROM storage.objects WHERE bucket_id='bills' AND name=file_path;
+  EXCEPTION WHEN OTHERS THEN rejected:=true;
+  END;
+  ASSERT rejected,'Direct SQL deletion from storage objects is blocked by the storage safety trigger';
 
   rejected:=false;
   BEGIN
