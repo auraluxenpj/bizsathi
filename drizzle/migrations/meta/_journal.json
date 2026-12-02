@@ -526,6 +526,13 @@
       "when": 1796203000000,
       "tag": "0146_record_change_action_permission_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796204000000,
+      "tag": "0147_parties_record_change_adapter",
+      "breakpoints": true
     }
   ]
 }
