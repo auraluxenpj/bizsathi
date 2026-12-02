@@ -66,8 +66,20 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM jsonb_each(_proposed) e
     WHERE e.key IN ('selling_price','purchase_price','mrp','wholesale_price','reorder_level')
-      AND (jsonb_typeof(e.value)<>'number' OR (e.value #>> '{}')::numeric<0)
-  ) THEN RAISE EXCEPTION 'Variant prices and reorder level must be non-negative numbers'; END IF;
+      AND (
+        jsonb_typeof(e.value)<>'number'
+        OR (e.value #>> '{}')::numeric<0
+        OR (e.value #>> '{}')::numeric>999999999
+        OR (
+          e.key='reorder_level'
+          AND (e.value #>> '{}')::numeric*1000<>round((e.value #>> '{}')::numeric*1000)
+        )
+        OR (
+          e.key<>'reorder_level'
+          AND (e.value #>> '{}')::numeric*100<>round((e.value #>> '{}')::numeric*100)
+        )
+      )
+  ) THEN RAISE EXCEPTION 'Prices must use at most two decimals and reorder level at most three decimals'; END IF;
   IF _proposed ? 'purchase_price' AND NOT public.has_permission(_business_id,'other.purchase_price') THEN
     RAISE EXCEPTION 'Purchase-price permission is required to request a cost change' USING ERRCODE='42501';
   END IF;
