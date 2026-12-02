@@ -257,6 +257,7 @@ GRANT ALL ON public.record_change_action_registry TO service_role;
 GRANT ALL ON public.record_change_requests TO service_role;
 GRANT ALL ON public.record_change_decisions TO service_role;
 GRANT ALL ON public.record_change_executions TO service_role;
+GRANT SELECT ON public.record_change_requests,public.record_change_decisions,public.record_change_executions TO authenticated;
 
 CREATE POLICY record_change_requests_read ON public.record_change_requests
   FOR SELECT TO authenticated
