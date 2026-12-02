@@ -74,6 +74,13 @@ Business registration, branch creation, invitations, member activation/removal, 
 - Migration filenames cited in this checkpoint were verified against the repository tree and file contents. The repository contains multiple same-numbered historical migration files; follow the checked-in migration journal and deployment history rather than assuming numeric filename uniqueness. The audit remains incomplete overall; a verified filename does not establish that all mutation paths for that module have been found.
 - The paths above are confirmed examples, not an exhaustive mutation inventory. Search results are not sufficient to prove that all UI, API, RPC, trigger, storage, scheduled-job and service-role write paths have been found.
 
+## Evidence snapshot read-gate hardening (2026-12-02)
+
+- The shared evidence read resolver now fails closed for every business domain except parties until that domain registers an explicit snapshot-read policy. This prevents a future adapter from exposing PII or confidential payloads merely because a user is a high-rank reviewer.
+- Rental evidence reads require active `rental_private.is_member(workspace_id)` membership before allowing the requester or owner/accountant reviewer to read snapshots. A former workspace member cannot read old snapshots after membership removal.
+- The foundation SQL regression now asserts that an unregistered synthetic domain's request snapshot is not readable through the helper or direct RLS table SELECT. Both foundation and party SQL tests pass on staging; the full isolated migration replay/security workflow also passed.
+- New domain adapters must add a least-privilege read resolver before any action is activated.
+
 ## Party adapter final-mutation hardening (2026-12-02)
 
 - Customer and supplier edits/deactivations plus customer credit-limit changes now have distinct typed action registrations. Credit limit is a dedicated customer edit action, not an unrestricted field in the contact edit payload.
