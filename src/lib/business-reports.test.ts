@@ -32,7 +32,7 @@ describe('Karobar reports',()=>{
   const r=buildBusinessReport(data,{...f,view:'costing'},docs);
   expect(r.rows).toHaveLength(1);
   expect(r.rows[0]).toMatchObject({Branch:'Nepalgunj',SKU:'SKU','On hand':'3.000','Stock movements':'2','Purchase lines':'1','Goods receipt lines':'1','Sale lines':'1','Cost status':'Cost details restricted'});
-  expect(r.notice).toMatch(/Catalogue purchase prices are deliberately not used/);
+  expect(r.notice).toMatch(/Purchase cost details are restricted/);
   expect(supportsUser('costing')).toBe(false);
  });
  it('shows indicative synced stock cost only to members with purchase-price permission and flags cost above selling price',()=>{
