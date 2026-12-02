@@ -26,7 +26,9 @@ This matrix tracks the whole-application requirement: every user-creatable recor
 | Payments / receipts | Existing payment posting and reconciliation paths audited | No direct mutation; add typed correction adapters around domain posting rules |
 | Payment accounts / movements | Account creation, opening balance, balance adjustments and transfers audited; all balance effects use journal/voucher postings and movement ledger | Preserve append-only movements; corrections via voucher reversal/replacement; audit payment-tag reassignment semantics |
 | Accounting vouchers | Existing append-only voucher and reversal model retained | Extend approved reversal/replacement request UI and test all voucher kinds |
+| Loyalty memberships / points | Sale-generated memberships, point events and redemptions audited as ledger events | Corrections through source-linked compensating events; never edit/delete posted points |
 | Stock / inventory | Existing stock posting, count, receipt and movement ledgers retained | Typed source-specific corrections only; preserve quantity/valuation integrity |
+| Cash counter | Open/in/out/close events are append-only, actor/session/branch-scoped | Correct via new compensating events; preserve original counter history and reviewer linkage |
 | Rental workspace | Workspace-scoped audit completed; no actions active | Separate workspace_id handlers and membership guards; never infer access from business roles |
 | HR / payroll | Audit completed; leave and payroll special workflows retained; no actions active | Employee/attendance/shift adapters; immutable approved payroll snapshots |
 | Bills / storage / notes | Audit completed; no actions active | Tombstone + idempotent storage cleanup; resolve business_notes schema discrepancy before adapter |
