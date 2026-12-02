@@ -29,9 +29,9 @@ This audit covers product and variant master data, catalogue imports, category c
 | `uploadSharedProductImage` | Uploads asset to Auraluxe shared-media service, then updates BizSathi variant image reference | Cross-system operation; approval before externally visible assignment; idempotency and retry evidence required |
 | `assignSharedProductImage` | Calls Auraluxe assignment endpoint first, then updates BizSathi variant image reference | Two-system partial-failure risk; requires durable orchestration/compensation, not a local DB-only transaction |
 | `/api/public/auraluxe-product-image` | Secret-authenticated service endpoint uses service-role client to update BizSathi product `image_path`, preferring unique active SKU then product ID | Integration-origin write, not a human approval request; enforce secret authentication, exact mapping, idempotency, and integration audit |
-| `deleteUnusedProductSkus` → `delete_unused_product_skus` | Latest audited migration changes this to soft-archive selected variants and hide parent product if no active variants remain; older cleanup migration physically deleted rows | Typed archive action; re-evaluate eligibility under lock at execution; preserve every stock/document/reservation/return/count/outbox reference and cleanup evidence |
+| `deleteUnusedProductSkus` → `delete_unused_product_skus` | The effective staging function currently rechecks eligibility under a business advisory lock, writes `product_cleanup_audit`, then physically deletes eligible variants and an empty parent product. A separate historical migration file describes soft archival, but that is not the effective staging definition. | Typed approved cleanup action; re-evaluate eligibility under lock at execution; preserve every stock/document/reservation/return/count/outbox reference and cleanup evidence; block direct RPC bypasses |
 
-## Auraluxe size authority — verified safe boundary
+## Auraluxe size authority — source guard and staging correction
 
 Migration `0137_auraluxe_size_authority.sql` installs a BEFORE trigger on product insert and size updates:
 
@@ -40,7 +40,7 @@ Migration `0137_auraluxe_size_authority.sql` installs a BEFORE trigger on produc
 - Only the trusted service-role transaction carrying the Auraluxe origin marker may change sizes.
 - Migrations `0139` and `0140` expose the service-only `apply_auraluxe_product_sizes` RPC. It requires a complete snapshot, exact immutable `auraluxe_product_id` mappings, rejects duplicates/unknown products, and preserves source array order.
 
-Therefore the older catalogue SQL bodies that still assign `catalogue_sizes` from input do not override the current guard for ordinary BizSathi callers. Do not remove, weaken, bypass, or replace this guard in the approval work. Do not include `catalogue_sizes` in any BizSathi action payload or snapshot proposed values.
+The first staging inspection found that these source migrations were present in the repository journal but their effective trigger/RPC definitions were missing from the connected staging database: the product trigger list had no size-authority trigger, and the size-pull RPC was absent. This meant the effective staging import functions could overwrite sizes despite the checked-in source migration. To close that staging-only gap, migrations 0137–0140 were applied to the dedicated BizSathi staging project. A rollback-only temporary-table regression then passed: BizSathi inserts clear incoming sizes, an authenticated update cannot overwrite them, and the service-role Auraluxe-origin update preserves the exact `XS, S, M, L` order. The canonical Auraluxe business currently has zero product rows in staging, so this test validates trigger semantics but not a populated catalogue. Production was not touched. Do not remove, weaken, bypass, or replace this guard in the approval work. Do not include `catalogue_sizes` in any BizSathi action payload or snapshot proposed values.
 
 ## Import and stock-posting conflicts requiring resolution
 
@@ -52,7 +52,7 @@ Therefore the older catalogue SQL bodies that still assign `catalogue_sizes` fro
 
 ## Sync and integration constraints
 
-- Migration `0114_auraluxe_catalogue_outbox.sql` adds product/variant triggers that enqueue outbound catalogue payloads. Variant updates enqueue full SKU payloads; product updates enqueue payloads for all variants.
+- Migration `0114_auraluxe_catalogue_outbox.sql` adds product/variant triggers that enqueue outbound catalogue payloads. Variant updates enqueue full SKU payloads; product updates enqueue payloads for all variants. The effective staging product trigger still fires on `website_published`, and its handler enqueues full variant catalogue payloads (including operational fields and the `published` value). That is not a publication-only event. Migration `0138` removes sizes from outbound payloads, but does not by itself make publication updates publication-only. Reconcile the actual publication-specific receiver/outbox path before activating publication actions.
 - The product outbox trigger is defined for updates to `name, category, catalogue_sizes, catalogue_notes, website_published, is_active`; the generated payload contains product/variant fields and sizes. This base trigger behavior must be compared with later publication-only sync migrations before any change. A publication edit must not accidentally enqueue a full catalogue payload.
 - The service-role image endpoint writes image references without a human actor. Keep it out of the user approval inbox and give it explicit integration audit/idempotency.
 - Shared-media upload/assignment spans the Auraluxe Supabase storage/API and BizSathi database. A failed second step can leave an uploaded asset or Auraluxe assignment without a matching BizSathi reference. Use a durable operation state and retry/compensation design.
