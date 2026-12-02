@@ -4,7 +4,8 @@ DO $test$
 DECLARE
   owner_id uuid := gen_random_uuid();
   admin_id uuid := gen_random_uuid();
-  business_id uuid := gen_random_uuid();
+  -- Migration 0099 deliberately limits business authority to the canonical Auraluxe workspace.
+  business_id uuid := 'c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01';
   action_id uuid := gen_random_uuid();
   request_id uuid := gen_random_uuid();
   decision_id uuid;
