@@ -105,6 +105,7 @@ jobs:
             supabase/tests/product_variant_record_change_adapter.sql \
             supabase/tests/product_variant_record_change_inbox.sql \
             supabase/tests/quotation_record_change_adapter.sql \
+            supabase/tests/quotation_record_change_lifecycle.sql \
             supabase/tests/hrm_security.sql \
             supabase/tests/multi_role_access_foundation.sql \
             supabase/tests/branch_manager_role_delegation.sql \
