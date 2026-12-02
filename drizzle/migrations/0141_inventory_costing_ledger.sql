@@ -81,11 +81,11 @@ GRANT SELECT ON public.inventory_cost_opening_approvals, public.inventory_cost_p
 GRANT ALL ON public.inventory_cost_opening_approvals, public.inventory_cost_positions, public.inventory_cost_events TO service_role;
 
 CREATE POLICY inventory_cost_approval_read ON public.inventory_cost_opening_approvals
-  FOR SELECT TO authenticated USING (public.can_access_branch(business_id,branch_id));
+  FOR SELECT TO authenticated USING (public.can_access_branch(business_id,branch_id) AND public.has_permission(business_id,'other.purchase_price'));
 CREATE POLICY inventory_cost_position_read ON public.inventory_cost_positions
-  FOR SELECT TO authenticated USING (public.can_access_branch(business_id,branch_id));
+  FOR SELECT TO authenticated USING (public.can_access_branch(business_id,branch_id) AND public.has_permission(business_id,'other.purchase_price'));
 CREATE POLICY inventory_cost_event_read ON public.inventory_cost_events
-  FOR SELECT TO authenticated USING (public.can_access_branch(business_id,branch_id));
+  FOR SELECT TO authenticated USING (public.can_access_branch(business_id,branch_id) AND public.has_permission(business_id,'other.purchase_price'));
 
 CREATE OR REPLACE FUNCTION public.prevent_inventory_cost_event_mutation()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
