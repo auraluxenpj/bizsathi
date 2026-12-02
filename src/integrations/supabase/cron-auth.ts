@@ -1,4 +1,4 @@
-// Authenticate scheduled requests using the BizSathi-only bearer secret.
+// Authenticate internal scheduled requests with a named, deployment-managed bearer secret.
 export async function authenticateCronRequest(
   request: Request,
   secretName = 'BIZSATHI_CRON_SECRET',
