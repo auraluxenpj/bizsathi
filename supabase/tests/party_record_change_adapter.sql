@@ -33,8 +33,7 @@ BEGIN
   VALUES
     (owner_id,'party-adapter-owner+'||owner_id||'@example.invalid',now(),'{}'::jsonb,now(),now()),
     (admin_id,'party-adapter-admin+'||admin_id||'@example.invalid',now(),'{}'::jsonb,now(),now()),
-    (limited_id,'party-adapter-limited+'||limited_id||'@example.invalid',now(),'{}'::jsonb,now(),now()),
-;
+    (limited_id,'party-adapter-limited+'||limited_id||'@example.invalid',now(),'{}'::jsonb,now(),now());
   INSERT INTO public.businesses(id,name,created_by)
   VALUES (business_id,'Synthetic party adapter test',owner_id);
   INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
