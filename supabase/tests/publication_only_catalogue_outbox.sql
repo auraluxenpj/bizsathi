@@ -34,8 +34,12 @@ BEGIN
     RAISE EXCEPTION 'Product updates must separate catalogue and publication changes';
   END IF;
   IF position('NEW.is_active IS DISTINCT FROM OLD.is_active' IN variant_handler)=0
-     OR position('publication_only' IN variant_handler)=0 THEN
-    RAISE EXCEPTION 'Variant activation changes must use the publication-only queue';
+     OR position('publication_only' IN variant_handler)=0
+     OR position('active_variant.is_active' IN variant_handler)=0 THEN
+    RAISE EXCEPTION 'Variant activation changes must use the product-level publication-only queue';
+  END IF;
+  IF position('active_variant.is_active' IN product_handler)=0 THEN
+    RAISE EXCEPTION 'Product publication must reflect whether any variant remains active';
   END IF;
   IF product_trigger IS NULL OR position('website_published' IN product_trigger)=0
      OR position('is_active' IN product_trigger)=0 THEN
@@ -49,7 +53,7 @@ BEGIN
     RAISE EXCEPTION 'Operational catalogue publisher must exclude publication-only events';
   END IF;
   IF position('publication_only' IN publication_claim)=0
-     OR position('true' IN publication_claim)=0 THEN
+     OR position('payload->>''publication_only''=''true''' IN publication_claim)=0 THEN
     RAISE EXCEPTION 'Publication publisher must claim only publication-only events';
   END IF;
   IF has_function_privilege('authenticated','public.enqueue_auraluxe_catalogue_variant(uuid)','EXECUTE')
