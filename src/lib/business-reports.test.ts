@@ -151,4 +151,27 @@ describe('Karobar reports',()=>{
   expect(result.rows[0]).toMatchObject({'Discount amount':'25.00','Gross amount':'200.00','Net after discount':'175.00',SKU:'SKU'});
   expect(result.notice).toMatch(/not double-counted/i);
  });
+
+ it('provides SKU-level item detail with stock movement and confirmed invoice lines',()=>{
+  const data={...s,documents:[doc('sale','u','sale',null,'200')],movements:[movement('opening','2026-01-20','5'),movement('sold','2026-02-02','-2')]};
+  const lines=[{id:'sale',kind:'sale',document_date:'2026-02-02',branch_id:'br',lines:[{variantId:'v',quantity:2,price:100,discount:10}]}];
+  const result=buildBusinessReport(data,{...f,view:'itemdetail',account:'v'},lines);
+  expect(result.rows).toEqual(expect.arrayContaining([
+   expect.objectContaining({Activity:'Stock movement',Type:'Stock Out',Quantity:'2.000','Balance after':'3.000'}),
+   expect.objectContaining({Activity:'Invoice line',Type:'Sale',Quantity:'2.000','Unit price':'100.00',Discount:'10.00','Line total':'190.00'}),
+  ]));
+  expect(reportSummary(result.rows,'itemdetail')).toEqual({'Stock received':'5.000','Stock issued':'2.000','Net stock movement':'3.000'});
+  expect(buildBusinessReport(data,{...f,view:'itemdetail',account:'all'},lines).rows).toHaveLength(0);
+ });
+ it('summarizes income and expenses by category with distinct transaction counts',()=>{
+  const journals=[jr('rent-1','expense_rent','50','0'),jr('rent-2','expense_rent','25','0'),jr('salary-1','expense_salaries','100','0')];
+  const documents=[doc('sale-1','u','sale',null,'200'),doc('sale-return','u','sale_return','sale-1','20')];
+  const result=buildBusinessReport({...s,journals,documents},{...f,view:'income_expense'});
+  expect(result.rows).toEqual([
+   {Category:'Rent expense',Type:'Expense',Amount:'75.00','Transaction count':'2'},
+   {Category:'Salaries',Type:'Expense',Amount:'100.00','Transaction count':'1'},
+   {Category:'Sales',Type:'Income',Amount:'180.00','Transaction count':'2'},
+  ]);
+  expect(reportSummary(result.rows,'income_expense')).toEqual({'Total income':'180.00','Total expenses':'175.00','Net operating result':'5.00','Transactions':'5'});
+ });
 });
