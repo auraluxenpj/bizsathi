@@ -56,6 +56,63 @@ REVOKE UPDATE ON public.parties FROM PUBLIC,anon,authenticated;
 DROP POLICY IF EXISTS parties_edit ON public.parties;
 REVOKE ALL ON FUNCTION public.guard_party_approved_change() FROM PUBLIC,anon,authenticated;
 
+CREATE OR REPLACE FUNCTION public.guard_record_change_decision_insert()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $fn$
+DECLARE
+  req public.record_change_requests%ROWTYPE;
+  registry public.record_change_action_registry%ROWTYPE;
+  requester_rank smallint;
+  reviewer_rank smallint;
+BEGIN
+  IF auth.uid() IS NULL OR NEW.actor_id IS DISTINCT FROM auth.uid() THEN
+    RAISE EXCEPTION 'Authenticated reviewer identity is required' USING ERRCODE='42501';
+  END IF;
+  SELECT * INTO req FROM public.record_change_requests WHERE id=NEW.request_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Record-change request not found'; END IF;
+  IF NEW.decision='withdrawn' THEN
+    IF req.requested_by<>auth.uid() THEN
+      RAISE EXCEPTION 'Only the requester can withdraw a request' USING ERRCODE='42501';
+    END IF;
+  ELSE
+    IF req.requested_by=auth.uid() THEN
+      RAISE EXCEPTION 'Requesters cannot approve or reject their own request' USING ERRCODE='42501';
+    END IF;
+    IF req.scope_kind='business' THEN
+      SELECT * INTO registry FROM public.record_change_action_registry WHERE id=req.action_id;
+      reviewer_rank := COALESCE(public.business_role_rank(req.business_id,auth.uid()),0);
+      requester_rank := COALESCE(public.business_role_rank(req.business_id,req.requested_by),0);
+      IF reviewer_rank<80 OR reviewer_rank<requester_rank
+         OR NOT public.has_permission(req.business_id,registry.permission_key)
+         OR (registry.domain_code='parties' AND req.operation='delete'
+             AND NOT public.has_permission(req.business_id,
+               CASE req.source_snapshot->>'kind' WHEN 'customer' THEN 'customers.edit' ELSE 'suppliers.edit' END)) THEN
+        RAISE EXCEPTION 'An independent reviewer with the required authority and mutation permissions is required' USING ERRCODE='42501';
+      END IF;
+      IF req.branch_id IS NOT NULL AND NOT public.can_access_branch(req.business_id,req.branch_id) THEN
+        RAISE EXCEPTION 'Reviewer does not have access to the source branch' USING ERRCODE='42501';
+      END IF;
+    ELSE
+      IF NOT rental_private.has_role(req.workspace_id,'owner') THEN
+        RAISE EXCEPTION 'Only the rental workspace owner can review requests' USING ERRCODE='42501';
+      END IF;
+    END IF;
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.record_change_decisions d
+    WHERE d.request_id=NEW.request_id AND d.decision IN ('approved','rejected','withdrawn')
+  ) THEN
+    RAISE EXCEPTION 'This request already has a final decision' USING ERRCODE='23505';
+  END IF;
+  RETURN NEW;
+END;
+$fn$;
+
+REVOKE ALL ON FUNCTION public.guard_record_change_decision_insert() FROM PUBLIC,anon,authenticated;
+
 CREATE OR REPLACE FUNCTION public.request_party_record_change(
   _business_id uuid,
   _party_id uuid,
@@ -122,6 +179,9 @@ BEGIN
     v_action_code := CASE party_row.kind WHEN 'customer' THEN 'customer_delete' WHEN 'supplier' THEN 'supplier_delete' ELSE NULL END;
   END IF;
   IF v_action_code IS NULL THEN RAISE EXCEPTION 'Unsupported party kind'; END IF;
+  IF _operation='delete' AND NOT public.has_permission(_business_id,CASE party_row.kind WHEN 'customer' THEN 'customers.edit' ELSE 'suppliers.edit' END) THEN
+    RAISE EXCEPTION 'Deactivation also requires the matching edit permission' USING ERRCODE='42501';
+  END IF;
 
   SELECT * INTO action_row FROM public.record_change_action_registry
   WHERE scope_kind='business' AND domain_code='parties'
@@ -196,7 +256,8 @@ BEGIN
   SELECT * INTO action_row FROM public.record_change_action_registry WHERE id=req.action_id;
   IF NOT FOUND OR NOT action_row.is_active THEN RAISE EXCEPTION 'Party change handler is not active' USING ERRCODE='42501'; END IF;
   IF COALESCE(public.business_role_rank(req.business_id,auth.uid()),0)<80
-     OR NOT public.has_permission(req.business_id,action_row.permission_key) THEN
+     OR NOT public.has_permission(req.business_id,action_row.permission_key)
+     OR (req.operation='delete' AND NOT public.has_permission(req.business_id,CASE req.source_snapshot->>'kind' WHEN 'customer' THEN 'customers.edit' ELSE 'suppliers.edit' END)) THEN
     RAISE EXCEPTION 'Current authority does not have permission to execute this change' USING ERRCODE='42501';
   END IF;
 
