@@ -96,6 +96,7 @@ jobs:
             supabase/tests/branch_manager_role_delegation.sql \
             supabase/tests/invitation_rpc_privileges.sql \
             supabase/tests/payment_accounts.sql \
+            supabase/tests/voucher_isolation.sql \
             supabase/tests/inventory_costing_security.sql \
             supabase/tests/cashier_rls.sql \
             supabase/tests/website_inventory_reservations.sql \
