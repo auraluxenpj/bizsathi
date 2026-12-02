@@ -37,6 +37,12 @@ const candidatesSchema = z.array(z.object({
 
 type RpcResult = { data: unknown; error: { message?: string } | null };
 type RpcClient = { rpc: (name: string, args: Record<string, unknown>) => Promise<RpcResult> };
+type ExistingReturnQuery = {
+  select: (columns: string) => ExistingReturnQuery;
+  eq: (column: string, value: unknown) => ExistingReturnQuery;
+  maybeSingle: () => Promise<{ data: { branch_id: string; reservation_id: string } | null; error: { message?: string } | null }>;
+};
+type AdminClient = RpcClient & { from: (table: string) => ExistingReturnQuery };
 
 export const listWebsiteInventoryReturnCandidates = createServerFn({ method: 'GET' })
   .middleware([requireSupabaseAuth])
@@ -60,6 +66,11 @@ export const acceptWebsiteInventoryReturn = createServerFn({ method: 'POST' })
       _min_role: 'admin',
     });
     if (role.error || role.data !== true) throw new Error('Administrator approval is required to accept a website return.');
+    const branchAccess = await userDb.rpc('can_access_branch', {
+      _business_id: data.businessId,
+      _branch_id: data.branchId,
+    });
+    if (branchAccess.error || branchAccess.data !== true) throw new Error('Access to the selected fulfilment branch is required.');
 
     const candidates = await userDb.rpc('list_website_inventory_return_candidates', {
       _business_id: data.businessId,
@@ -68,21 +79,36 @@ export const acceptWebsiteInventoryReturn = createServerFn({ method: 'POST' })
     if (candidates.error) throw new Error('Website return eligibility could not be verified.');
     const parsed = candidatesSchema.parse(candidates.data ?? []);
     const sale = parsed.find(candidate => candidate.reservationId === data.reservationId);
-    if (!sale || sale.branchId !== data.branchId) throw new Error('This website sale is not eligible for return at the selected branch.');
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const adminDb = supabaseAdmin as unknown as AdminClient;
 
-    const seen = new Set<string>();
-    for (const item of data.items) {
-      const key = item.sku.toLocaleLowerCase();
-      if (seen.has(key)) throw new Error('Combine duplicate SKU return lines before accepting.');
-      seen.add(key);
-      const soldLine = sale.items.find(line => line.sku.toLocaleLowerCase() === key);
-      if (!soldLine || item.quantity > soldLine.remainingQuantity) {
-        throw new Error(`Return quantity exceeds the remaining sold quantity for SKU ${item.sku}.`);
+    if (sale) {
+      if (sale.branchId !== data.branchId) throw new Error('This website sale belongs to another fulfilment branch.');
+      const seen = new Set<string>();
+      for (const item of data.items) {
+        const key = item.sku.toLocaleLowerCase();
+        if (seen.has(key)) throw new Error('Combine duplicate SKU return lines before accepting.');
+        seen.add(key);
+        const soldLine = sale.items.find(line => line.sku.toLocaleLowerCase() === key);
+        if (!soldLine || item.quantity > soldLine.remainingQuantity) {
+          throw new Error(`Return quantity exceeds the remaining sold quantity for SKU ${item.sku}.`);
+        }
+      }
+    } else {
+      // A retry after a lost response may no longer appear in the remaining-return queue.
+      // Permit only the exact existing return identity and branch to reach the database's
+      // immutable payload comparison; a changed payload is rejected by the idempotent RPC.
+      const existing = await adminDb.from('website_inventory_returns')
+        .select('branch_id,reservation_id')
+        .eq('business_id', data.businessId)
+        .eq('id', data.returnId)
+        .maybeSingle();
+      if (existing.error || !existing.data || existing.data.branch_id !== data.branchId || existing.data.reservation_id !== data.reservationId) {
+        throw new Error('This website sale is no longer eligible for a new return. Refresh the return list.');
       }
     }
 
-    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-    const result = await (supabaseAdmin as unknown as RpcClient).rpc('accept_website_inventory_return', {
+    const result = await adminDb.rpc('accept_website_inventory_return', {
       _business_id: data.businessId,
       _return_id: data.returnId,
       _reservation_id: data.reservationId,
