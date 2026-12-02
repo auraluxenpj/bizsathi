@@ -26,6 +26,28 @@ describe('Business report filters and exports',()=>{
  });
 
  it('every report isolates the selected branch and end date in totals and exports',()=>{const j=jr('j','cash','10','0');const baseline={...s,documents:[doc('one','u')],journals:[j],movements:[movement('one','2026-02-01','2')]};const noisy={...baseline,documents:[...baseline.documents,{...doc('foreign','u'),branch_id:'other'},{...doc('future','u'),document_date:'2026-03-01'}],journals:[j,{...j,id:'foreign',branch_id:'other',debit:'900'},{...j,id:'future',entry_date:'2026-03-01',debit:'900'}],movements:[...baseline.movements,{...movement('foreign','2026-02-01','900'),branch_id:'other'},movement('future','2026-03-01','900')]};for(const [view] of reportViews){const filter={...f,view,branchId:'br',partyId:'c'};const clean=buildBusinessReport(baseline,filter);const actual=buildBusinessReport(noisy,filter);expect(actual.rows,view).toEqual(clean.rows);expect(actual.totals,view).toEqual(clean.totals);const exported=exportReportRows(actual.rows,reportContext(filter,s));for(const row of exported){expect(row['Branch filter']).toBe('Branch');expect(row['From']).toBe('2026-02-01');expect(row['Through']).toBe('2026-02-28');}}});
+ it('calculates P&L only from reconciled moving-average COGS and classified expense postings',()=>{
+  const sale=doc('sale','u','sale',null,'500');
+  const journal={id:'rent',business_id:'b',branch_id:'br',entry_date:'2026-02-02',created_at:'2026-02-02',account_code:'expense_rent',source_id:'voucher-1',source_type:'voucher',debit:'50',credit:'0',actor_id:'u'};
+  const movements=[movement('opening','2026-02-01','10'),movement('sale-move','2026-02-02','-2')];
+  const events=[
+   {business_id:'b',branch_id:'br',variant_id:'v',event_type:'opening',quantity_delta:'10',value_delta:'1000',unit_cost:'100',valuation_status:'valued' as const,event_date:'2026-02-01',event_at:'2026-02-01T00:00:00Z',source_id:'opening'},
+   {business_id:'b',branch_id:'br',variant_id:'v',event_type:'sale',quantity_delta:'-2',value_delta:'-200',unit_cost:'100',valuation_status:'valued' as const,event_date:'2026-02-02',event_at:'2026-02-02T00:00:00Z',source_id:'sale-move'},
+  ];
+  const result=buildBusinessReport({...s,documents:[sale],journals:[journal],movements},{...f,view:'profit'},[],new Map(),false,events);
+  expect(result.rows).toEqual([
+   {Line:'Net sales (excluding VAT)',Amount:'500.00'},
+   {Line:'Cost of goods sold',Amount:'200.00'},
+   {Line:'Gross profit',Amount:'300.00'},
+   {Line:'Rent',Amount:'50.00'},
+   {Line:'Total operating expenses',Amount:'50.00'},
+   {Line:'Net profit',Amount:'250.00'},
+  ]);
+  expect(reportSummary(result.rows,'profit')).toEqual({'Net profit':'250.00'});
+  const blocked=buildBusinessReport({...s,documents:[sale],journals:[journal],movements},{...f,view:'profit'},[],new Map(),false,[...events,{...events[1]!,event_type:'positive_adjustment',quantity_delta:'1',value_delta:'100',source_id:'adjustment'}]);
+  expect(blocked.rows).toHaveLength(0);
+  expect(blocked.notice).toMatch(/stock adjustments or website stock movements/i);
+ });
  it('outstanding date range selects invoices but keeps their linked settlements through the end date',()=>{const data={...s,documents:[{...doc('old','u'),document_date:'2026-01-31'},doc('in','u')],payments:[{id:'p',business_id:'b',branch_id:'br',document_id:'in',payment_date:'2026-02-28',reference:'p',amount:'40',direction:'in',method:'cash'}]};for(const view of ['outstanding','receivables','payables'] as const){const docs=view==='payables'?data.documents.map(d=>({...d,kind:'purchase'})):data.documents;const result=buildBusinessReport({...data,documents:docs},{...f,view});expect(result.rows.map(r=>r['Reference'])).toEqual(['in']);expect(reportSummary(result.rows,view)).toEqual({'Outstanding / credit total':'60.00'});}});
  it('summary totals include all matching rows rather than just the displayed page',()=>{const rows=Array.from({length:65},()=>({Total:'1.01',Net:'1.01',Tax:'0',Profit:'0'}));expect(reportSummary(rows,'sales')['Total total']).toBe('65.65');expect(paginateRows(rows,1,false).rows).toHaveLength(50);});
  it('filters sales by original posting user with inclusive dates',()=>{const result=buildBusinessReport({...s,documents:[doc('one','u'),doc('two','other'),{...doc('late','u'),document_date:'2026-03-01'}]},{...f,userId:'u'});expect(result.rows.map(r=>r['Reference'])).toEqual(['one']);expect(result.rows[0]?.['Posted by']).toBe('User');});
