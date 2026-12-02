@@ -27,7 +27,7 @@ BEGIN
  ASSERT (SELECT sum(amount) FROM public.account_movements WHERE source_type='voucher' AND source_id=income_id)=250.50,'Wrong account retry cannot duplicate or reassign money';
  denied:=false;BEGIN PERFORM public.post_accounting_voucher(req||jsonb_build_object('id',gen_random_uuid(),'reference','BAD-JOURNAL','kind','journal'));EXCEPTION WHEN OTHERS THEN denied:=true;END;
  ASSERT denied,'Generic journal cannot create income-category postings';
- PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role':'authenticated')::text,true);
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
  revreq:=jsonb_build_object('businessId',b,'branchId',br,'periodId',per,'id',gen_random_uuid(),'date','2026-10-28','reference','REV-INC-1','reason','Reverse commission receipt','kind','reversal','reversesId',income_id);
  rev_id:=public.post_accounting_voucher(revreq);
  ASSERT (SELECT sum(amount) FROM public.account_movements WHERE source_type='voucher' AND source_id IN(income_id,rev_id))=0,'Full reversal restores the bank sub-ledger';
