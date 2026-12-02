@@ -4,15 +4,17 @@ import {snapshotSchema,buildReport,accounts,type ReportInput,type ReportRow} fro
 
 export const businessSnapshotSchema=snapshotSchema.extend({timezone:z.string(),currency:z.string(),users:z.array(z.object({id:z.string(),name:z.string()})),variants:z.array(z.object({id:z.string(),business_id:z.string(),name:z.string(),sku:z.string(),unit:z.string(),reorder_level:z.string(),is_active:z.boolean()})),movements:z.array(z.object({id:z.string(),business_id:z.string(),branch_id:z.string(),variant_id:z.string(),quantity:z.string(),kind:z.string(),reference:z.string(),reason:z.string(),actor_id:z.string(),created_at:z.string(),movement_date:z.string(),source_id:z.string(),source_type:z.string()}))});
 export type BusinessSnapshot=z.infer<typeof businessSnapshotSchema>;
-export const reportViews=[['sales','Sales register'],['sizes','Size-wise sales'],['costing','Costing readiness audit'],['purchases','Purchases'],['valuation','Inventory valuation'],['stock','Stock movement'],['lowstock','Low stock'],['customer','Customer ledger'],['supplier','Supplier ledger'],['receivables','Receivables'],['payables','Payables'],['expenses','Expenses'],['cashbook','Cash and bank'],['trial','Trial balance'],['profit','Profit and loss'],['balance','Balance sheet'],['cashflow','Cash flow'],['vat','Tax summaries'],['staff','Staff report'],['daybook','Day book'],['cash','Cash in hand statement'],['bank','Bank & wallet statement'],['ledger','General ledger'],['accounts','Posting accounts'],['statement','Party statement'],['outstanding','Outstanding balances'],['discounts','Discount report'],['purchase_tax','Tax purchase report']] as const;
+export const reportViews=[['sales','Sales register'],['sizes','Size-wise sales'],['costing','Costing readiness audit'],['purchases','Purchases'],['valuation','Inventory valuation'],['stock','Stock movement'],['lowstock','Low stock'],['customer','Customer ledger'],['supplier','Supplier ledger'],['receivables','Receivables'],['payables','Payables'],['expenses','Expenses'],['cashbook','Cash and bank'],['trial','Trial balance'],['profit','Profit and loss'],['balance','Balance sheet'],['cashflow','Cash flow'],['vat','Tax summaries'],['staff','Staff report'],['daybook','Day book'],['cash','Cash in hand statement'],['bank','Bank & wallet statement'],['ledger','General ledger'],['accounts','Posting accounts'],['statement','Party statement'],['outstanding','Outstanding balances'],['discounts','Discount report'],['purchase_tax','Tax purchase report'],['itemdetail','Item detail'],['income_expense','Income & expense summary']] as const;
 export const unavailableReports:Partial<Record<ReportInput['view'],string>>={};
-export function supportsUser(view:ReportInput['view']){return !['accounts','trial','lowstock','valuation','profit','balance','vat','cash','bank','sizes','costing'].includes(view);}
+export function supportsUser(view:ReportInput['view']){return !['accounts','trial','lowstock','valuation','profit','balance','vat','cash','bank','sizes','costing','income_expense'].includes(view);}
 export function reportContext(f:ReportInput,s:BusinessSnapshot){return{Report:reportViews.find(([id])=>id===f.view)?.[1]??f.view,From:f.from,Through:f.to,'Branch filter':f.branchId?s.branches.find(b=>b.id===f.branchId)?.name??f.branchId:'All authorized branches','Date basis':['valuation','lowstock','balance','costing'].includes(f.view)?'Balances as at Through; earlier postings retained': ['outstanding','receivables','payables'].includes(f.view)?'Invoices dated From–Through; settlements through end date':'Activity From–Through; earlier postings retained for opening balances','User filter':supportsUser(f.view)&&f.userId?s.users.find(u=>u.id===f.userId)?.name??f.userId:'All users',Currency:s.currency,Timezone:s.timezone};}
 export function paginateRows(rows:ReportRow[],page:number,all:boolean){const actual=Math.min(page,Math.max(1,Math.ceil(rows.length/50)));return{rows:all?rows:rows.slice((actual-1)*50,actual*50),total:rows.length,page:actual};}
 export function reportColumns(rows:ReportRow[]){return [...new Set(rows.flatMap(r=>Object.keys(r)))];}
 export function exportReportRows(rows:ReportRow[],context:Record<string,string>){const columns=reportColumns(rows);return rows.map(row=>({...context,...Object.fromEntries(columns.map(key=>[key,row[key]??'']))}));}
 export function reportSummary(rows:ReportRow[],view:ReportInput['view']):Record<string,string>{
  if(view==='profit')return {'Net profit':rows.find(r=>r['Line']==='Net profit')?.['Amount']??'0.00'};
+ if(view==='income_expense'){const income=rows.filter(r=>r['Type']==='Income').reduce((n,r)=>n.plus(r['Amount']??0),new Decimal(0));const expense=rows.filter(r=>r['Type']==='Expense').reduce((n,r)=>n.plus(r['Amount']??0),new Decimal(0));const count=rows.reduce((n,r)=>n+Number(r['Transaction count']??0),0);return {'Total income':income.toFixed(2),'Total expenses':expense.toFixed(2),'Net operating result':income.minus(expense).toFixed(2),'Transactions':String(count)};}
+ if(view==='itemdetail'){const incoming=rows.filter(r=>r['Direction']==='Stock In').reduce((n,r)=>n.plus(r['Quantity']??0),new Decimal(0));const outgoing=rows.filter(r=>r['Direction']==='Stock Out').reduce((n,r)=>n.plus(r['Quantity']??0),new Decimal(0));return {'Stock received':incoming.toFixed(3),'Stock issued':outgoing.toFixed(3),'Net stock movement':incoming.minus(outgoing).toFixed(3)};}
 
  if((view==='customer'||view==='supplier')&&rows.length){
   const openingRow=rows.find(r=>r['Source type']==='opening');
@@ -36,7 +38,7 @@ export function reportSummary(rows:ReportRow[],view:ReportInput['view']):Record<
    [closing.lte(0)?'Business owes supplier':'Supplier advance / credit']:closing.abs().toFixed(2),
   };
  }
- const columns:Partial<Record<ReportInput['view'],string[]>>={sales:['Net','Tax','Total'],purchases:['Net','Tax','Total'],discounts:['Discount amount'],purchase_tax:['Tax'],outstanding:['Outstanding / credit'],receivables:['Outstanding / credit'],payables:['Outstanding / credit'],expenses:['Net'],stock:['Quantity'],staff:['Invoices','Sales amount','Payments collected'],sizes:['Net Qty'],costing:['On hand','Reference amount at catalogue prices (not valuation)'],valuation:['Inventory value'],daybook:['Money in','Money out'],cash:['In','Out'],bank:['In','Out'],ledger:['Debit','Credit'],statement:['Debit','Credit'],customer:['Debit','Credit'],supplier:['Debit','Credit'],cashbook:['Debit','Credit'],cashflow:['Debit','Credit'],trial:['Debit','Credit'],accounts:['Debit','Credit'],vat:['Debit','Credit']};
+ const columns:Partial<Record<ReportInput['view'],string[]>>={sales:['Net','Tax','Total'],purchases:['Net','Tax','Total'],discounts:['Discount amount'],purchase_tax:['Tax'],income_expense:['Amount'],itemdetail:['Quantity'],outstanding:['Outstanding / credit'],receivables:['Outstanding / credit'],payables:['Outstanding / credit'],expenses:['Net'],stock:['Quantity'],staff:['Invoices','Sales amount','Payments collected'],sizes:['Net Qty'],costing:['On hand','Reference amount at catalogue prices (not valuation)'],valuation:['Inventory value'],daybook:['Money in','Money out'],cash:['In','Out'],bank:['In','Out'],ledger:['Debit','Credit'],statement:['Debit','Credit'],customer:['Debit','Credit'],supplier:['Debit','Credit'],cashbook:['Debit','Credit'],cashflow:['Debit','Credit'],trial:['Debit','Credit'],accounts:['Debit','Credit'],vat:['Debit','Credit']};
  if(view==='stock'){
   const total=(direction:string)=>rows.filter(r=>r['Direction']===direction).reduce((n,r)=>n.plus(r['Quantity']||0),new Decimal(0)).toFixed(3);
   return {'Stock In total':total('Stock In'),'Stock Out total':total('Stock Out')};
@@ -160,6 +162,38 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
  }
  const J=s.journals.filter(j=>inScope(j));const accBal=(test:(c:string)=>boolean,to=f.to)=>J.filter(j=>test(j.account_code)&&j.entry_date<=to).reduce((n,j)=>n.plus(j.debit).minus(j.credit),new Decimal(0));
  const docsIn=s.documents.filter(d=>inScope(d)&&d.status==='confirmed'&&d.document_date>=f.from&&d.document_date<=f.to);
+ if(f.view==='itemdetail'){
+  const variant=s.variants.find(v=>v.business_id===f.businessId&&v.id===f.account);
+  if(!variant)return done([],'Select a product / SKU to view its item detail.');
+  const scopedMovements=s.movements.filter(m=>inScope(m)&&m.variant_id===variant.id&&m.movement_date<=f.to).sort((a,b)=>a.movement_date.localeCompare(b.movement_date)||a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id));
+  const balances=new Map<string,Decimal>();
+  for(const m of scopedMovements.filter(m=>m.movement_date<f.from))balances.set(m.branch_id,(balances.get(m.branch_id)??new Decimal(0)).plus(m.quantity));
+  const movementRows:ReportRow[]=scopedMovements.filter(m=>m.movement_date>=f.from&&(!f.userId||m.actor_id===f.userId)).map(m=>{
+   const change=new Decimal(m.quantity);const balance=(balances.get(m.branch_id)??new Decimal(0)).plus(change);balances.set(m.branch_id,balance);
+   return {Date:m.movement_date,Activity:'Stock movement',Branch:s.branches.find(b=>b.id===m.branch_id)?.name??m.branch_id,Type:change.gte(0)?'Stock In':'Stock Out',Reference:m.reference,Quantity:change.abs().toFixed(3),'Balance after':balance.toFixed(3),Reason:m.reason,'Posted by':actor(m.actor_id),'Source type':m.source_type,'Source ID':m.source_id,'Movement ID':m.id};
+  });
+  const transactionRows:ReportRow[]=[];
+  const docsById=new Map(docsIn.filter(d=>!f.userId||d.actor_id===f.userId).map(d=>[d.id,d]));
+  for(const doc of docLines){
+   const parent=docsById.get(doc.id);if(!parent||doc.document_date<f.from||!['sale','sale_return','purchase','purchase_return'].includes(doc.kind))continue;
+   for(const line of readL(doc.lines).filter(line=>line.variantId===variant.id)){
+    const sign=doc.kind.endsWith('_return')?-1:1;const gross=new Decimal(line.quantity).times(line.price);const discount=new Decimal(line.discount);
+    const label=doc.kind==='sale'?'Sale':doc.kind==='sale_return'?'Sales return':doc.kind==='purchase'?'Purchase':'Purchase return';
+    transactionRows.push({Date:doc.document_date,Activity:'Invoice line',Branch:s.branches.find(b=>b.id===parent.branch_id)?.name??parent.branch_id,Type:label,Reference:parent.reference,Party:s.parties.find(p=>p.id===parent.party_id)?.name??'Walk-in / unassigned',Quantity:new Decimal(line.quantity).abs().toFixed(3),'Unit price':D(line.price),'Discount':D(discount),'Line total':D(gross.minus(discount).times(sign)),'Posted by':actor(parent.actor_id),'Source type':'document','Source ID':parent.id,'Document ID':parent.id});
+   }
+  }
+  const rows=[...movementRows,...transactionRows].sort((a,b)=>String(a.Date).localeCompare(String(b.Date))||String(a.Activity).localeCompare(String(b.Activity))||String(a.Reference).localeCompare(String(b.Reference)));
+  return done(rows,`Item detail for ${variant.name} · SKU ${variant.sku}. Stock movement balances include opening movements before the selected period; invoice lines include confirmed sales, purchases and returns. Unit costs are not exposed in this report.`);
+ }
+ if(f.view==='income_expense'){
+  const grouped=new Map<string,{type:'Income'|'Expense';amount:Decimal;ids:Set<string>}>();
+  const add=(key:string,type:'Income'|'Expense',amount:Decimal,id:string)=>{const current=grouped.get(key)??{type,amount:new Decimal(0),ids:new Set<string>()};current.amount=current.amount.plus(amount);current.ids.add(id);grouped.set(key,current);};
+  for(const d of docsIn.filter(d=>(d.kind==='sale'||d.kind==='sale_return')&&(!f.userId||d.actor_id===f.userId))){const sign=d.kind==='sale_return'?-1:1;add('Sales', 'Income',new Decimal(d.subtotal).times(sign),d.id);}
+  const expenseLabels=new Map(accounts.filter(([code])=>code.startsWith('expense_')).map(([code,label])=>[code,label]));
+  for(const j of J.filter(j=>j.entry_date>=f.from&&j.entry_date<=f.to&&j.account_code.startsWith('expense_')&&(!f.userId||j.actor_id===f.userId))){const label=expenseLabels.get(j.account_code)??j.account_code;add(label,'Expense',new Decimal(j.debit).minus(j.credit),j.source_type+':'+j.source_id);}
+  const rows:ReportRow[]=[...grouped.entries()].map(([category,v])=>({Category:category,Type:v.type,Amount:D(v.amount),'Transaction count':String(v.ids.size)})).sort((a,b)=>a.Type.localeCompare(b.Type)||a.Category.localeCompare(b.Category));
+  return done(rows,'Income is confirmed sales net of sales returns, excluding VAT. Expenses are posted expense-account journal entries net of reversals. Transaction counts use distinct source documents / vouchers; unposted expenses and unrecorded income are excluded.');
+ }
  const net=(a:string,b:string)=>docsIn.filter(d=>d.kind===a).reduce((n,d)=>n.plus(d.total),new Decimal(0)).minus(docsIn.filter(d=>d.kind===b).reduce((n,d)=>n.plus(d.total),new Decimal(0)));
  if(f.view==='purchase_tax'){
   const suppliers=new Map(s.parties.map(p=>[p.id,p.name]));
