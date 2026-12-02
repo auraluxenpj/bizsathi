@@ -56,3 +56,21 @@ This matrix tracks the whole-application requirement: every user-creatable recor
 - Auraluxe storefront database is separate and must not receive BizSathi migrations.
 - No production migration or Cloudflare deployment is authorized by this implementation branch.
 - PR #294 remains draft and unmerged until universal coverage and release gates are complete.
+
+
+## Additional mutation-path inventory — 2026-12-02
+
+### Product and stock operations
+- `setWebsitePublication` still updates `products.website_published` directly. It must be bridged to the publication-only event/approval path, with the existing Auraluxe outbox semantics preserved.
+- `saveCatalogue` calls `save_catalogue_variant` and then separately posts opening stock via `post_stock_request`; this is a multi-step create flow, not a single atomic record edit. Preserve stock posting as a separate ledger event.
+- `importCatalogueBranchStock` calls `import_catalogue_branch_stock`, which can change catalogue and reconcile branch quantities. It remains blocked from approval activation until catalogue edits are separated from stock postings and Sheet Master Qty ownership is resolved.
+- `editVariant` still contains a direct authenticated UPDATE path even though the Products screen now uses the typed request. The legacy server function must be retired or database-guarded before product approval activation.
+- `deleteUnusedProductSkus` invokes a physical-delete RPC; the database function rechecks eligibility and writes cleanup audit under lock, but it is not yet a typed authority-approved archival action. Preserve all foreign-key and history checks.
+- Inventory count remains a dedicated lifecycle: create/update session, submit, and reviewer review are separate RPC transitions. Do not replace them with generic row edits; add authority-approved corrections around the count evidence where necessary.
+
+### Business settings and governance
+- VAT, invoice branding and payment QR each have separate direct settings update functions. They require typed field-level adapters and database guards, with stricter approval for VAT and payment destination changes. QR upload/removal requires durable cleanup handling.
+- Business branches are created through a separate admin-gated insert; member invitations, role/status changes, branch access, per-member permissions, custom role templates and multi-role assignments all use dedicated governance RPCs. These are security-administration workflows, not ordinary record-change requests. Review their audit evidence, self-escalation and last-owner protections separately.
+- Branch access/role changes must not be generalized to the record-change executor; keep current privileged functions and authorization checks until a dedicated governance review is complete.
+
+These paths are not release-ready merely because a UI request workflow exists. The corresponding registry actions remain inactive until the legacy entry points are blocked at the database/server boundary and their tests pass.
