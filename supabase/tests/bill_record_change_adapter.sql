@@ -64,6 +64,7 @@ BEGIN
     'Correct the scanned bill metadata','bill-edit-key-0001'
   );
   ASSERT v_request_id=repeated_request_id,'Same request idempotency key returns the same request';
+  ASSERT public.bill_storage_object_visible(file_path),'Active bill files remain readable to business members';
 
   rejected:=false;
   BEGIN
@@ -117,6 +118,7 @@ BEGIN
   ASSERT execution_id=repeated_execution_id,'Approved bill deletion execution is idempotent';
   ASSERT NOT EXISTS (SELECT 1 FROM public.business_bills WHERE id=v_bill_id),
     'Tombstoned bill metadata is hidden by row-level security';
+  ASSERT NOT public.bill_storage_object_visible(file_path),'Tombstoned bill files are hidden by the storage RLS helper';
   ASSERT EXISTS (
     SELECT 1 FROM public.list_bill_record_change_requests_v2(business_id) inbox
     WHERE inbox.request_id=v_request_id AND inbox.cleanup_state='pending'
