@@ -1,3 +1,4 @@
+import { unzipSync, strFromU8, zipSync, strToU8 } from 'fflate';
 import Papa from 'papaparse';
 import { generateBarcodeFromSkuIfNeeded } from './barcode';
 import { catalogueSizesForVariant } from './commerce-schemas';
@@ -39,6 +40,40 @@ function csvNumber(value: string | undefined): number {
 export function dropCollidingGeneratedBarcodes(rows: CatalogueRow[], supplied: boolean[]): CatalogueRow[] {
  const count=new Map<string,number>(); rows.forEach((r,i)=>{ if(!supplied[i] && r.barcode) count.set(r.barcode,(count.get(r.barcode)??0)+1); });
  return rows.map((r,i)=>!supplied[i] && r.barcode && (count.get(r.barcode)??0)>1 ? {...r,barcode:''} : r);
+}
+/** Read the first worksheet of a standard .xlsx workbook without uploading the file. */
+export function parseCatalogueXlsx(buffer:ArrayBuffer,businessId:string):CatalogueRow[]{
+ if(buffer.byteLength>1_000_000)throw new Error('Excel file must be 1 MB or smaller.');
+ const files=unzipSync(new Uint8Array(buffer));
+ const read=(path:string)=>{const bytes=files[path];if(!bytes)throw new Error('Excel workbook is missing a required worksheet file.');return strFromU8(bytes);};
+ const xml=(source:string)=>{const doc=new DOMParser().parseFromString(source,'application/xml');if(doc.querySelector('parsererror'))throw new Error('Excel workbook contains invalid XML.');return doc;};
+ const workbook=xml(read('xl/workbook.xml'));const firstSheet=workbook.getElementsByTagName('sheet')[0];
+ if(!firstSheet)throw new Error('Excel workbook has no worksheet.');
+ const relId=firstSheet.getAttribute('r:id');const rels=xml(read('xl/_rels/workbook.xml.rels'));
+ const relation=[...rels.getElementsByTagName('Relationship')].find(el=>el.getAttribute('Id')===relId);const target=relation?.getAttribute('Target');
+ if(!target)throw new Error('The first Excel worksheet could not be located.');
+ const rawPath=target.startsWith('/')?target.slice(1):'xl/'+target.replace(/^\.\//,'');
+ const normalized=rawPath.split('/').reduce<string[]>((parts,part)=>{if(part==='..')parts.pop();else if(part!=='.')parts.push(part);return parts;},[]).join('/');
+ const sheet=xml(read(normalized));let shared:string[]=[];
+ if(files['xl/sharedStrings.xml'])shared=[...xml(read('xl/sharedStrings.xml')).getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].map(t=>t.textContent??'').join(''));
+ const rows=[...sheet.getElementsByTagName('row')].map(row=>{const cells=[...row.getElementsByTagName('c')];const values:string[]=[];
+  for(const cell of cells){const ref=cell.getAttribute('r')??'';const letters=ref.match(/^[A-Z]+/)?.[0]??'';let col=0;for(const ch of letters)col=col*26+ch.charCodeAt(0)-64;col--;let value='';const type=cell.getAttribute('t');const v=cell.getElementsByTagName('v')[0]?.textContent??'';
+   if(type==='s')value=shared[Number(v)]??'';else if(type==='inlineStr')value=[...cell.getElementsByTagName('t')].map(t=>t.textContent??'').join('');else value=v;if(col>=0)values[col]=value;}
+  return values.map(v=>v??'');}).filter(row=>row.some(v=>String(v).trim()));
+ if(!rows.length)throw new Error('Excel worksheet is empty.');if(rows.length-1>500)throw new Error('Excel import is limited to 500 data rows per file.');
+ return parseCatalogueCsv(Papa.unparse(rows,{escapeFormulae:true}),businessId);
+}
+export function makeCatalogueXlsxTemplate():Uint8Array{
+ const headers=catalogueColumns.filter(c=>c!=='catalogue_serial');
+ const cell=(value:string,ref:string)=>'<c r="'+ref+'" t="inlineStr"><is><t>'+value+'</t></is></c>';
+ const letters=(n:number)=>{let out='';for(n++;n;n=Math.floor((n-1)/26))out=String.fromCharCode(65+(n-1)%26)+out;return out;};
+ const cells=headers.map((h,i)=>cell(h,letters(i)+'1')).join('');
+ const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1">'+cells+'</row></sheetData></worksheet>';
+ const workbook='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Products" sheetId="1" r:id="rId1"/></sheets></workbook>';
+ const rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>';
+ const rootRels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+ const types='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>';
+ return zipSync({'[Content_Types].xml':strToU8(types),'_rels/.rels':strToU8(rootRels),'xl/workbook.xml':strToU8(workbook),'xl/_rels/workbook.xml.rels':strToU8(rels),'xl/worksheets/sheet1.xml':strToU8(sheet)});
 }
 export function parseCatalogueCsv(text:string, businessId:string, googleSheetMode=false): CatalogueRow[] {
  const parsed = Papa.parse<Record<string,string>>(text, {header:true,skipEmptyLines:'greedy',transformHeader:header=>normalizeHeader(header,googleSheetMode)});
