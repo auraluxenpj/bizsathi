@@ -7,7 +7,7 @@ DECLARE
   business_id uuid:='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01';
   owner_role_id uuid:=gen_random_uuid();
   admin_role_id uuid:=gen_random_uuid();
-  bill_id uuid;
+  v_bill_id uuid;
   v_request_id uuid;
   repeated_request_id uuid;
   execution_id uuid;
@@ -48,18 +48,18 @@ BEGIN
 
   INSERT INTO public.business_bills(business_id,storage_path,caption,bill_date,mime_type,size_bytes)
   VALUES(business_id,file_path,'Original caption','2026-12-01','application/pdf',1024)
-  RETURNING id INTO bill_id;
+  RETURNING id INTO v_bill_id;
 
   INSERT INTO storage.objects(bucket_id,name,metadata)
   VALUES('bills',file_path,jsonb_build_object('mimetype','application/pdf','size',1024));
 
   v_request_id:=public.request_bill_meta_change(
-    business_id,bill_id,
+    business_id,v_bill_id,
     jsonb_build_object('caption','Corrected caption','bill_date','2026-12-02'),
     'Correct the scanned bill metadata','bill-edit-key-0001'
   );
   repeated_request_id:=public.request_bill_meta_change(
-    business_id,bill_id,
+    business_id,v_bill_id,
     jsonb_build_object('caption','Corrected caption','bill_date','2026-12-02'),
     'Correct the scanned bill metadata','bill-edit-key-0001'
   );
@@ -67,14 +67,14 @@ BEGIN
 
   rejected:=false;
   BEGIN
-    UPDATE public.business_bills SET caption='Direct bypass' WHERE id=bill_id;
+    UPDATE public.business_bills SET caption='Direct bypass' WHERE id=v_bill_id;
   EXCEPTION WHEN insufficient_privilege THEN rejected:=true;
   END;
   ASSERT rejected,'Authenticated direct metadata UPDATE is denied';
 
   rejected:=false;
   BEGIN
-    DELETE FROM public.business_bills WHERE id=bill_id;
+    DELETE FROM public.business_bills WHERE id=v_bill_id;
   EXCEPTION WHEN insufficient_privilege THEN rejected:=true;
   END;
   ASSERT rejected,'Authenticated direct metadata DELETE is denied';
@@ -99,7 +99,7 @@ BEGIN
   repeated_execution_id:=public.execute_bill_meta_change(v_request_id,'bill-exec-key-0001');
   ASSERT execution_id=repeated_execution_id,'Execution idempotency returns the same evidence row';
   ASSERT (SELECT caption='Corrected caption' AND bill_date='2026-12-02'::date
-          FROM public.business_bills WHERE id=bill_id),
+          FROM public.business_bills WHERE id=v_bill_id),
     'Approved bill metadata edit is applied';
   ASSERT EXISTS (
     SELECT 1 FROM public.list_bill_record_change_requests(business_id) inbox
@@ -108,16 +108,16 @@ BEGIN
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',admin_id,'role','authenticated')::text,true);
   v_request_id:=public.request_bill_delete(
-    business_id,bill_id,'Duplicate scan should be removed','bill-delete-key-0001'
+    business_id,v_bill_id,'Duplicate scan should be removed','bill-delete-key-0001'
   );
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
   PERFORM public.decide_record_change_request(v_request_id,'approved','Duplicate scan confirmed');
   execution_id:=public.execute_bill_delete_change(v_request_id,'bill-delete-exec-001');
   repeated_execution_id:=public.execute_bill_delete_change(v_request_id,'bill-delete-exec-001');
   ASSERT execution_id=repeated_execution_id,'Approved bill deletion execution is idempotent';
-  ASSERT (SELECT deleted_at IS NOT NULL AND deleted_by=owner_id FROM public.business_bills WHERE id=bill_id),
+  ASSERT (SELECT deleted_at IS NOT NULL AND deleted_by=owner_id FROM public.business_bills WHERE id=v_bill_id),
     'Approved deletion writes a tombstone and retains the metadata row';
-  ASSERT EXISTS (SELECT 1 FROM public.bill_storage_cleanup_outbox o WHERE o.bill_id=bill_id AND o.state='pending'),
+  ASSERT EXISTS (SELECT 1 FROM public.bill_storage_cleanup_outbox o WHERE o.bill_id=v_bill_id AND o.state='pending'),
     'Approved deletion enqueues storage cleanup without hard-deleting the file metadata';
 
   SET LOCAL ROLE service_role;
