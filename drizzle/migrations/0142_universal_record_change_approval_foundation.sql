@@ -261,11 +261,9 @@ GRANT ALL ON public.record_change_executions TO service_role;
 CREATE POLICY record_change_requests_read ON public.record_change_requests
   FOR SELECT TO authenticated
   USING (
-    (scope_kind='business' AND (
-      requested_by=auth.uid()
-      OR (COALESCE(public.business_role_rank(business_id,auth.uid()),0)>=50
-        AND (branch_id IS NULL OR public.can_access_branch(business_id,branch_id)))
-    ))
+    (scope_kind='business'
+      AND (branch_id IS NULL OR public.can_access_branch(business_id,branch_id))
+      AND (requested_by=auth.uid() OR COALESCE(public.business_role_rank(business_id,auth.uid()),0)>=50))
     OR
     (scope_kind='rental_workspace' AND (
       requested_by=auth.uid()
@@ -277,11 +275,9 @@ CREATE POLICY record_change_decisions_read ON public.record_change_decisions
   USING (EXISTS (
     SELECT 1 FROM public.record_change_requests r
     WHERE r.id=request_id AND (
-      (r.scope_kind='business' AND (
-        r.requested_by=auth.uid()
-        OR (COALESCE(public.business_role_rank(r.business_id,auth.uid()),0)>=50
-          AND (r.branch_id IS NULL OR public.can_access_branch(r.business_id,r.branch_id)))
-      ))
+      (r.scope_kind='business'
+        AND (r.branch_id IS NULL OR public.can_access_branch(r.business_id,r.branch_id))
+        AND (r.requested_by=auth.uid() OR COALESCE(public.business_role_rank(r.business_id,auth.uid()),0)>=50))
       OR (r.scope_kind='rental_workspace' AND (
         r.requested_by=auth.uid()
         OR rental_private.has_role(r.workspace_id,'accountant')
@@ -293,10 +289,9 @@ CREATE POLICY record_change_executions_read ON public.record_change_executions
   USING (EXISTS (
     SELECT 1 FROM public.record_change_requests r
     WHERE r.id=request_id AND (
-      (r.scope_kind='business' AND (
-        r.requested_by=auth.uid()
-        OR COALESCE(public.business_role_rank(r.business_id,auth.uid()),0)>=50
-      ))
+      (r.scope_kind='business'
+        AND (r.branch_id IS NULL OR public.can_access_branch(r.business_id,r.branch_id))
+        AND (r.requested_by=auth.uid() OR COALESCE(public.business_role_rank(r.business_id,auth.uid()),0)>=50))
       OR (r.scope_kind='rental_workspace' AND (
         r.requested_by=auth.uid()
         OR rental_private.has_role(r.workspace_id,'accountant')
