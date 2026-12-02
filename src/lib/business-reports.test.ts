@@ -8,6 +8,23 @@ const doc=(id:string,actor_id:string,kind='sale',source_id:string|null=null,tota
 const movement=(id:string,date:string,quantity:string,actor_id='u')=>({id,business_id:'b',branch_id:'br',variant_id:'v',quantity,kind:'receive',reference:id,reason:'Test',actor_id,created_at:`${date}T00:00:00Z`,movement_date:date,source_id:id,source_type:'stock'});
 const s:BusinessSnapshot={timezone:'Asia/Kathmandu',currency:'NPR',journals:[],documents:[],payments:[],vouchers:[],counters:[],parties:[{id:'c',name:'Customer',kind:'customer'},{id:'p',name:'Supplier',kind:'supplier'}],branches:[{id:'br',name:'Branch'}],periods:[],users:[{id:'u',name:'User'},{id:'other',name:'Other'}],variants:[{id:'v',business_id:'b',name:'Item',sku:'SKU',unit:'pcs',reorder_level:'3',is_active:true}],movements:[]};
 describe('Business report filters and exports',()=>{
+ it('reports inventory carrying value only when cost events tie to the quantity ledger',()=>{
+  const data={...s,movements:[movement('opening','2026-02-01','10'),movement('sale','2026-02-02','-2')]};
+  const events=[
+   {business_id:'b',branch_id:'br',variant_id:'v',event_type:'opening',quantity_delta:'10',value_delta:'1000',unit_cost:'100',valuation_status:'valued' as const,event_date:'2026-02-01',event_at:'2026-02-01T00:00:00Z',source_id:'opening'},
+   {business_id:'b',branch_id:'br',variant_id:'v',event_type:'sale',quantity_delta:'-2',value_delta:'-200',unit_cost:'100',valuation_status:'valued' as const,event_date:'2026-02-02',event_at:'2026-02-02T00:00:00Z',source_id:'sale'},
+  ];
+  const result=buildBusinessReport(data,{...f,view:'valuation'},[],new Map(),false,events);
+  expect(result.rows[0]).toMatchObject({'On hand':'8.000','Average unit cost':'100.0000','Inventory value':'800.00','Valuation status':'Valued'});
+  expect(reportSummary(result.rows,'valuation')).toEqual({'Inventory value total':'800.00'});
+  const mismatch=buildBusinessReport(data,{...f,view:'valuation'},[],new Map(),false,[{...events[0]!,quantity_delta:'9'},events[1]!]);
+  expect(mismatch.rows).toHaveLength(0);
+  expect(mismatch.notice).toMatch(/Quantity\/cost mismatches: 1/);
+  const unvalued=buildBusinessReport(data,{...f,view:'valuation'},[],new Map(),false,[{...events[0]!,valuation_status:'unvalued'},events[1]!]);
+  expect(unvalued.rows).toHaveLength(0);
+  expect(unvalued.notice).toMatch(/unvalued or blocked positions: 1/);
+ });
+
  it('every report isolates the selected branch and end date in totals and exports',()=>{const j=jr('j','cash','10','0');const baseline={...s,documents:[doc('one','u')],journals:[j],movements:[movement('one','2026-02-01','2')]};const noisy={...baseline,documents:[...baseline.documents,{...doc('foreign','u'),branch_id:'other'},{...doc('future','u'),document_date:'2026-03-01'}],journals:[j,{...j,id:'foreign',branch_id:'other',debit:'900'},{...j,id:'future',entry_date:'2026-03-01',debit:'900'}],movements:[...baseline.movements,{...movement('foreign','2026-02-01','900'),branch_id:'other'},movement('future','2026-03-01','900')]};for(const [view] of reportViews){const filter={...f,view,branchId:'br',partyId:'c'};const clean=buildBusinessReport(baseline,filter);const actual=buildBusinessReport(noisy,filter);expect(actual.rows,view).toEqual(clean.rows);expect(actual.totals,view).toEqual(clean.totals);const exported=exportReportRows(actual.rows,reportContext(filter,s));for(const row of exported){expect(row['Branch filter']).toBe('Branch');expect(row['From']).toBe('2026-02-01');expect(row['Through']).toBe('2026-02-28');}}});
  it('outstanding date range selects invoices but keeps their linked settlements through the end date',()=>{const data={...s,documents:[{...doc('old','u'),document_date:'2026-01-31'},doc('in','u')],payments:[{id:'p',business_id:'b',branch_id:'br',document_id:'in',payment_date:'2026-02-28',reference:'p',amount:'40',direction:'in',method:'cash'}]};for(const view of ['outstanding','receivables','payables'] as const){const docs=view==='payables'?data.documents.map(d=>({...d,kind:'purchase'})):data.documents;const result=buildBusinessReport({...data,documents:docs},{...f,view});expect(result.rows.map(r=>r['Reference'])).toEqual(['in']);expect(reportSummary(result.rows,view)).toEqual({'Outstanding / credit total':'60.00'});}});
  it('summary totals include all matching rows rather than just the displayed page',()=>{const rows=Array.from({length:65},()=>({Total:'1.01',Net:'1.01',Tax:'0',Profit:'0'}));expect(reportSummary(rows,'sales')['Total total']).toBe('65.65');expect(paginateRows(rows,1,false).rows).toHaveLength(50);});
