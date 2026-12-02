@@ -87,6 +87,12 @@ Before activating any handler, its typed API must be finalized against the exact
 ## Next implementation unit: product catalogue
 The product catalogue audit is recorded in the companion audit document. It spans products, variants, bulk catalogue import/upsert RPCs, Auraluxe publication/image/category updates, stock posting and the dependency-aware unused-SKU cleanup function. The next adapter must preserve the Auraluxe size master, stable catalogue serials, outbox sync, purchase-price permission and the existing cleanup audit/revalidation. Do not lock product/product_variant UPDATE or DELETE or activate a partial action until every listed path has a typed approved route.
 
+## HR module audit (2026-12-02)
+
+HR review found direct manager mutations on employee records, attendance, attendance policy, leave types, shifts, shift assignments and salary structures. Shift assignments also have a direct manager DELETE policy. Employee and HR records are linked by business/branch-scoped `ON DELETE RESTRICT` dependencies, so employee hard deletion is not viable.
+
+Preserve existing leave review and leave-balance ledger triggers, delegated branch-manager override rules, and the payroll generation/approval/payment RPCs plus immutable approved payroll snapshots. HR leave balances and payroll entries must use append-only ledger/compensating operations. The detailed audit is in `docs/hr-record-change-adapter-findings-2026-12-02.md`; no HR actions are active.
+
 ## Implementation sequence
 1. Inventory every user-facing create/edit/delete path, backing server function/RPC, tenant table, immutable trigger, dependent record and existing approval workflow. Build a coverage matrix; do not claim a module covered until both UI and final database mutation path are enforced.
 2. Add an additive change-request/policy/audit model with mutually exclusive business or rental-workspace scope, optional branch scope for business records, least-privilege grants, RLS, immutable decision history, stale-snapshot checks, separation of duties, and idempotent execution state. (Foundation is present; continue hardening final mutation gates.)
