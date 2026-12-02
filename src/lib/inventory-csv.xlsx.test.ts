@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import { makeCatalogueXlsxTemplate, parseCatalogueXlsx } from './inventory-csv';
 
-const businessId = 'business-xlsx-test';
+const businessId = 'c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01';
 
 function workbookWithProductRow() {
   const files = unzipSync(makeCatalogueXlsxTemplate());
