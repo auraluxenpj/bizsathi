@@ -123,3 +123,6 @@ BEGIN
  RETURN vid;
 END $$;
 COMMENT ON FUNCTION public.pa_tag_income(uuid,uuid,uuid) IS 'Atomically assigns a controlled Other Income voucher to the bank or wallet account evidenced by its debit journal line.';
+
+REVOKE ALL ON FUNCTION public.post_accounting_voucher_with_account(jsonb,uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.post_accounting_voucher_with_account(jsonb,uuid) TO authenticated;
