@@ -8,7 +8,7 @@ const BIZ = '55555555-5555-4555-8555-555555555555'; const ME = '66666666-6666-46
 const ctx = vi.hoisted(() => ({ role: 'owner' }));
 const fns = vi.hoisted(() => ({
   saveNote: vi.fn(async (_: unknown) => ({ id: 'x' })), deleteNote: vi.fn(async (_: unknown) => ({ id: 'x' })),
-  registerBill: vi.fn(async (_: unknown) => ({ id: 'b' })), saveBillMeta: vi.fn(async (_: unknown) => ({ id: 'b' })), deleteBill: vi.fn(async (_: unknown) => ({ id: 'b' })),
+  registerBill: vi.fn(async (_: unknown) => ({ id: 'b' })), requestBillMetaChange: vi.fn(async (_: unknown) => ({ requestId: 'r1' })), decideBillMetaChange: vi.fn(async (_: unknown) => ({ decisionId: 'd1' })), executeBillMetaChange: vi.fn(async (_: unknown) => ({ executionId: 'e1' })),
   rename: vi.fn(async (_: unknown) => ({ changed: 2 })),
   upload: vi.fn(async (_p: string, _f: unknown, _o: unknown) => ({ error: null as unknown })), remove: vi.fn(async (_: unknown) => ({ error: null })),
 }));
@@ -77,6 +77,18 @@ describe('Bill Gallery', () => {
     mount(<BillGallery />);
     expect(await screen.findByText('Supplier bill')).toBeInTheDocument();
     expect(screen.getByAltText('Supplier bill')).toHaveAttribute('src', 'https://files.example/a.jpg');
+  });
+  it('submits bill metadata edits for independent approval instead of updating directly', async () => {
+    mount(<BillGallery />);
+    fireEvent.click(await screen.findByText('Supplier bill'));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Bill caption'), { target: { value: 'Corrected supplier bill' } });
+    fireEvent.change(within(dialog).getByLabelText('Reason for bill change'), { target: { value: 'The original caption was incorrect' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Submit metadata change for approval/ }));
+    await waitFor(() => expect(fns.requestBillMetaChange).toHaveBeenCalledTimes(1));
+    expect((fns.requestBillMetaChange.mock.calls[0]![0] as { data: Record<string, unknown> }).data).toMatchObject({
+      businessId: BIZ, billId: 'b1', proposed: { caption: 'Corrected supplier bill' }, reason: 'The original caption was incorrect',
+    });
   });
   it('rejects files that are not images or PDFs before uploading', async () => {
     mount(<BillGallery />); await screen.findByText('Supplier bill');
