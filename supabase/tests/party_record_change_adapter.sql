@@ -34,7 +34,7 @@ BEGIN
   PERFORM public.seed_business_access_roles(business_id);
   DELETE FROM public.business_access_role_permissions rp
   USING public.business_access_roles r
-  WHERE r.business_id=business_id AND r.code='legacy_accountant'
+  WHERE r.business_id='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01'::uuid AND r.code='legacy_accountant'
     AND rp.business_id=r.business_id AND rp.role_id=r.id AND rp.permission='customers.view';
 
   UPDATE public.record_change_action_registry SET is_active=true
