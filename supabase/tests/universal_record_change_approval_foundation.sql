@@ -11,6 +11,7 @@ DECLARE
   request_id uuid := gen_random_uuid();
   decision_id uuid;
   denied boolean;
+  visible_count integer;
 BEGIN
   INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
   VALUES
@@ -90,6 +91,13 @@ BEGIN
   -- Higher-authority owner can decide; the immutable event records the actor.
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
   decision_id := public.decide_record_change_request(request_id,'approved','Verified against source documents');
+  ASSERT NOT public.can_read_record_change_request(request_id),
+    'Evidence reads fail closed until a domain-specific snapshot permission resolver is registered';
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  SELECT count(*) INTO visible_count FROM public.record_change_requests r WHERE r.id=request_id;
+  EXECUTE 'RESET ROLE';
+  ASSERT visible_count=0,
+    'RLS does not disclose snapshots for a domain without a registered read resolver';
 
   denied := false;
   BEGIN
