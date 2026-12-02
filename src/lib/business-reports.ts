@@ -117,7 +117,17 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
  if(unavailableReports[f.view])return{rows:[] as ReportRow[],totals:{debit:'0.00',credit:'0.00',difference:'0.00'},evidence:[],hasRecords:false,notice:unavailableReports[f.view]};
  if(f.view==='stock'||f.view==='lowstock'){
  const movements=s.movements.filter(m=>scoped(m)&&m.movement_date<=f.to);let rows:ReportRow[]=[];
- if(f.view==='stock')rows=movements.filter(m=>m.movement_date>=f.from&&(!userId||m.actor_id===userId)).map(m=>({Date:m.movement_date,'Posted at':m.created_at,Branch:branch(m.branch_id),Product:s.variants.find(v=>v.id===m.variant_id)?.name??m.variant_id,SKU:s.variants.find(v=>v.id===m.variant_id)?.sku??'',Quantity:new Decimal(m.quantity).toFixed(3),Kind:m.kind,Reference:m.reference,Reason:m.reason,'Posted by':actor(m.actor_id),'User ID':m.actor_id,'Movement ID':m.id,'Source type':m.source_type,'Source ID':m.source_id}));
+ if(f.view==='stock'){
+  const running=new Map<string,Decimal>();
+  for(const m of movements.filter(m=>m.movement_date<f.from)) {const key=`${m.branch_id}:${m.variant_id}`;running.set(key,(running.get(key)??new Decimal(0)).plus(m.quantity));}
+  const ordered=movements.filter(m=>m.movement_date>=f.from).sort((a,b)=>a.movement_date.localeCompare(b.movement_date)||a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id));
+  rows=ordered.flatMap(m=>{
+   const key=`${m.branch_id}:${m.variant_id}`;const change=new Decimal(m.quantity);const balance=(running.get(key)??new Decimal(0)).plus(change);running.set(key,balance);
+   if(userId&&m.actor_id!==userId)return [];
+   const variant=s.variants.find(v=>v.id===m.variant_id);
+   return [{Date:m.movement_date,'Posted at':m.created_at,Branch:branch(m.branch_id),Product:variant?.name??m.variant_id,SKU:variant?.sku??'',Direction:change.gte(0)?'Stock In':'Stock Out',Quantity:change.abs().toFixed(3),'Balance after':balance.toFixed(3),Kind:m.kind,Reference:m.reference,Reason:m.reason,'Posted by':actor(m.actor_id),'User ID':m.actor_id,'Movement ID':m.id,'Source type':m.source_type,'Source ID':m.source_id}];
+  });
+ }
  else {const balances=new Map<string,Decimal>();for(const m of movements){const key=`${m.branch_id}:${m.variant_id}`;balances.set(key,(balances.get(key)??new Decimal(0)).plus(m.quantity));}rows=s.branches.filter(b=>!f.branchId||b.id===f.branchId).flatMap(b=>s.variants.filter(v=>v.business_id===f.businessId&&v.is_active).flatMap(v=>{const quantity=balances.get(`${b.id}:${v.id}`)??new Decimal(0);if(quantity.gt(v.reorder_level))return[];return[{'As at':f.to,Branch:b.name,Product:v.name,SKU:v.sku,Unit:v.unit,'On hand':quantity.toFixed(3),Threshold:new Decimal(v.reorder_level).toFixed(3)}];}));}
  return{rows,totals:{debit:'0.00',credit:'0.00',difference:'0.00'},evidence:[],hasRecords:rows.length>0,notice:f.view==='lowstock'?`Whole-branch quantities as at ${f.to}; all posting users included.`:`Stock dates use ${s.timezone}.`};
  }
