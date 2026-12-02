@@ -264,7 +264,40 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
   return done(rows,`Profit and loss for ${f.from} to ${f.to}, based on confirmed sales net of returns, approved moving weighted-average COGS, and classified expense journal postings. Only recorded transactions are included; unposted expenses are not estimated.`);
  }
  if(f.view==='balance'){const st=stockRows();const r=(Item:string,Value:string)=>({Item,Value});return done([r('Cash in hand',D(accBal(c=>c==='cash'))),r('Bank & digital wallets',D(accBal(c=>c==='bank'||c==='wallet'))),r('Receivables (customers owe you)',D(accBal(c=>c==='receivable'))),r('Payables (you owe suppliers)',D(accBal(c=>c==='payable').neg())),r('Active items',String(st.length)),r('Low stock items',String(st.filter(x=>x['Status']==='LOW STOCK').length)),r(`Sales ${f.from} to ${f.to}`,D(net('sale','sale_return'))),r(`Purchases ${f.from} to ${f.to}`,D(net('purchase','purchase_return')))],`Balances as at ${f.to} from recorded postings; opening balances not established.`);}
- if(f.view==='staff'){const m=new Map<string,{n:number;sales:Decimal;paid:Decimal}>();const get=(id:string)=>{if(!m.has(id))m.set(id,{n:0,sales:new Decimal(0),paid:new Decimal(0)});return m.get(id)!;};for(const d of docsIn.filter(d=>d.kind==='sale'||d.kind==='sale_return')){const g=get(d.actor_id??'');if(d.kind==='sale'){g.n++;g.sales=g.sales.plus(d.total);}else g.sales=g.sales.minus(d.total);}const saleIds=new Set(s.documents.filter(d=>inScope(d)&&d.status==='confirmed'&&d.kind==='sale').map(d=>d.id));for(const p of s.payments.filter(p=>inScope(p)&&p.payment_date>=f.from&&p.payment_date<=f.to&&p.direction==='in'&&saleIds.has(p.document_id)))get(p.actor_id??'').paid=get(p.actor_id??'').paid.plus(p.amount);return done([...m].map(([id,g])=>({'Staff member':actor(id),Invoices:String(g.n),'Sales amount':D(g.sales),'Payments collected':D(g.paid)})).sort((a,b)=>Number(b['Sales amount'])-Number(a['Sales amount'])),'Sales net of returns, including VAT.');}
+ if(f.view==='staff'){
+  type StaffEvent={Date:string;Type:string;Reference:string;'Staff member':string;Party:string;Amount:string;'Money in':string;'Money out':string;Quantity:string;Branch:string;Reason:string;'Source type':string;'Source ID':string;'Transaction key':string};
+  const rows:StaffEvent[]=[];
+  const selected=(type:string)=>f.account==='all'||f.account===type;
+  const staffSelected=(id:string|undefined)=>!f.userId||id===f.userId;
+  const partyName=(id:string|null|undefined)=>s.parties.find(p=>p.id===id)?.name??'Walk-in / unassigned';
+  const branchName=(id:string)=>s.branches.find(b=>b.id===id)?.name??id;
+  const docType:Record<string,string>={sale:'Sales invoice',sale_return:'Sales return',purchase:'Purchase bill',purchase_return:'Purchase return'};
+  for(const d of docsIn.filter(d=>docType[d.kind]&&staffSelected(d.actor_id))){
+   const isSale=d.kind==='sale'||d.kind==='sale_return';const isReturn=d.kind.endsWith('_return');
+   const amount=new Decimal(d.total).times(isReturn?-1:1);
+   if(!selected(d.kind))continue;
+   rows.push({Date:d.document_date,Type:docType[d.kind]!,Reference:d.reference,'Staff member':actor(d.actor_id),Party:partyName(d.party_id),Amount:D(amount),'Money in':'','Money out':'',Quantity:'',Branch:branchName(d.branch_id),Reason:'Confirmed document', 'Source type':'document','Source ID':d.id,'Transaction key':d.id});
+  }
+  const documentById=new Map(s.documents.map(d=>[d.id,d]));
+  for(const p of s.payments.filter(p=>inScope(p)&&p.payment_date>=f.from&&p.payment_date<=f.to&&staffSelected(p.actor_id))){
+   const type=p.direction==='in'?'Payment received':'Payment paid';const key=p.direction==='in'?'payment_in':'payment_out';if(!selected(key))continue;
+   const doc=documentById.get(p.document_id);
+   rows.push({Date:p.payment_date,Type:type,Reference:p.reference,'Staff member':actor(p.actor_id),Party:partyName(doc?.party_id),Amount:D(p.amount),'Money in':p.direction==='in'?D(p.amount):'','Money out':p.direction==='out'?D(p.amount):'',Quantity:'',Branch:branchName(p.branch_id),Reason:p.method,'Source type':'payment','Source ID':p.id,'Transaction key':p.id});
+  }
+  const voucherById=new Map(s.vouchers.map(v=>[v.id,v]));
+  for(const j of J.filter(j=>j.entry_date>=f.from&&j.entry_date<=f.to&&j.account_code.startsWith('expense_')&&staffSelected(j.actor_id??voucherById.get(j.source_id)?.actor_id))){
+   if(!selected('expense'))continue;
+   const voucher=voucherById.get(j.source_id);const amount=new Decimal(j.debit).minus(j.credit);
+   rows.push({Date:j.entry_date,Type:'Expense posted',Reference:voucher?.reference??j.source_id,'Staff member':actor(j.actor_id??voucher?.actor_id),Party:'',Amount:D(amount),'Money in':'','Money out':amount.gt(0)?D(amount):'',Quantity:'',Branch:branchName(j.branch_id),Reason:voucher?.reason??j.account_code.replace('expense_','').replaceAll('_',' '),'Source type':'journal','Source ID':j.source_id,'Transaction key':j.source_id});
+  }
+  for(const m of s.movements.filter(m=>inScope(m)&&m.movement_date>=f.from&&m.movement_date<=f.to&&staffSelected(m.actor_id))){
+   const qty=new Decimal(m.quantity);const key=qty.gte(0)?'stock_in':'stock_out';if(!selected(key))continue;
+   const variant=s.variants.find(v=>v.id===m.variant_id);
+   rows.push({Date:m.movement_date,Type:qty.gte(0)?'Stock received':'Stock issued',Reference:m.reference,'Staff member':actor(m.actor_id),Party:'',Amount:'','Money in':'','Money out':'',Quantity:qty.abs().toFixed(3),Branch:branchName(m.branch_id),Reason:m.reason, 'Source type':'stock','Source ID':m.id,'Transaction key':m.id});
+  }
+  rows.sort((a,b)=>a.Date.localeCompare(b.Date)||a.Type.localeCompare(b.Type)||a.Reference.localeCompare(b.Reference));
+  return done(rows, 'Transaction-level staff activity from confirmed documents, recorded payments, posted expense journals and stock movements. The Posted by filter is applied to each source record; transaction-type filtering does not change or combine the underlying records.');
+ }
  if(f.view==='daybook'){
   const label:Record<string,string>={sale:'Sale bill',sale_return:'Sales return',purchase:'Purchase bill',purchase_return:'Purchase return'};
   const documents:ReportRow[]=docsIn.filter(d=>label[d.kind]).map(d=>{const value=D(d.kind.endsWith('_return')?new Decimal(d.total).neg():d.total);return {Date:d.document_date,Type:label[d.kind]!,Reference:d.reference,'Sales / return value':d.kind==='sale'||d.kind==='sale_return'?value:'','Purchase / return value':d.kind==='purchase'||d.kind==='purchase_return'?value:'','Money in':'','Money out':'','Expense amount':'','Posted by':actor(d.actor_id)};});
