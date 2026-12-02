@@ -35,11 +35,11 @@ BEGIN
   END IF;
   IF position('NEW.is_active IS DISTINCT FROM OLD.is_active' IN variant_handler)=0
      OR position('publication_only' IN variant_handler)=0
-     OR position('active_variant.is_active' IN variant_handler)=0 THEN
+     OR position('NEW.is_active' IN variant_handler)=0 THEN
     RAISE EXCEPTION 'Variant activation changes must use the product-level publication-only queue';
   END IF;
-  IF position('active_variant.is_active' IN product_handler)=0 THEN
-    RAISE EXCEPTION 'Product publication must reflect whether any variant remains active';
+  IF position('v.is_active' IN product_handler)=0 THEN
+    RAISE EXCEPTION 'Product publication events must preserve each mapped variant active state';
   END IF;
   IF product_trigger IS NULL OR position('website_published' IN product_trigger)=0
      OR position('is_active' IN product_trigger)=0 THEN
