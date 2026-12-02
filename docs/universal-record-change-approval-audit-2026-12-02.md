@@ -84,6 +84,13 @@ Quotations hold a composite foreign key to `parties(business_id,id)` with `ON DE
 
 This is still not enough to activate a party action: the complete reference graph, source-version strategy, credit-limit flow, audit trigger behavior, request-submission RPC, execution transaction, UI and cross-role regression tests remain outstanding. No party handler has been registered or activated.
 
+## Typed party adapter and Contacts workflow (branch implementation)
+
+- Migration 0147 adds typed customer/supplier edit and deactivation actions, all inactive by default. Request snapshots are captured from the database and exclude WhatsApp consent and credit-limit fields. Execution is version-checked, append-only, and requires the approving authority to execute. Deactivation is soft-only.
+- Migration 0148 adds a scoped read endpoint for party request history and inbox rows. The Contacts UI now routes edit/deactivation requests through the adapter, shows recent requests, and supports independent review and execution. The server-side saveParty handler is create-only.
+- Staging validation passed for approved edit, deactivation, idempotent request replay, source-version staleness, consent-field preservation, and scoped inbox read. The regression fixtures and temporary action activation were rolled back; registry actions remain inactive.
+- Important remaining bypass: the existing parties_edit RLS policy and authenticated UPDATE table grant still permit direct PostgREST updates. The separate saveCreditLimit handler also directly updates parties.credit_limit. These must be migrated/guarded before party handlers can be activated. Do not describe the party module as fully secured yet.
+- The SQL regression workflow now includes supabase/tests/party_record_change_adapter.sql. CI must be rerun against the latest PR head before merge.
 ## Coverage still required before implementation can be called universal
 
 Trace every feature from UI through server function/RPC to database enforcement and tests, including:
