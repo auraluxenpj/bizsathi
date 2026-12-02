@@ -5,6 +5,7 @@ DECLARE
   owner_id uuid := gen_random_uuid();
   admin_id uuid := gen_random_uuid();
   limited_id uuid := gen_random_uuid();
+  limited_role_id uuid;
   business_id uuid := 'c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01';
   party_id uuid := gen_random_uuid();
   stale_party_id uuid := gen_random_uuid();
@@ -35,10 +36,17 @@ BEGIN
   INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
   VALUES (business_id,owner_id,'owner','active'),(business_id,admin_id,'admin','active'),(business_id,limited_id,'admin','active');
   PERFORM public.seed_business_access_roles(business_id);
-  DELETE FROM public.business_access_role_permissions rp
-  USING public.business_access_roles r
-  WHERE r.business_id='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01'::uuid AND r.code='legacy_admin'
-    AND rp.business_id=r.business_id AND rp.role_id=r.id AND rp.permission='customers.view';
+  INSERT INTO public.business_access_roles(business_id,code,name,authority_rank,is_system,created_by)
+  VALUES (business_id,'test_limited_admin','Test limited administrator',80,false,owner_id)
+  RETURNING id INTO limited_role_id;
+  INSERT INTO public.business_access_role_permissions(business_id,role_id,permission)
+  SELECT business_id,limited_role_id,permission
+  FROM public.business_permission_catalog
+  WHERE permission<>'customers.view';
+  DELETE FROM public.business_member_access_roles
+  WHERE business_id=business_id AND user_id=limited_id;
+  INSERT INTO public.business_member_access_roles(business_id,user_id,role_id,assigned_by,is_default)
+  VALUES (business_id,limited_id,limited_role_id,owner_id,true);
 
   UPDATE public.record_change_action_registry SET is_active=true
   WHERE scope_kind='business' AND domain_code='parties';
@@ -136,14 +144,10 @@ BEGIN
   -- A delete-capable reviewer must also retain the edit permission required by
   -- the ordinary parties UPDATE trigger that performs soft deactivation.
   INSERT INTO public.business_access_role_permissions(business_id,role_id,permission)
-  SELECT business_id,r.id,'customers.view'
-  FROM public.business_access_roles r
-  WHERE r.business_id='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01'::uuid AND r.code='legacy_admin'
+  VALUES (business_id,limited_role_id,'customers.view')
   ON CONFLICT DO NOTHING;
-  DELETE FROM public.business_access_role_permissions rp
-  USING public.business_access_roles r
-  WHERE r.business_id='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01'::uuid AND r.code='legacy_admin'
-    AND rp.business_id=r.business_id AND rp.role_id=r.id AND rp.permission='customers.edit';
+  DELETE FROM public.business_access_role_permissions
+  WHERE business_id=business_id AND role_id=limited_role_id AND permission='customers.edit';
   PERFORM set_config('request.jwt.claims',json_build_object('sub',admin_id,'role','authenticated')::text,true);
   deactivation_guard_request_id := public.request_party_record_change(
     business_id,stale_party_id,'delete',NULL,
