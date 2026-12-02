@@ -53,14 +53,14 @@ describe('Karobar-style screens', () => {
   it('View Reports opens categorized reports and preserves existing destinations', async () => {
     mount(<ReportsHub />,'/reports');
     expect(await screen.findByRole('heading', { name: 'Reports' })).toBeInTheDocument();
-    for (const heading of ['Transaction Reports', 'Party Reports', 'Inventory Reports', 'Income & Expense Reports', 'Business Status Reports']) {
+    for (const heading of ['Sales & Purchases', 'Customers & Suppliers', 'Stock & Products', 'Expenses & Cash Movement', 'Staff & Business Position']) {
       expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
     }
-    expect(screen.getByRole('link', { name: /Sales Report/ })).toHaveAttribute('href', '/accounting?view=sales');
-    expect(screen.getByRole('link', { name: /Profit & Loss/ })).toHaveAttribute('href', '/accounting?view=profit');
-    expect(screen.getByRole('link', { name: /Party Statement/ })).toHaveAttribute('href', '/accounting?view=statement');
+    expect(screen.getByRole('link', { name: /Sales Summary/ })).toHaveAttribute('href', '/accounting?view=sales');
+    expect(screen.getByRole('link', { name: /Business Profit/ })).toHaveAttribute('href', '/accounting?view=profit');
+    expect(screen.getByRole('link', { name: /Customer \/ Supplier Statement/ })).toHaveAttribute('href', '/accounting?view=statement');
     expect(screen.getByRole('link', { name: /All Transactions/ })).toHaveAttribute('href', '/transactions');
-    expect(screen.getByRole('link', { name: /Cash in Hand/ })).toHaveAttribute('href', '/accounting?view=cash');
+    expect(screen.getByRole('link', { name: /Cash in Hand Statement/ })).toHaveAttribute('href', '/accounting?view=cash');
   });
 
   it('Transactions lists sales and payments and filters them', async () => {
