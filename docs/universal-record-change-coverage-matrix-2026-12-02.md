@@ -35,7 +35,8 @@ This matrix tracks the whole-application requirement: every user-creatable recor
 | Fiscal periods | Existing close/reopen/lock lifecycle audited; period create path identified | Preserve accountant/admin/owner transitions; no generic deletion; test overlap and linked-document dependencies |
 | Business settings | Direct administrator update paths identified for tax, invoice branding and payment QR | Per-field typed settings adapter, sensitive-change approval thresholds, QR storage cleanup |
 | Business archive | Existing separate archive request/approval lifecycle | Keep dedicated lifecycle; do not route through generic record executor |
-| Branches, memberships, roles, platform ownership | Security-governance boundary documented | Separate privileged governance workflow and access review |
+| Branch metadata | Staging confirms authenticated branch metadata UPDATE is administrator-scoped; app currently exposes branch creation/access assignment but no ordinary metadata editor | Typed branch-metadata action, dependency checks and final database guard; branch access/membership changes remain privileged governance |
+| Businesses, memberships, roles, platform ownership | Business identity update grants and admin policy identified; membership/ownership remain security-governance boundary | Separate privileged identity/settings and governance workflows; never route ownership or membership through generic executor |
 | Remaining operational modules | Coverage still being inventoried | Audit each create/update/delete/cancel path and database privileges before marking complete |
 
 ## Release blockers
