@@ -91,6 +91,15 @@ This is still not enough to activate a party action: the complete reference grap
 - Staging validation passed for approved edit, deactivation, idempotent request replay, source-version staleness, consent-field preservation, and scoped inbox read. The regression fixtures and temporary action activation were rolled back; registry actions remain inactive.
 - Important remaining bypass: the existing parties_edit RLS policy and authenticated UPDATE table grant still permit direct PostgREST updates. The separate saveCreditLimit handler also directly updates parties.credit_limit. These must be migrated/guarded before party handlers can be activated. Do not describe the party module as fully secured yet.
 - The SQL regression workflow now includes supabase/tests/party_record_change_adapter.sql. CI must be rerun against the latest PR head before merge.
+## Party adapter final-mutation hardening (2026-12-02)
+
+- Customer and supplier edits/deactivations plus customer credit-limit changes now have distinct typed action registrations. Credit limit is a dedicated customer edit action, not an unrestricted field in the contact edit payload.
+- The source-kind request guard requires the matching customer/supplier view permission. The inbox and direct evidence RLS policies use a shared tenant-aware read gate, so reviewers/requesters without the relevant source view permission cannot read contact snapshots.
+- Deactivation requires both the registered delete permission and the matching edit permission because the existing parties update trigger enforces the edit permission. This avoids approval succeeding only to fail at execution.
+- Direct authenticated table updates are blocked at both grants and RLS: authenticated UPDATE privilege is revoked and the parties_edit policy is dropped. A separate private transaction-bound capability row allows the SECURITY DEFINER adapter to perform the one approved update in its transaction; the BEFORE UPDATE guard rejects all other updates. The capability schema/table are not accessible to API roles.
+- The Contacts UI supports contact edit/deactivation requests, scoped inbox/history, independent review, execution and retry. The credit-limit editor requires a reason and submits an approval request instead of directly changing the party row.
+- Staging regression test supabase/tests/party_record_change_adapter.sql passed after the final hardening migrations. It covers requester/reviewer view permissions, direct evidence-read isolation, idempotency, approved edit, consent preservation, stale-source rejection, deactivation permission ceiling, soft deactivation, and approved credit-limit change. Fixtures and action activation roll back.
+- The five party registry actions remain inactive in staging; no production schema, data, permission, stock or financial balance was changed.
 ## Coverage still required before implementation can be called universal
 
 Trace every feature from UI through server function/RPC to database enforcement and tests, including:
