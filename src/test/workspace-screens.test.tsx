@@ -91,6 +91,17 @@ describe('Bill Gallery', () => {
       businessId: BIZ, billId: 'b1', proposed: { caption: 'Corrected supplier bill' }, reason: 'The original caption was incorrect',
     });
   });
+  it('submits bill deletion for independent approval instead of deleting the file', async () => {
+    mount(<BillGallery />);
+    fireEvent.click(await screen.findByText('Supplier bill'));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Reason for bill deletion'), { target: { value: 'This scan is a duplicate' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: /Request deletion approval/ }));
+    await waitFor(() => expect(fns.requestBillDelete).toHaveBeenCalledTimes(1));
+    expect((fns.requestBillDelete.mock.calls[0]![0] as { data: Record<string, unknown> }).data).toMatchObject({
+      businessId: BIZ, billId: 'b1', reason: 'This scan is a duplicate',
+    });
+  });
   it('rejects files that are not images or PDFs before uploading', async () => {
     mount(<BillGallery />); await screen.findByText('Supplier bill');
     pick(new File(['x'], 'virus.exe', { type: 'application/x-msdownload' }));
