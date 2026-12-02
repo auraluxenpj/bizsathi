@@ -9,7 +9,7 @@ CREATE OR REPLACE FUNCTION public.list_website_inventory_return_candidates(
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path TO ''
+SET search_path = public
 AS $$
 DECLARE
   result jsonb;
@@ -93,12 +93,3 @@ GRANT EXECUTE ON FUNCTION public.list_website_inventory_return_candidates(uuid,u
 COMMENT ON FUNCTION public.list_website_inventory_return_candidates(uuid,uuid) IS
   'Read-only list of committed website sales with unreturned quantities. Requires signed-in AURALUXE business membership, branch access, and inventory.view. Return acceptance remains service-only and requires physical receipt.';
 
-
--- Trigger functions are invoked by table triggers and do not need direct RPC grants.
-DO $revoke_size_guard$
-BEGIN
-  IF to_regprocedure('public.guard_auraluxe_size_authority()') IS NOT NULL THEN
-    REVOKE ALL ON FUNCTION public.guard_auraluxe_size_authority() FROM PUBLIC, anon, authenticated;
-  END IF;
-END
-$revoke_size_guard$;
