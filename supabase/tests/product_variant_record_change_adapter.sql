@@ -25,7 +25,9 @@ BEGIN
   END IF;
   IF position('purchase_price' IN request_fn)=0
      OR position('other.purchase_price' IN request_fn)=0
-     OR position('other.purchase_price' IN execute_fn)=0 THEN
+     OR position('other.purchase_price' IN execute_fn)=0
+     OR position('round' IN request_fn)=0
+     OR position('1000' IN request_fn)=0 THEN
     RAISE EXCEPTION 'Purchase-price permission must be checked at request and execution';
   END IF;
   IF position('catalogue_sizes' IN request_fn)>0
