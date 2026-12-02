@@ -4,7 +4,7 @@ import {snapshotSchema,buildReport,accounts,type ReportInput,type ReportRow} fro
 
 export const businessSnapshotSchema=snapshotSchema.extend({timezone:z.string(),currency:z.string(),users:z.array(z.object({id:z.string(),name:z.string()})),variants:z.array(z.object({id:z.string(),business_id:z.string(),name:z.string(),sku:z.string(),unit:z.string(),reorder_level:z.string(),is_active:z.boolean()})),movements:z.array(z.object({id:z.string(),business_id:z.string(),branch_id:z.string(),variant_id:z.string(),quantity:z.string(),kind:z.string(),reference:z.string(),reason:z.string(),actor_id:z.string(),created_at:z.string(),movement_date:z.string(),source_id:z.string(),source_type:z.string()}))});
 export type BusinessSnapshot=z.infer<typeof businessSnapshotSchema>;
-export const reportViews=[['sales','Sales register'],['sizes','Size-wise sales'],['costing','Costing readiness audit'],['purchases','Purchases'],['valuation','Inventory valuation'],['stock','Stock movement'],['lowstock','Low stock'],['customer','Customer ledger'],['supplier','Supplier ledger'],['receivables','Receivables'],['payables','Payables'],['expenses','Expenses'],['cashbook','Cash and bank'],['trial','Trial balance'],['profit','Profit and loss'],['balance','Balance sheet'],['cashflow','Cash flow'],['vat','Tax summaries'],['staff','Staff report'],['daybook','Day book'],['cash','Cash in hand statement'],['bank','Bank & wallet statement'],['ledger','General ledger'],['accounts','Posting accounts'],['statement','Party statement'],['outstanding','Outstanding balances']] as const;
+export const reportViews=[['sales','Sales register'],['sizes','Size-wise sales'],['costing','Costing readiness audit'],['purchases','Purchases'],['valuation','Inventory valuation'],['stock','Stock movement'],['lowstock','Low stock'],['customer','Customer ledger'],['supplier','Supplier ledger'],['receivables','Receivables'],['payables','Payables'],['expenses','Expenses'],['cashbook','Cash and bank'],['trial','Trial balance'],['profit','Profit and loss'],['balance','Balance sheet'],['cashflow','Cash flow'],['vat','Tax summaries'],['staff','Staff report'],['daybook','Day book'],['cash','Cash in hand statement'],['bank','Bank & wallet statement'],['ledger','General ledger'],['accounts','Posting accounts'],['statement','Party statement'],['outstanding','Outstanding balances'],['discounts','Discount report'],['purchase_tax','Tax purchase report']] as const;
 export const unavailableReports:Partial<Record<ReportInput['view'],string>>={};
 export function supportsUser(view:ReportInput['view']){return !['accounts','trial','lowstock','valuation','profit','balance','vat','cash','bank','sizes','costing'].includes(view);}
 export function reportContext(f:ReportInput,s:BusinessSnapshot){return{Report:reportViews.find(([id])=>id===f.view)?.[1]??f.view,From:f.from,Through:f.to,'Branch filter':f.branchId?s.branches.find(b=>b.id===f.branchId)?.name??f.branchId:'All authorized branches','Date basis':['valuation','lowstock','balance','costing'].includes(f.view)?'Balances as at Through; earlier postings retained': ['outstanding','receivables','payables'].includes(f.view)?'Invoices dated From–Through; settlements through end date':'Activity From–Through; earlier postings retained for opening balances','User filter':supportsUser(f.view)&&f.userId?s.users.find(u=>u.id===f.userId)?.name??f.userId:'All users',Currency:s.currency,Timezone:s.timezone};}
@@ -36,7 +36,7 @@ export function reportSummary(rows:ReportRow[],view:ReportInput['view']):Record<
    [closing.lte(0)?'Business owes supplier':'Supplier advance / credit']:closing.abs().toFixed(2),
   };
  }
- const columns:Partial<Record<ReportInput['view'],string[]>>={sales:['Net','Tax','Total'],purchases:['Net','Tax','Total'],outstanding:['Outstanding / credit'],receivables:['Outstanding / credit'],payables:['Outstanding / credit'],expenses:['Net'],stock:['Quantity'],staff:['Invoices','Sales amount','Payments collected'],sizes:['Net Qty'],costing:['On hand','Reference amount at catalogue prices (not valuation)'],valuation:['Inventory value'],daybook:['Money in','Money out'],cash:['In','Out'],bank:['In','Out'],ledger:['Debit','Credit'],statement:['Debit','Credit'],customer:['Debit','Credit'],supplier:['Debit','Credit'],cashbook:['Debit','Credit'],cashflow:['Debit','Credit'],trial:['Debit','Credit'],accounts:['Debit','Credit'],vat:['Debit','Credit']};
+ const columns:Partial<Record<ReportInput['view'],string[]>>={sales:['Net','Tax','Total'],purchases:['Net','Tax','Total'],discounts:['Discount amount'],purchase_tax:['Tax amount'],outstanding:['Outstanding / credit'],receivables:['Outstanding / credit'],payables:['Outstanding / credit'],expenses:['Net'],stock:['Quantity'],staff:['Invoices','Sales amount','Payments collected'],sizes:['Net Qty'],costing:['On hand','Reference amount at catalogue prices (not valuation)'],valuation:['Inventory value'],daybook:['Money in','Money out'],cash:['In','Out'],bank:['In','Out'],ledger:['Debit','Credit'],statement:['Debit','Credit'],customer:['Debit','Credit'],supplier:['Debit','Credit'],cashbook:['Debit','Credit'],cashflow:['Debit','Credit'],trial:['Debit','Credit'],accounts:['Debit','Credit'],vat:['Debit','Credit']};
  if(view==='stock'){
   const total=(direction:string)=>rows.filter(r=>r['Direction']===direction).reduce((n,r)=>n.plus(r['Quantity']||0),new Decimal(0)).toFixed(3);
   return {'Stock In total':total('Stock In'),'Stock Out total':total('Stock Out')};
@@ -161,6 +161,34 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
  const J=s.journals.filter(j=>inScope(j));const accBal=(test:(c:string)=>boolean,to=f.to)=>J.filter(j=>test(j.account_code)&&j.entry_date<=to).reduce((n,j)=>n.plus(j.debit).minus(j.credit),new Decimal(0));
  const docsIn=s.documents.filter(d=>inScope(d)&&d.status==='confirmed'&&d.document_date>=f.from&&d.document_date<=f.to);
  const net=(a:string,b:string)=>docsIn.filter(d=>d.kind===a).reduce((n,d)=>n.plus(d.total),new Decimal(0)).minus(docsIn.filter(d=>d.kind===b).reduce((n,d)=>n.plus(d.total),new Decimal(0)));
+ if(f.view==='purchase_tax'){
+  const suppliers=new Map(s.parties.map(p=>[p.id,p.name]));
+  const rows:ReportRow[]=docsIn.filter(d=>d.kind==='purchase'||d.kind==='purchase_return').map(d=>{
+   const sign=d.kind==='purchase_return'?-1:1;
+   return {Date:d.document_date,Reference:d.reference,Supplier:suppliers.get(d.party_id??'')??'Unassigned',Net:D(new Decimal(d.subtotal).times(sign)),Tax:D(new Decimal(d.tax).times(sign)),Total:D(new Decimal(d.total).times(sign)),'Source type':'document','Source ID':d.id,'Document ID':d.id};
+  });
+  return done(rows,'Confirmed supplier purchase bills and linked purchase returns only. Recorded VAT/tax amounts are shown as entered; this is a review report, not a statutory tax filing.');
+ }
+ if(f.view==='discounts'){
+  const parents=new Map(docsIn.map(d=>[d.id,d]));
+  const parties=new Map(s.parties.map(p=>[p.id,p.name]));
+  const rows:ReportRow[]=[];
+  for(const doc of docLines){
+   const parent=parents.get(doc.id);
+   if(!parent||!['sale','purchase','sale_return','purchase_return'].includes(doc.kind)||doc.document_date<f.from||doc.document_date>f.to)continue;
+   const sign=doc.kind.endsWith('_return')?-1:1;
+   for(const raw of Array.isArray(doc.lines)?doc.lines:[]){
+    if(!raw||typeof raw!=='object')continue;
+    const line=raw as {variantId?:string;quantity?:number;price?:number;discount?:number};
+    const discount=new Decimal(line.discount??0).times(sign);
+    if(discount.isZero())continue;
+    const variant=s.variants.find(v=>v.id===line.variantId);
+    if(f.userId&&parent.actor_id!==f.userId)continue;
+    rows.push({Date:doc.document_date,Reference:parent.reference,Type:doc.kind.startsWith('sale')?'Sales discount':'Purchase discount',Party:parties.get(parent.party_id??'')??'Walk-in / unassigned',Product:variant?.name??line.variantId??'Unknown item',SKU:variant?.sku??'',Quantity:String(line.quantity??0),'Gross amount':D(new Decimal(line.quantity??0).times(line.price??0).times(sign)),'Discount amount':D(discount),'Net after discount':D(new Decimal(line.quantity??0).times(line.price??0).minus(line.discount??0).times(sign)),'Posted by':actor(parent.actor_id),'Source type':'document','Source ID':doc.id,'Document ID':doc.id});
+   }
+  }
+  return done(rows,'Confirmed invoice-line discounts only. Sales and purchase returns reverse the original discount. Loyalty redemption is included within the recorded line discount and is not double-counted.');
+ }
  if(f.view==='profit'){
   const reconciliation=reconcileInventoryCost(s,f,costEvents);
   if(reconciliation.mismatches||reconciliation.unvalued)return done([], `Profit and loss is withheld. Inventory quantity/cost mismatches: ${reconciliation.mismatches}; unvalued or blocked positions: ${reconciliation.unvalued}. COGS cannot be reported reliably until every stock position is reconciled.`);
