@@ -77,11 +77,11 @@ export function WebsiteInventoryReturns({ businessId, branchId }: Props) {
         reference: reference.trim(),
         items,
       } });
-      setMessage('Return accepted. The inventory ledger has recorded the sellable quantity once.');
-      setSelected(null);
       const refreshed = await list({ data: { businessId: AURALUXE_BUSINESS_ID, branchId } });
       setRows(refreshed as Candidate[]);
       setLoaded(true);
+      setMessage('Return accepted. The inventory ledger has recorded the sellable quantity once.');
+      setSelected(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Return acceptance failed. If the result is uncertain, retry with the same return draft and do not change its quantities or reference.');
     } finally { setSaving(false); }
