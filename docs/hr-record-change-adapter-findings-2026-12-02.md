@@ -54,3 +54,12 @@ Leave-balance entries and overrides are ledger/evidence tables with read policie
 ## Current disposition
 
 No HR action has been registered or activated. No HR table, RLS policy, branch delegation, employee record, attendance entry, leave balance, payroll run, salary structure or payment was changed by this audit. HR adapter work remains pending and must preserve the specialized leave and payroll workflows.
+
+
+## Follow-up privilege verification
+
+A read-only staging inspection reconfirmed RLS is enabled on employee, attendance, attendance-policy, salary-structure, shift-assignment and bill tables. Authenticated has broad UPDATE grants on the HR mutable tables; RLS policies are currently the effective authorization boundary. Authenticated also has DELETE table privilege on these HR tables, but the inspected policies expose a manager DELETE policy specifically for shift assignments; the other HR tables have no corresponding DELETE policy in the policy inventory and therefore remain denied by RLS. Do not infer that a table-level grant alone permits a delete.
+
+The employee, attendance, policy, shift-assignment and salary-structure UPDATE policies still permit direct manager mutation, so a UI-only approval workflow would be bypassable. The next HR database change must install typed source guards/capabilities and route the existing handlers through the adapter before any action is activated. Keep hr_clock_attendance, leave review/adjustment and payroll RPCs as distinct domain transitions.
+
+No HR data, policies, grants or triggers were modified during this follow-up.
