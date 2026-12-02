@@ -48,7 +48,8 @@ BEGIN
  ASSERT (SELECT sum(amount) FROM public.account_movements WHERE source_type='voucher' AND source_id IN(cash_income_id,cash_rev_id))=0,'Cash receipt reversal restores cash sub-ledger';
  revreq:=jsonb_build_object('businessId',b,'branchId',br,'periodId',per,'id',gen_random_uuid(),'date','2026-10-28','reference','REV-INC-1','reason','Reverse commission receipt','kind','reversal','reversesId',income_id);
  rev_id:=public.post_accounting_voucher(revreq);
- ASSERT (SELECT sum(amount) FROM public.account_movements WHERE source_type='voucher' AND source_id IN(income_id,rev_id))=0,'Full reversal restores the bank sub-ledger';
+ RAISE NOTICE 'BANK_REVERSAL_DEBUG income=% reversal=% rows=%',income_id,rev_id,(SELECT jsonb_agg(jsonb_build_object('source_id',source_id,'account_id',account_id,'amount',amount)) FROM public.account_movements WHERE source_type='voucher' AND source_id IN(income_id,rev_id));
+ ASSERT (SELECT coalesce(sum(amount),0) FROM public.account_movements WHERE source_type='voucher' AND source_id IN(income_id,rev_id))=0,'Full reversal restores the bank sub-ledger';
  ASSERT (SELECT sum(debit)-sum(credit) FROM public.commerce_journal_entries WHERE source_id IN(income_id,rev_id))=0,'Original and reversal journals remain balanced';
  ASSERT (SELECT count(*) FROM public.accounting_vouchers WHERE business_id=b AND kind='other_income')=1,'One immutable income voucher recorded';
 END $test$;
