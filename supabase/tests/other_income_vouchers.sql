@@ -1,7 +1,7 @@
 -- Isolated disposable PostgreSQL only. All fixtures and postings roll back.
 BEGIN;
 DO $test$
-DECLARE owner_id uuid:=gen_random_uuid();acc uuid:=gen_random_uuid();b uuid;br uuid;per uuid;bank_id uuid;wallet_id uuid;
+DECLARE owner_id uuid:=gen_random_uuid();acc uuid:=gen_random_uuid();b uuid;br uuid;per uuid;bank_id uuid;wallet_id uuid;cash_id uuid;cash_income_id uuid;cash_rev_id uuid;cash_req jsonb;cash_revreq jsonb;
  req jsonb;revreq jsonb;income_id uuid;rev_id uuid;denied boolean;
 BEGIN
  INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
@@ -20,6 +20,7 @@ BEGIN
  PERFORM set_config('request.jwt.claims',json_build_object('sub',acc,'role','authenticated')::text,true);
  bank_id:=public.create_payment_account(b,br,per,gen_random_uuid(),'Income Bank','bank',0,'2026-10-27');
  wallet_id:=public.create_payment_account(b,br,per,gen_random_uuid(),'Income Wallet','wallet',0,'2026-10-27');
+ cash_id:=public.create_payment_account(b,br,per,gen_random_uuid(),'Income Cash','cash',0,'2026-10-27');
  -- The accountant has explicit branch access for both account setup and voucher posting.
  PERFORM set_config('request.jwt.claims',json_build_object('sub',acc,'role','authenticated')::text,true);
  req:=jsonb_build_object('businessId',b,'branchId',br,'periodId',per,'id',gen_random_uuid(),'date','2026-10-27','reference','INC-1','reason','Commission received into bank','kind','other_income','lines',jsonb_build_array(jsonb_build_object('account','bank','debit','250.50','credit','0'),jsonb_build_object('account','income_commission','debit','0','credit','250.50')));
@@ -34,7 +35,13 @@ BEGIN
  ASSERT (SELECT sum(amount) FROM public.account_movements WHERE source_type='voucher' AND source_id=income_id)=250.50,'Wrong account retry cannot duplicate or reassign money';
  denied:=false;BEGIN PERFORM public.post_accounting_voucher(req||jsonb_build_object('id',gen_random_uuid(),'reference','BAD-JOURNAL','kind','journal'));EXCEPTION WHEN OTHERS THEN denied:=true;END;
  ASSERT denied,'Generic journal cannot create income-category postings';
+ cash_req:=jsonb_build_object('businessId',b,'branchId',br,'periodId',per,'id',gen_random_uuid(),'date','2026-10-27','reference','INC-CASH-1','reason','Cash incidental income','kind','other_income','lines',jsonb_build_array(jsonb_build_object('account','cash','debit','75.00','credit','0'),jsonb_build_object('account','income_other','debit','0','credit','75.00')));
+ cash_income_id:=public.post_accounting_voucher_with_account(cash_req,cash_id);
+ ASSERT (SELECT amount FROM public.account_movements WHERE source_type='voucher' AND source_id=cash_income_id AND account_id=cash_id)=75.00,'Cash other income tagged as positive receipt';
  PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
+ cash_revreq:=jsonb_build_object('businessId',b,'branchId',br,'periodId',per,'id',gen_random_uuid(),'date','2026-10-28','reference','REV-INC-CASH-1','reason','Reverse cash incidental income','kind','reversal','reversesId',cash_income_id);
+ cash_rev_id:=public.post_accounting_voucher(cash_revreq);
+ ASSERT (SELECT sum(amount) FROM public.account_movements WHERE source_type='voucher' AND source_id IN(cash_income_id,cash_rev_id))=0,'Cash receipt reversal restores cash sub-ledger';
  revreq:=jsonb_build_object('businessId',b,'branchId',br,'periodId',per,'id',gen_random_uuid(),'date','2026-10-28','reference','REV-INC-1','reason','Reverse commission receipt','kind','reversal','reversesId',income_id);
  rev_id:=public.post_accounting_voucher(revreq);
  ASSERT (SELECT sum(amount) FROM public.account_movements WHERE source_type='voucher' AND source_id IN(income_id,rev_id))=0,'Full reversal restores the bank sub-ledger';
