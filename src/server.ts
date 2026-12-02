@@ -1,4 +1,5 @@
 import "./lib/error-capture";
+import { isAllowedAuraluxeImportQuery } from "./lib/auraluxe-import-trigger";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
@@ -264,8 +265,9 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/api/internal/auraluxe-catalogue-import-once") {
       const expected = env.AURALUXE_IMPORT_TRIGGER_TOKEN ?? "";
-      const supplied = url.searchParams.get("token") ?? "";
-      if (request.method !== "GET" || url.searchParams.size !== 1
+      const suppliedTokens = url.searchParams.getAll("token");
+      const supplied = suppliedTokens[0] ?? "";
+      if (request.method !== "GET" || !isAllowedAuraluxeImportQuery(url.searchParams)
         || expected.length < 64 || !constantTimeEqual(supplied, expected)) {
         return withSecurityHeaders(new Response("Not found", { status: 404 }), request);
       }
