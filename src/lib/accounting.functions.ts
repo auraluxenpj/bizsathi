@@ -22,6 +22,6 @@ export const getAccountingReport=createServerFn({method:'GET'}).middleware([requ
   const partyOf=new Map(snapshot.documents.map(d=>[d.id,d.party_id]));
   availableRows=availableRows.map(row=>{const id=row['Source ID'];const pid=id?partyOf.get(String(id)):null;const out:typeof row={};for(const [k,v] of Object.entries(row)){out[k]=v;if(k==='Party')out['PAN/VAT No.']=pid?pans.get(pid)??'':'';}return out;});}const {rows,total,page}=paginateRows(availableRows,data.page,data.export);
  const sourceIds=new Set(rows.map(r=>r['Source ID']).filter(Boolean));
- const summary=reportSummary(availableRows,data.view);
+ const summary=reportSummary(availableRows,data.view,report.transactionCount);
  return {rows,total,page,summary,totals:report.totals,hasRecords:report.hasRecords,evidence:report.evidence.filter(e=>sourceIds.has(e.source_id)),branches:snapshot.branches,parties:snapshot.parties,periods:snapshot.periods,users:snapshot.users,variants:snapshot.variants,currency:snapshot.currency,timezone:snapshot.timezone,notice:report.notice,context:{...reportContext(data,snapshot),...summary}};
 });
