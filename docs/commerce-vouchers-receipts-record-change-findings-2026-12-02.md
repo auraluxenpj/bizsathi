@@ -116,3 +116,6 @@ Read-only inspection of the dedicated BizSathi staging schema confirmed the foll
 - `businesses` has an administrator-only UPDATE policy and column-level grants for name/legal name/PAN-VAT metadata in the base schema. The current application inventory did not find an ordinary business-profile update caller. Keep business identity/tax registration changes in a separate privileged settings/governance adapter; do not infer permission to change ownership or membership from this metadata path.
 
 These checks were read-only against BizSathi staging. They did not alter settings, periods, branches, permissions, audit rows or business data. Production was not modified.
+
+
+A follow-up read-only comparison against BizSathi production confirmed the same RLS policies and authenticated column-level UPDATE grant pattern for `business_settings`, `financial_periods`, `branches` and `businesses` as staging. This is a confirmed production exposure, not just a staging-schema discrepancy. No production rows, grants, policies, triggers or settings were changed.
