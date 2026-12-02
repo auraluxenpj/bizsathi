@@ -19,6 +19,7 @@ DECLARE
   actual_opt_in boolean;
   actual_opt_in_at timestamptz;
   stale_outcome text;
+  inbox_count integer;
 BEGIN
   INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
   VALUES
@@ -53,6 +54,8 @@ BEGIN
     'Correct contact details against verified customer information',
     'party-edit-test-0001'
   );
+  SELECT count(*) INTO inbox_count FROM public.list_party_record_change_requests(business_id) q WHERE q.request_id=request_id AND q.decision='pending';
+  ASSERT inbox_count=1,'Requester can read their own pending party request through the scoped inbox';
   duplicate_request_id := public.request_party_record_change(
     business_id,party_id,'edit',
     '{"name":"After Name","phone":"9811111111","address":"New address"}'::jsonb,
