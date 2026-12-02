@@ -64,6 +64,11 @@ CREATE TABLE public.record_change_decisions (
 );
 CREATE INDEX record_change_decisions_request_idx
   ON public.record_change_decisions(request_id,created_at DESC);
+-- The partial unique index is the concurrency-safe final-decision gate; the trigger
+-- below supplies the clearer authorization error for ordinary sequential attempts.
+CREATE UNIQUE INDEX record_change_decisions_one_final_idx
+  ON public.record_change_decisions(request_id)
+  WHERE decision IN ('approved','rejected','withdrawn');
 
 CREATE TABLE public.record_change_executions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
