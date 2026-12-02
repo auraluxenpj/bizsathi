@@ -137,7 +137,7 @@ BEGIN
   PERFORM set_config('request.jwt.claims',json_build_object('sub',limited_id,'role','authenticated')::text,true);
   EXECUTE 'SET LOCAL ROLE authenticated';
   SELECT count(*) INTO inbox_count FROM public.record_change_requests WHERE id=request_id;
-  SELECT count(*) INTO decision_count FROM public.record_change_decisions WHERE request_id=request_id;
+  SELECT count(*) INTO decision_count FROM public.record_change_decisions WHERE record_change_decisions.request_id=request_id;
   SELECT count(*) INTO execution_count FROM public.record_change_executions WHERE request_id=request_id;
   EXECUTE 'RESET ROLE';
   ASSERT inbox_count=0 AND decision_count=0 AND execution_count=0,
@@ -172,7 +172,7 @@ BEGIN
     NULL;
   END;
   ASSERT NOT EXISTS (
-    SELECT 1 FROM public.record_change_decisions WHERE request_id=deactivation_guard_request_id
+    SELECT 1 FROM public.record_change_decisions WHERE record_change_decisions.request_id=deactivation_guard_request_id
   ),'Deactivation cannot be approved by an actor lacking the edit permission required by the update trigger';
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',admin_id,'role','authenticated')::text,true);
