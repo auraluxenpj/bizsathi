@@ -21,6 +21,10 @@ Status: implementation not yet complete; no production changes made.
 | Cash counter events | `src/lib/commerce.functions.ts` — `recordCounter` | Calls `post_cash_counter_event` | Append-only; correction must be compensating event |
 | Account-tagged sales | `src/lib/accounts.functions.ts` — `confirmDocumentTagged` | Calls `post_commerce_document_with_accounts` | Posted document/journal evidence immutable; correction through posting engine |
 | Manual accounting vouchers | `src/lib/vouchers.functions.ts` — `postVoucher` | Calls `post_accounting_voucher`; existing voucher reversal path | Preserve existing reversal engine and add approval/history orchestration |
+| Payment accounts | `src/lib/accounts.functions.ts` — `createAccount`, `adjustAccount`, `transferBetweenAccounts` | Dedicated RPCs create accounts, post adjustments and transfers | Not integrated; adjustment/transfer must remain source-linked ledger operations and preserve account/period/branch validation |
+| Financial-year status | `src/lib/fiscal-year.functions.ts` — `setFiscalYearStatus` | Calls `set_financial_period_status`; database policy distinguishes accountant close, admin reopen and owner lock | Existing privileged state transition; integrate as approval-governed configuration action without weakening period locks |
+| Expense receipt intake | `src/lib/receipts.functions.ts` — `scanReceipt`, `confirmReceipt`, `rejectReceipt`; migrations `0020_expense_receipts.sql`, `0094_expense_receipts_private_bucket.sql` | Upload creates receipt row and storage object; confirm/reject use dedicated RPCs | Not integrated; preserve receipt review lifecycle and storage object on approved rejection/correction |
+| Google Sheets stock-in | `src/lib/sheet-stock-in.functions.ts` — `syncSheetStock` | Admin-triggered idempotent stock posting plus external sheet status write and optional website sync | Not integrated; external sheet status and posted stock event require retry-safe outbox/compensation, not generic row edit |
 | Financial periods/settings | `src/lib/commerce.functions.ts` — `createTradingPeriod`, `saveTradingSettings`, `saveInvoiceBranding` | Direct INSERT/UPDATE after accountant/admin checks | Not integrated; period close/open and tax-setting changes require distinct high-authority policy |
 | Payment QR settings | `src/lib/sales-cash-flow.functions.ts` — `savePaymentQr` | Validates business-owned image then updates business settings | Not integrated; storage upload/delete consistency needs explicit treatment |
 | HR employee records | `src/lib/hrm.functions.ts` — `createHrmEmployee`, `updateHrmEmployee` | Direct INSERT/UPDATE of employment details, including termination and settlement fields | Not integrated; employment status changes and payroll dependencies need distinct policy |
@@ -41,6 +45,10 @@ Status: implementation not yet complete; no production changes made.
 | Inventory counts | Migrations 0050, 0055, 0059, 0078 | Review and separate stock-adjustment confirmation | Existing specialized workflow; preserve and map to central history |
 | Website physical returns | Migrations 0108 and 0142 (migration filename needs verification from repository tree) | Read-only candidate list; service-only idempotent acceptance path | Existing specialized workflow; preserve and map to central history |
 | Inventory cost evidence | Migration 0141 (migration filename needs verification from repository tree) | Append-only cost events and approvals | Immutable evidence; corrections must append reversal/replacement evidence |
+
+### Privileged control-plane records
+
+Business registration, branch creation, invitations, member activation/removal, role templates, custom access-role definitions/assignments, member permission denials and branch grants are mutated through `src/lib/business.functions.ts` and security RPCs. These are not ordinary business data rows: they require a dedicated owner/admin governance policy with escalation protection, actor separation where appropriate, and immutable security audit. They must not be granted to the generic record adapter. Authentication profiles, security memberships/role assignment, branch access, platform-owner records and internal security controls remain separately governed.
 
 ## Scope distinctions
 
