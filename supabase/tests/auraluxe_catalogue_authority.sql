@@ -7,6 +7,8 @@ DECLARE
   snapshot_body text;
   product_trigger text;
   variant_trigger text;
+  product_trigger_body text;
+  variant_trigger_body text;
   size_guard_body text;
   size_sync_body text;
   size_guard_trigger text;
@@ -19,6 +21,10 @@ BEGIN
     FROM pg_trigger WHERE tgname='auraluxe_catalogue_product_outbox' AND NOT tgisinternal;
   SELECT pg_get_triggerdef(oid) INTO variant_trigger
     FROM pg_trigger WHERE tgname='auraluxe_catalogue_variant_outbox' AND NOT tgisinternal;
+  SELECT pg_get_functiondef(tgfoid) INTO product_trigger_body
+    FROM pg_trigger WHERE tgname='auraluxe_catalogue_product_outbox' AND NOT tgisinternal;
+  SELECT pg_get_functiondef(tgfoid) INTO variant_trigger_body
+    FROM pg_trigger WHERE tgname='auraluxe_catalogue_variant_outbox' AND NOT tgisinternal;
   SELECT pg_get_functiondef('public.guard_auraluxe_size_authority()'::regprocedure)
     INTO size_guard_body;
   SELECT pg_get_functiondef('public.apply_auraluxe_product_sizes(uuid,jsonb)'::regprocedure)
@@ -30,12 +36,12 @@ BEGIN
      OR position('published' IN enqueue_body)>0 THEN
     RAISE EXCEPTION 'Incremental catalogue payloads must not carry publication state';
   END IF;
-  IF position('publication_only' IN product_trigger)=0
-     OR position('is_active' IN product_trigger)=0 THEN
+  IF position('is_active' IN product_trigger)=0
+     OR position('publication_only' IN product_trigger_body)=0 THEN
     RAISE EXCEPTION 'Product publication and activation changes must use the publication-only trigger path';
   END IF;
-  IF position('publication_only' IN variant_trigger)=0
-     OR position('is_active' IN variant_trigger)=0 THEN
+  IF position('is_active' IN variant_trigger)=0
+     OR position('publication_only' IN variant_trigger_body)=0 THEN
     RAISE EXCEPTION 'Variant activation changes must use the publication-only trigger path';
   END IF;
   IF position('p.website_published AND p.is_active AND v.is_active' IN snapshot_body)=0 THEN
