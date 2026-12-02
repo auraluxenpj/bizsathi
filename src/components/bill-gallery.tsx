@@ -160,6 +160,11 @@ function Body({ ctx }: { ctx: WorkspaceContext }) {
               <p className="mt-1 text-xs">Caption: {beforeCaption} → {afterCaption}</p>
               <p className="text-xs">Bill date: {beforeDate} → {afterDate}</p>
               {r.decision_reason && <p className="mt-1 text-xs text-muted-foreground">Review: {r.decision_reason}</p>}
+              {r.operation === 'delete' && r.execution_outcome === 'executed' && <div className="mt-2 rounded-md bg-secondary/60 p-2 text-xs">
+                <p>File cleanup: {r.cleanup_state ?? 'queued'}{r.cleanup_attempts ? ` · ${r.cleanup_attempts} attempt(s)` : ''}</p>
+                {r.cleanup_error && <p className="mt-1 text-destructive">Last cleanup error: {r.cleanup_error}</p>}
+                {r.cleanup_state === 'failed' && <p className="mt-1">The cleanup worker will retry automatically.</p>}
+              </div>}
             </div>
             <span className="rounded bg-secondary px-2 py-1 text-xs">{r.execution_outcome ?? r.decision}</span>
           </div>
