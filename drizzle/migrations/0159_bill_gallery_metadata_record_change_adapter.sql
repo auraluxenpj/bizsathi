@@ -142,7 +142,7 @@ BEGIN
   END IF;
   IF _proposed ? 'bill_date'
      AND (jsonb_typeof(_proposed->'bill_date')<>'string'
-       OR (_proposed->>'bill_date') !~ '^\\d{4}-\\d{2}-\\d{2}$') THEN
+       OR (_proposed->>'bill_date') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') THEN
     RAISE EXCEPTION 'Bill date must be an ISO calendar date';
   END IF;
 
