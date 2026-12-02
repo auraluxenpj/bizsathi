@@ -169,6 +169,7 @@ describe('Karobar reports',()=>{
   expect(reportSummary(result.rows,'itemdetail')).toEqual({'Stock received':'0.000','Stock issued':'2.000','Net stock movement':'-2.000'});
   expect(buildBusinessReport(data,{...f,view:'itemdetail',account:'all'},lines).rows).toHaveLength(0);
  });
+ it('counts a split expense voucher once in the overall transaction total',()=>{const journals=[{...jr('rent-line','expense_rent','40','0'),source_id:'voucher-split',source_type:'voucher'},{...jr('salary-line','expense_salaries','60','0'),source_id:'voucher-split',source_type:'voucher'}];const documents=[doc('sale','u','sale',null,'100')];const result=buildBusinessReport({...s,journals,documents},{...f,view:'income_expense'});expect(reportSummary(result.rows,'income_expense')).toEqual({'Total income':'100.00','Total expenses':'100.00','Net operating result':'0.00','Transactions':'2'});expect(result.rows.every(row=>!Object.keys(row).includes('__transactionKeys'))).toBe(true);});
  it('summarizes income and expenses by category with distinct transaction counts',()=>{
   const journals=[jr('rent-1','expense_rent','50','0'),jr('rent-2','expense_rent','25','0'),jr('salary-1','expense_salaries','100','0')];
   const documents=[doc('sale-1','u','sale',null,'200'),doc('sale-return','u','sale_return','sale-1','20')];
