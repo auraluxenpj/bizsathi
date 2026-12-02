@@ -91,6 +91,6 @@ These paths are not release-ready merely because a UI request workflow exists. T
 
 ### Bill Gallery adapter status (implementation slice)
 - Typed metadata edit approval is implemented: caption/date allowlist, before snapshot, optimistic source version, private execution capability, direct UPDATE revoked, independent decision, execution evidence and source-scoped inbox/UI.
-- Direct metadata DELETE is now revoked and the uploader/admin DELETE policy removed. Referenced storage objects cannot be deleted through the authenticated storage policy; only unregistered orphan uploads remain eligible for uploader/admin cleanup.
-- Delete is deliberately unavailable in the UI until the approved tombstone + durable cleanup outbox, retries and failure visibility are implemented. Do not deploy the final Bill Gallery feature as complete until that next slice is finished and tested.
-- Migrations 0159 and 0160 applied to staging only; direct staging SQL regression passed. Latest app CI and isolated SQL migration/security workflow are running. Production unchanged.
+- Direct metadata DELETE remains revoked. Deletion now uses a typed approval action, independent decision, retained tombstone and append-only execution evidence; normal gallery reads hide tombstoned rows.
+- Approved deletion atomically queues a service-only cleanup outbox job. A cron-secret-protected server route claims leased jobs and removes objects through the Supabase Storage API, with retry/backoff and failure state. Authenticated clients cannot read or mutate the outbox.
+- Migrations 0159–0161 applied to staging only; expanded isolated staging SQL regression passed, including tombstone and service-role queue-claim tests. App CI and SQL replay/security workflow must still pass on the final head. Production unchanged.
