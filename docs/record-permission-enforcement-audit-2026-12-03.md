@@ -1,0 +1,39 @@
+# Record edit/delete permission enforcement audit
+
+Date: 2026-12-03
+Repository: `auraluxenpj/bizsathi`
+Scope: initial source-level audit only; not an exhaustive proof of every mutation path.
+
+## Confirmed existing foundations
+
+- `src/lib/permissions.ts` defines module-level `create`, `edit`, `delete`, and `view` permission keys for sales, purchases, expenses, inventory, stock adjustments, customers, suppliers, staff, accounts and notebook.
+- The same module defines role presets, member-denial merging, route permission mapping and fail-closed route permission helpers.
+- Migrations `0074`–`0081` establish business-scoped multi-role permission resolution and a database constraint/catalogue for the permission keys.
+- The database permission resolver is `public.has_permission(_business, _perm)`; existing SQL uses it for role/denial checks, import, and selected operational entry points.
+- The core `audit_logs` table has a no-truncate guard and row audit triggers for selected core entities. This does not prove that every record family is audited.
+
+## Gaps / cautions
+
+- A permission key existing in the TypeScript catalogue and database constraint does not prove that a corresponding edit/delete mutation checks it.
+- Route guards and hidden UI controls are not sufficient. Every server action, RPC, trigger and direct table/storage mutation needs final-boundary authorization.
+- Initial repository search found explicit checks for sales visibility/creation and specialized flows, but did not establish universal enforcement for `sales.edit` / `sales.delete` across all sales record mutations. Treat coverage as unverified until each path is traced and tested.
+- Some ledgers are deliberately immutable and should not receive generic edit/delete paths. Keep source-specific returns, reversals and adjustments.
+- Rental and HR use distinct scopes and lifecycle rules; do not infer that business-scoped CRUD permissions automatically govern those domains.
+- The audit trigger coverage is selective. Confirm append-only before/after evidence for each eligible mutable family before claiming audit coverage.
+
+## Required implementation pattern
+
+For each record family, record:
+1. UI form/list action and the permission used to show it.
+2. Server action and the authenticated actor/business/branch context.
+3. RPC or direct SQL mutation function.
+4. RLS policies, table/column grants and relevant triggers.
+5. Exact allowed state transitions (draft/unposted vs posted/closed/paid).
+6. Append-only audit evidence with actor, timestamp, entity, operation, and before/after snapshot.
+7. Tests for authorized edit/delete, denied permission, member denial, wrong business, wrong branch, and immutable/posted state.
+
+Use existing CRUD keys for eligible draft/unposted records. Do not introduce a second permission catalogue or routine approval inbox. Posted accounting, payment, stock, costing, payroll and loyalty evidence remains protected by its source-specific correction workflow.
+
+## Safety
+
+This audit did not change application code, database schema, data, Storage objects, grants, RLS policies or production configuration. Production reset remains blocked pending independently recoverable database and Storage backups.
