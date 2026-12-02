@@ -29,9 +29,10 @@ export function WebsiteInventoryReturns({ businessId, branchId }: Props) {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [submissionUncertain, setSubmissionUncertain] = useState(false);
 
   useEffect(() => {
-    setRows([]); setSelected(null); setQuantities({}); setReference(''); setReturnId(''); setLoaded(false); setError(''); setMessage('');
+    setRows([]); setSelected(null); setQuantities({}); setReference(''); setReturnId(''); setLoaded(false); setError(''); setMessage(''); setSubmissionUncertain(false);
   }, [businessId, branchId]);
 
   async function refresh() {
@@ -52,7 +53,7 @@ export function WebsiteInventoryReturns({ businessId, branchId }: Props) {
     setReturnId(crypto.randomUUID());
     setReference(`Website return ${candidate.finalizationReference || candidate.reference}`.slice(0, 160));
     setQuantities(Object.fromEntries(candidate.items.map(item => [item.sku, { quantity: '', restockQuantity: '0' }])));
-    setError(''); setMessage('');
+    setError(''); setMessage(''); setSubmissionUncertain(false);
   }
 
   async function submitReturn() {
@@ -81,8 +82,10 @@ export function WebsiteInventoryReturns({ businessId, branchId }: Props) {
       setRows(refreshed as Candidate[]);
       setLoaded(true);
       setMessage('Return accepted. The inventory ledger has recorded the sellable quantity once.');
+      setSubmissionUncertain(false);
       setSelected(null);
     } catch (e) {
+      setSubmissionUncertain(true);
       setError(e instanceof Error ? e.message : 'Return acceptance failed. If the result is uncertain, retry with the same return draft and do not change its quantities or reference.');
     } finally { setSaving(false); }
   }
@@ -104,10 +107,10 @@ export function WebsiteInventoryReturns({ businessId, branchId }: Props) {
         <Button type="button" size="sm" variant="outline" disabled={saving || loading} onClick={() => selected?.reservationId === candidate.reservationId ? setSelected(null) : openReturn(candidate)}>{selected?.reservationId === candidate.reservationId ? <><ChevronUp />Close</> : <><ChevronDown />Receive return</>}</Button>
       </div>
       {selected?.reservationId === candidate.reservationId && <div className="mt-4 space-y-3">
-        <label className="block text-sm">Return reference<Input value={reference} maxLength={160} onChange={e => setReference(e.target.value)} className="mt-1" /></label>
-        <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead><tr className="border-b text-muted-foreground"><th className="py-2 pr-3">SKU</th><th className="py-2 pr-3">Sold</th><th className="py-2 pr-3">Already returned</th><th className="py-2 pr-3">Remaining</th><th className="py-2 pr-3">Received now</th><th className="py-2">Restock</th></tr></thead><tbody>{candidate.items.map(item => <tr key={item.sku} className="border-b last:border-0"><td className="py-2 pr-3 font-medium">{item.sku}</td><td className="pr-3 tabular-nums">{item.soldQuantity}</td><td className="pr-3 tabular-nums">{item.returnedQuantity}</td><td className="pr-3 tabular-nums">{item.remainingQuantity}</td><td className="pr-3"><Input type="number" min="0" max={item.remainingQuantity} step="1" value={quantities[item.sku]?.quantity ?? ''} onChange={e => setQuantities(prev => ({ ...prev, [item.sku]: { quantity: e.target.value, restockQuantity: prev[item.sku]?.restockQuantity ?? '0' } }))} className="w-24" aria-label={`Received quantity for ${item.sku}`} /></td><td><Input type="number" min="0" max={Number(quantities[item.sku]?.quantity || 0)} step="1" value={quantities[item.sku]?.restockQuantity ?? '0'} onChange={e => setQuantities(prev => ({ ...prev, [item.sku]: { quantity: prev[item.sku]?.quantity ?? '', restockQuantity: e.target.value } }))} className="w-24" aria-label={`Restock quantity for ${item.sku}`} /></td></tr>)}</tbody></table></div>
+        <label className="block text-sm">Return reference<Input value={reference} maxLength={160} onChange={e => setReference(e.target.value)} className="mt-1" disabled={submissionUncertain} /></label>
+        <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead><tr className="border-b text-muted-foreground"><th className="py-2 pr-3">SKU</th><th className="py-2 pr-3">Sold</th><th className="py-2 pr-3">Already returned</th><th className="py-2 pr-3">Remaining</th><th className="py-2 pr-3">Received now</th><th className="py-2">Restock</th></tr></thead><tbody>{candidate.items.map(item => <tr key={item.sku} className="border-b last:border-0"><td className="py-2 pr-3 font-medium">{item.sku}</td><td className="pr-3 tabular-nums">{item.soldQuantity}</td><td className="pr-3 tabular-nums">{item.returnedQuantity}</td><td className="pr-3 tabular-nums">{item.remainingQuantity}</td><td className="pr-3"><Input type="number" min="0" max={item.remainingQuantity} step="1" value={quantities[item.sku]?.quantity ?? ''} onChange={e => setQuantities(prev => ({ ...prev, [item.sku]: { quantity: e.target.value, restockQuantity: prev[item.sku]?.restockQuantity ?? '0' } }))} className="w-24" disabled={submissionUncertain} aria-label={`Received quantity for ${item.sku}`} /></td><td><Input type="number" min="0" max={Number(quantities[item.sku]?.quantity || 0)} step="1" value={quantities[item.sku]?.restockQuantity ?? '0'} onChange={e => setQuantities(prev => ({ ...prev, [item.sku]: { quantity: prev[item.sku]?.quantity ?? '', restockQuantity: e.target.value } }))} className="w-24" disabled={submissionUncertain} aria-label={`Restock quantity for ${item.sku}`} /></td></tr>)}</tbody></table></div>
         <p className="text-xs text-muted-foreground">Restock only inspected, sellable units. Damaged, incomplete or otherwise unsellable units are recorded as received but do not increase stock. This action does not issue a customer refund or accounting voucher.</p>
-        <div className="flex justify-end"><Button type="button" disabled={saving || !reference.trim()} onClick={submitReturn}>{saving ? 'Accepting…' : 'Accept physical return'}</Button></div>
+        <div className="flex justify-end"><Button type="button" disabled={saving || !reference.trim()} onClick={submitReturn}>{saving ? 'Accepting…' : submissionUncertain ? 'Retry same return' : 'Accept physical return'}</Button></div>
         <p className="text-xs text-muted-foreground">If the response is interrupted, keep this draft unchanged and retry with the same reference and quantities.</p>
       </div>}
     </div>)}</div>}
