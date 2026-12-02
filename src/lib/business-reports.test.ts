@@ -29,21 +29,25 @@ describe('Business report filters and exports',()=>{
  it('calculates P&L only from reconciled moving-average COGS and classified expense postings',()=>{
   const sale=doc('sale','u','sale',null,'500');
   const journal={id:'rent',business_id:'b',branch_id:'br',entry_date:'2026-02-02',created_at:'2026-02-02',account_code:'expense_rent',source_id:'voucher-1',source_type:'voucher',debit:'50',credit:'0',actor_id:'u'};
+  const incomeJournal={id:'interest',business_id:'b',branch_id:'br',entry_date:'2026-02-03',created_at:'2026-02-03',account_code:'income_interest',source_id:'income-voucher',source_type:'voucher',debit:'0',credit:'25',actor_id:'u'};
+  const incomeVoucher={id:'income-voucher',business_id:'b',branch_id:'br',kind:'other_income',voucher_date:'2026-02-03',reference:'INC-1',reason:'Bank interest received',reverses_id:null,actor_id:'u'};
   const movements=[movement('opening','2026-02-01','10'),{...movement('sale-move','2026-02-02','-2'),source_type:'commerce',source_id:'sale'}];
   const events=[
    {business_id:'b',branch_id:'br',variant_id:'v',event_type:'opening',quantity_delta:'10',value_delta:'1000',unit_cost:'100',valuation_status:'valued' as const,event_date:'2026-02-01',event_at:'2026-02-01T00:00:00Z',source_id:'opening'},
    {business_id:'b',branch_id:'br',variant_id:'v',event_type:'sale',quantity_delta:'-2',value_delta:'-200',unit_cost:'100',valuation_status:'valued' as const,event_date:'2026-02-02',event_at:'2026-02-02T00:00:00Z',source_id:'sale-move'},
   ];
-  const result=buildBusinessReport({...s,documents:[sale],journals:[journal],movements},{...f,view:'profit'},[],new Map(),false,events);
+  const result=buildBusinessReport({...s,documents:[sale],journals:[journal,incomeJournal],vouchers:[incomeVoucher],movements},{...f,view:'profit'},[],new Map(),false,events);
   expect(result.rows).toEqual([
    {Line:'Net sales (excluding VAT)',Amount:'500.00'},
    {Line:'Cost of goods sold',Amount:'200.00'},
    {Line:'Gross profit',Amount:'300.00'},
+   {Line:'Interest income',Amount:'25.00'},
+   {Line:'Total other income',Amount:'25.00'},
    {Line:'Rent expense',Amount:'50.00'},
    {Line:'Total operating expenses',Amount:'50.00'},
-   {Line:'Net profit',Amount:'250.00'},
+   {Line:'Net profit',Amount:'275.00'},
   ]);
-  expect(reportSummary(result.rows,'profit')).toEqual({'Net profit':'250.00'});
+  expect(reportSummary(result.rows,'profit')).toEqual({'Net profit':'275.00'});
   const blocked=buildBusinessReport({...s,documents:[sale],journals:[journal],movements:[...movements,movement('adjustment','2026-02-03','1')]},{...f,view:'profit'},[],new Map(),false,[...events,{...events[1]!,event_type:'positive_adjustment',quantity_delta:'1',value_delta:'100',source_id:'adjustment'}]);
   expect(blocked.rows).toHaveLength(0);
   expect(blocked.notice).toMatch(/stock adjustments or website stock movements/i);
@@ -171,14 +175,15 @@ describe('Karobar reports',()=>{
  });
  it('counts a split expense voucher once in the overall transaction total',()=>{const journals=[{...jr('rent-line','expense_rent','40','0'),source_id:'voucher-split',source_type:'voucher'},{...jr('salary-line','expense_salaries','60','0'),source_id:'voucher-split',source_type:'voucher'}];const documents=[doc('sale','u','sale',null,'100')];const result=buildBusinessReport({...s,journals,documents},{...f,view:'income_expense'});expect(reportSummary(result.rows,'income_expense')).toEqual({'Total income':'100.00','Total expenses':'100.00','Net operating result':'0.00','Transactions':'2'});expect(result.rows.every(row=>!Object.keys(row).includes('__transactionKeys'))).toBe(true);});
  it('summarizes income and expenses by category with distinct transaction counts',()=>{
-  const journals=[jr('rent-1','expense_rent','50','0'),jr('rent-2','expense_rent','25','0'),jr('salary-1','expense_salaries','100','0')];
+  const journals=[jr('rent-1','expense_rent','50','0'),jr('rent-2','expense_rent','25','0'),jr('salary-1','expense_salaries','100','0'),{...jr('commission','income_commission','0','30'),source_type:'voucher'}];
   const documents=[doc('sale-1','u','sale',null,'200'),doc('sale-return','u','sale_return','sale-1','20')];
   const result=buildBusinessReport({...s,journals,documents},{...f,view:'income_expense'});
   expect(result.rows).toEqual([
    {Category:'Rent expense',Type:'Expense',Amount:'75.00','Transaction count':'2'},
    {Category:'Salaries',Type:'Expense',Amount:'100.00','Transaction count':'1'},
+   {Category:'Commission income',Type:'Income',Amount:'30.00','Transaction count':'1'},
    {Category:'Sales',Type:'Income',Amount:'180.00','Transaction count':'2'},
   ]);
-  expect(reportSummary(result.rows,'income_expense')).toEqual({'Total income':'180.00','Total expenses':'175.00','Net operating result':'5.00','Transactions':'5'});
+  expect(reportSummary(result.rows,'income_expense')).toEqual({'Total income':'210.00','Total expenses':'175.00','Net operating result':'35.00','Transactions':'6'});
  });
 });
