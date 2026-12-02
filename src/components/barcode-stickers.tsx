@@ -68,11 +68,11 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     const mrpText=Number(product.mrp)>0? `MRP ${stickerMoney.format(Number(product.mrp))}` : '';
     const sellingText=`NPR ${stickerMoney.format(product.price)}`;
     const availablePriceWidth=f.width-inset*2;
-    let mrpFontSize=5.2;
-    let sellingFontSize=f.width<45?6.5:7;
+    let mrpFontSize=6.2;
+    let sellingFontSize=f.width<45?8:8.5;
     const gap=mrpText?1.2:0;
     const chipPadding=1.8;
-    const chipHeight=3.5;
+    const chipHeight=4.1;
     doc.setFont('helvetica','normal');
     doc.setFontSize(mrpFontSize);
     let mrpWidth=mrpText?doc.getTextWidth(mrpText):0;
@@ -102,11 +102,11 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     }
     const chipX=priceStart+mrpWidth+gap;
     doc.setFillColor(112,31,53);
-    doc.roundedRect(chipX,priceY-2.55,sellingWidth+chipPadding,chipHeight,0.8,0.8,'F');
+    doc.roundedRect(chipX,priceY-2.9,sellingWidth+chipPadding,chipHeight,0.8,0.8,'F');
     doc.setFont('helvetica','bold');
     doc.setFontSize(sellingFontSize);
     doc.setTextColor(255,255,255);
-    doc.text(sellingText,chipX+chipPadding/2,priceY-0.1);
+    doc.text(sellingText,chipX+chipPadding/2,priceY-0.15);
   };
   pages.forEach((page,pageIndex)=>{
     if(pageIndex>0)doc.addPage([f.pageWidth,f.pageHeight],'portrait');

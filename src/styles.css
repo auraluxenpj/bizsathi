@@ -1739,7 +1739,7 @@ body { background: var(--background); color: var(--foreground); }
 }
 .sticker-mrp {
   color: #5B5651;
-  font-size: 5.2pt;
+  font-size: 6pt;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -1752,7 +1752,7 @@ body { background: var(--background); color: var(--foreground); }
   border-radius: 1mm;
   background: #701F35;
   color: #FFFFFF;
-  font-size: 8pt;
+  font-size: 9.5pt;
   font-weight: 800;
   line-height: 1.1;
   overflow-wrap: anywhere;
