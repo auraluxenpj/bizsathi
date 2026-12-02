@@ -106,6 +106,27 @@ BEGIN
     WHERE inbox.request_id=v_request_id AND execution_outcome='executed'
   ),'Successful execution evidence is visible through the source-scoped inbox';
 
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',admin_id,'role','authenticated')::text,true);
+  v_request_id:=public.request_bill_delete(
+    business_id,bill_id,'Duplicate scan should be removed','bill-delete-key-0001'
+  );
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
+  PERFORM public.decide_record_change_request(v_request_id,'approved','Duplicate scan confirmed');
+  execution_id:=public.execute_bill_delete_change(v_request_id,'bill-delete-exec-001');
+  repeated_execution_id:=public.execute_bill_delete_change(v_request_id,'bill-delete-exec-001');
+  ASSERT execution_id=repeated_execution_id,'Approved bill deletion execution is idempotent';
+  ASSERT (SELECT deleted_at IS NOT NULL AND deleted_by=owner_id FROM public.business_bills WHERE id=bill_id),
+    'Approved deletion writes a tombstone and retains the metadata row';
+  ASSERT EXISTS (SELECT 1 FROM public.bill_storage_cleanup_outbox WHERE bill_id=bill_id AND state='pending'),
+    'Approved deletion enqueues storage cleanup without hard-deleting the file metadata';
+
+  SET LOCAL ROLE service_role;
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','service_role')::text,true);
+  ASSERT EXISTS (
+    SELECT 1 FROM public.claim_bill_storage_cleanup(gen_random_uuid(),20) q
+    WHERE q.storage_path=file_path
+  ),'Service role can claim a tenant-prefixed bill cleanup job';
+
   RESET ROLE;
 END
 $test$;
