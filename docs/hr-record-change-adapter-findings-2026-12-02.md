@@ -92,3 +92,9 @@ Read-only staging revalidation on 2026-12-03 confirms the HR tables and direct m
 - `hr_is_manager` currently resolves to business authority rank >= 80; `hr_can_manage_payroll` resolves to rank >= 60. The special delegated branch-manager leave override remains narrower and must not be widened into general employee/attendance/payroll edit authority.
 
 No HR schema, grants, policies, records or payroll/leave balances were modified during this revalidation. Production remains unchanged.
+
+
+
+### Employee lifecycle migration contract mismatch
+
+A further read-only comparison found that both BizSathi staging and production `hr_employee_records` currently lack the columns `responsibilities`, `exit_date`, `last_working_date`, `exit_type`, `exit_reason`, `rehire_eligible` and `final_settlement_date`. However, `src/lib/hrm.functions.ts::updateHrmEmployee` writes these fields, generated Supabase types include them, and the repository contains `drizzle/migrations/0072_hrm_employee_lifecycle_roles.sql` that adds them and changes payroll generation/payment logic. That migration is not present in either environment's applied migration history. Do not apply it as an incidental part of the universal approval adapter: it changes payroll eligibility and paid-date semantics and needs its own schema/payroll regression review first. The employee adapter must either wait for a separately approved/reconciled lifecycle migration or be restricted to the columns confirmed present in both environments; do not silently drop the existing lifecycle fields from the UI.
