@@ -11,6 +11,7 @@ DECLARE
   request_id uuid;
   duplicate_request_id uuid;
   stale_request_id uuid;
+  deactivation_guard_request_id uuid;
   v_decision_id uuid;
   v_stale_decision_id uuid;
   execution_id uuid;
@@ -21,6 +22,8 @@ DECLARE
   actual_opt_in_at timestamptz;
   stale_outcome text;
   inbox_count integer;
+  decision_count integer;
+  execution_count integer;
 BEGIN
   INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
   VALUES
@@ -117,10 +120,50 @@ BEGIN
     SELECT 1 FROM public.record_change_executions e
     WHERE e.id=execution_id AND e.outcome='executed' AND e.decision_id=v_decision_id
   ),'Execution evidence links to the approved decision';
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',limited_id,'role','authenticated')::text,true);
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  SELECT count(*) INTO inbox_count FROM public.record_change_requests WHERE id=request_id;
+  SELECT count(*) INTO decision_count FROM public.record_change_decisions WHERE request_id=request_id;
+  SELECT count(*) INTO execution_count FROM public.record_change_executions WHERE request_id=request_id;
+  EXECUTE 'RESET ROLE';
+  ASSERT inbox_count=0 AND decision_count=0 AND execution_count=0,
+    'Direct evidence-table SELECT does not expose party snapshots without the matching view permission';
   SELECT outcome INTO stale_outcome FROM public.record_change_executions WHERE id=stale_execution_id;
   ASSERT stale_outcome='stale','Changed source version is rejected and recorded as stale';
   ASSERT (SELECT name FROM public.parties WHERE id=stale_party_id)='Stale Candidate',
     'Stale request does not overwrite the intervening source edit';
+
+  -- A delete-capable reviewer must also retain the edit permission required by
+  -- the ordinary parties UPDATE trigger that performs soft deactivation.
+  INSERT INTO public.business_access_role_permissions(business_id,role_id,permission)
+  SELECT business_id,r.id,'customers.view'
+  FROM public.business_access_roles r
+  WHERE r.business_id='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01'::uuid AND r.code='legacy_admin'
+  ON CONFLICT DO NOTHING;
+  DELETE FROM public.business_access_role_permissions rp
+  USING public.business_access_roles r
+  WHERE r.business_id='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01'::uuid AND r.code='legacy_admin'
+    AND rp.business_id=r.business_id AND rp.role_id=r.id AND rp.permission='customers.edit';
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',admin_id,'role','authenticated')::text,true);
+  deactivation_guard_request_id := public.request_party_record_change(
+    business_id,stale_party_id,'delete',NULL,
+    'Deactivate a duplicate customer after checking the source record',
+    'party-deactivate-guard-0001'
+  );
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',limited_id,'role','authenticated')::text,true);
+  ASSERT public.has_permission(business_id,'customers.delete'),'Limited reviewer retains customer delete permission';
+  ASSERT NOT public.has_permission(business_id,'customers.edit'),'Limited reviewer lacks customer edit permission';
+  BEGIN
+    PERFORM public.decide_record_change_request(
+      deactivation_guard_request_id,'approved','Attempt approval without the underlying edit permission'
+    );
+    RAISE EXCEPTION 'Expected missing customer edit permission to reject deactivation approval';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+  ASSERT NOT EXISTS (
+    SELECT 1 FROM public.record_change_decisions WHERE request_id=deactivation_guard_request_id
+  ),'Deactivation cannot be approved by an actor lacking the edit permission required by the update trigger';
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',admin_id,'role','authenticated')::text,true);
   request_id := public.request_party_record_change(
