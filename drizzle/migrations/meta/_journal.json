@@ -519,6 +519,13 @@
       "when": 1796202000000,
       "tag": "0145_record_change_decision_rpc",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796203000000,
+      "tag": "0146_record_change_action_permission_guards",
+      "breakpoints": true
     }
   ]
 }
