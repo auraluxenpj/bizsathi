@@ -167,7 +167,7 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
   const expenseAccounts=accounts.filter(([code])=>code.startsWith('expense_'));
   const expenseCodes=new Set(expenseAccounts.map(([code])=>code));
   const unknownExpense=J.some(j=>j.entry_date>=f.from&&j.entry_date<=f.to&&j.account_code.startsWith('expense_')&&!expenseCodes.has(j.account_code));
-  const missingVoucher=s.vouchers.some(v=>['expense','income'].includes(v.kind)&&!J.some(j=>j.source_type==='voucher'&&j.source_id===v.id));
+  const missingVoucher=s.vouchers.some(v=>!J.some(j=>j.source_type==='voucher'&&j.source_id===v.id));
   if(unknownExpense||missingVoucher)return done([], 'Profit and loss is withheld because one or more expense vouchers are not mapped to a recognised expense account.');
   const unclassifiedStockCost=costEvents.some(e=>e.business_id===f.businessId&&(!f.branchId||e.branch_id===f.branchId)&&e.event_date>=f.from&&e.event_date<=f.to&&['positive_adjustment','negative_adjustment','website_sale','website_return'].includes(e.event_type));
   if(unclassifiedStockCost)return done([], 'Profit and loss is withheld because stock adjustments or website stock movements in this period do not yet have a validated income/expense classification.');
