@@ -156,7 +156,7 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
   const catalogueReferenceAmount=cataloguePriced.reduce((sum,v)=>sum.plus(v.quantity.times(itemCosts.get(v.variantId)!.purchasePrice)),new Decimal(0));
   const base=`Read-only costing readiness audit through ${f.to}. ${active.length} branch/SKU positions currently have stock; ${withActivity} positions have movement history; ${movementTotal} stock movements reviewed. Purchase lines: ${purchaseLines}; goods receipt lines: ${receiptLines}; sale lines: ${saleLines}. No stock or accounting records are changed.`;
   if(!canViewCosts)return done(rows,`${base} Purchase cost details are restricted to members with purchase-price permission.`);
-  return done(rows,`${base} Catalogue purchase prices exist for ${cataloguePriced.length} stocked positions; ${missing} are missing a catalogue price and ${aboveSelling} catalogue prices exceed selling price and need review. Reference amount at catalogue prices (NOT inventory valuation): ${s.currency} ${catalogueReferenceAmount.toFixed(2)}. This catalogue comparison is not used for valuation; see the Inventory valuation report for approved cost-ledger values.`);
+  return done(rows,`${base} Catalogue purchase prices exist for ${cataloguePriced.length} stocked positions; ${missing} are missing a catalogue price and ${aboveSelling} catalogue prices exceed selling price and need review. Reference amount at catalogue prices (NOT inventory valuation): ${s.currency} ${catalogueReferenceAmount.toFixed(2)}. This catalogue comparison is not an approved opening cost and is not used for valuation; see the Inventory valuation report for approved cost-ledger values.`);
  }
  const J=s.journals.filter(j=>inScope(j));const accBal=(test:(c:string)=>boolean,to=f.to)=>J.filter(j=>test(j.account_code)&&j.entry_date<=to).reduce((n,j)=>n.plus(j.debit).minus(j.credit),new Decimal(0));
  const docsIn=s.documents.filter(d=>inScope(d)&&d.status==='confirmed'&&d.document_date>=f.from&&d.document_date<=f.to);
@@ -164,6 +164,13 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
  if(f.view==='profit'){
   const reconciliation=reconcileInventoryCost(s,f,costEvents);
   if(reconciliation.mismatches||reconciliation.unvalued)return done([], `Profit and loss is withheld. Inventory quantity/cost mismatches: ${reconciliation.mismatches}; unvalued or blocked positions: ${reconciliation.unvalued}. COGS cannot be reported reliably until every stock position is reconciled.`);
+  const saleDocuments=docsIn.filter(d=>d.kind==='sale'||d.kind==='sale_return');
+  const missingSaleCostEvidence=saleDocuments.some(d=>{
+   const movementRows=s.movements.filter(m=>m.business_id===f.businessId&&(!f.branchId||m.branch_id===f.branchId)&&m.source_id===d.id&&m.source_type!=='stock'&&m.movement_date<=f.to);
+   const eventType=d.kind==='sale'?'sale':'sales_return';
+   return !movementRows.length||movementRows.some(m=>!costEvents.some(e=>e.source_id===m.id&&e.event_type===eventType&&e.valuation_status==='valued'));
+  });
+  if(missingSaleCostEvidence)return done([], 'Profit and loss is withheld because every confirmed sale and return must have a matching valued cost event.');
   const expenseAccounts=accounts.filter(([code])=>code.startsWith('expense_'));
   const expenseCodes=new Set(expenseAccounts.map(([code])=>code));
   const unknownExpense=J.some(j=>j.entry_date>=f.from&&j.entry_date<=f.to&&j.account_code.startsWith('expense_')&&!expenseCodes.has(j.account_code));
