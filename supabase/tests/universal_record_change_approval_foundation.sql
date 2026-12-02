@@ -7,6 +7,7 @@ DECLARE
   -- Migration 0099 deliberately limits business authority to the canonical Auraluxe workspace.
   business_id uuid := 'c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01';
   action_id uuid := gen_random_uuid();
+  denied_action_id uuid := gen_random_uuid();
   request_id uuid := gen_random_uuid();
   decision_id uuid;
   denied boolean;
@@ -29,7 +30,7 @@ BEGIN
   INSERT INTO public.record_change_action_registry(
     id,scope_kind,domain_code,action_code,operation,handler_key,payload_version,permission_key,is_active,created_by
   ) VALUES (
-    action_id,'business','test_records','edit','edit','test_records.edit',1,'records.change.request',true,owner_id
+    action_id,'business','test_records','edit','edit','test_records.edit',1,'sales.view',true,owner_id
   );
 
   -- Authenticated clients cannot bypass typed adapters with direct table writes.
@@ -49,6 +50,26 @@ BEGIN
   -- Seed a request as the isolated database owner while preserving the JWT actor
   -- observed by the same trigger used by future SECURITY DEFINER adapters.
   PERFORM set_config('request.jwt.claims',json_build_object('sub',admin_id,'role','authenticated')::text,true);
+
+  ASSERT public.has_permission(business_id,'sales.view'),
+    'Synthetic administrator has the permission required by the test action';
+  INSERT INTO public.record_change_action_registry(
+    id,scope_kind,domain_code,action_code,operation,handler_key,payload_version,permission_key,is_active,created_by
+  ) VALUES (
+    denied_action_id,'business','test_records','denied_edit','edit','test_records.denied_edit',1,'test.permission.not_granted',true,owner_id
+  );
+  denied := false;
+  BEGIN
+    INSERT INTO public.record_change_requests(
+      scope_kind,business_id,action_id,source_record_id,source_version,
+      operation,reason,source_snapshot,requested_by,idempotency_key
+    ) VALUES (
+      'business',business_id,denied_action_id,gen_random_uuid(),'v1',
+      'edit','Attempt without the registered action permission','{}'::jsonb,admin_id,'test-denied-0001'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN denied := true;
+  END;
+  ASSERT denied,'Request creation is rejected when the registered action permission is absent';
   INSERT INTO public.record_change_requests(
     id,scope_kind,business_id,action_id,source_record_id,source_version,
     operation,reason,source_snapshot,proposed_snapshot,requested_by,idempotency_key
