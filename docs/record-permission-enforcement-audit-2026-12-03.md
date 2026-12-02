@@ -37,3 +37,19 @@ Use existing CRUD keys for eligible draft/unposted records. Do not introduce a s
 ## Safety
 
 This audit did not change application code, database schema, data, Storage objects, grants, RLS policies or production configuration. Production reset remains blocked pending independently recoverable database and Storage backups.
+
+
+## Verified first implementation slice (2026-12-03)
+
+- Product variant editing and website publication now check `public.has_permission(business,'inventory.edit')` in their server functions. The Products screen exposes edit/publication controls and the edit form only when `inventory.edit` is effective. The existing `perm_product` / `perm_variant` database triggers independently enforce the same permission.
+- Customer/supplier create and edit now check the corresponding `customers.create/edit` or `suppliers.create/edit` permission in the server function. The existing `perm_party` trigger independently enforces the matching permission.
+- Product creation and catalogue import remain under their existing administrator gate because the deployed `save_catalogue_variant` and `import_catalogue_branch_stock` RPCs still require administrator rank. Their UI gates were retained to avoid exposing actions that the backend would reject.
+- The unused-SKU cleanup action remains administrator-only. Production and staging currently have materially different cleanup RPC implementations: production archives eligible SKUs, while staging has a stricter zero-stock/no-reference check and a physical delete plus cleanup audit. Do not replace either with a shared implementation until the exact intended lifecycle is agreed and tested. No SKU cleanup migration was retained.
+- Production is at migration `controlled_other_income_vouchers` after `0141_inventory_costing_ledger`; staging is at `0164_bill_storage_tombstone_visibility_guard`. The environments are not schema-identical. Staging's later approval-related migrations must not be blindly copied into production or overwritten by older function definitions.
+
+## Validation status
+
+- Source and deployed trigger definitions were compared read-only in production and staging.
+- The product and party database triggers currently use the same `enforce_member_permission` function in both environments.
+- No CI workflow runs or commit statuses were returned for the current PR head; no successful CI result is claimed.
+- No migration has been applied to either database by this implementation slice. No production or staging data has been modified.
