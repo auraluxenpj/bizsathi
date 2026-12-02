@@ -554,6 +554,13 @@
       "when": 1796207000000,
       "tag": "0150_record_change_evidence_scope_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1796206000000,
+      "tag": "0149_party_updates_require_approval",
+      "breakpoints": true
     }
   ]
 }
