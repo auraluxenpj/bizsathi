@@ -97,7 +97,7 @@ BEGIN
   EXECUTE 'RESET ROLE';
   ASSERT inbox_count=0,'Direct request-table SELECT does not expose contact snapshots without customers.view permission';
   PERFORM set_config('request.jwt.claims',json_build_object('sub',admin_id,'role','authenticated')::text,true);
-  duplicate_v_request_id := public.request_party_record_change(
+  duplicate_request_id := public.request_party_record_change(
     business_id,party_id,'edit',
     '{"name":"After Name","phone":"9811111111","address":"New address"}'::jsonb,
     'Correct contact details against verified customer information',
@@ -105,7 +105,7 @@ BEGIN
   );
   ASSERT duplicate_request_id=v_request_id,'Repeated request with the same idempotency key returns the original request';
 
-  stale_v_request_id := public.request_party_record_change(
+  stale_request_id := public.request_party_record_change(
     business_id,stale_party_id,'edit',
     '{"name":"Proposed Name"}'::jsonb,
     'Correct the name after reviewing the customer record',
@@ -155,7 +155,7 @@ BEGIN
   DELETE FROM public.business_access_role_permissions rp
   WHERE rp.business_id='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01'::uuid AND rp.role_id=limited_role_id AND rp.permission='customers.edit';
   PERFORM set_config('request.jwt.claims',json_build_object('sub',admin_id,'role','authenticated')::text,true);
-  deactivation_guard_v_request_id := public.request_party_record_change(
+  deactivation_guard_request_id := public.request_party_record_change(
     business_id,stale_party_id,'delete',NULL,
     'Deactivate a duplicate customer after checking the source record',
     'party-deactivate-guard-0001'
