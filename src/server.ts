@@ -95,6 +95,37 @@ export default {
     }
     const handler = await getServerEntry();
 
+    // Bill Gallery file cleanup is isolated from catalogue, stock and publication
+    // delivery. It uses the existing five-minute scheduler and the same internal
+    // credential; each queue claim is leased and failed jobs retry with backoff.
+    try {
+      const billCleanupRequest = new Request('https://bizsathi.internal/api/internal/bill-storage-cleanup', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${secret}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({ action: 'process_bill_cleanup' }),
+      });
+      const billCleanupResponse = await handler.fetch(billCleanupRequest, env, ctx);
+      const billCleanupResult = await billCleanupResponse.json().catch(() => null) as {
+        claimed?: number; completed?: number; failed?: number; error?: string;
+      } | null;
+      if (!billCleanupResponse.ok || !billCleanupResult
+        || typeof billCleanupResult.completed !== 'number'
+        || typeof billCleanupResult.failed !== 'number') {
+        throw new Error(billCleanupResult?.error ?? `Bill cleanup worker HTTP ${billCleanupResponse.status}`);
+      }
+      console.info('[bill-gallery] scheduled storage cleanup run', {
+        claimed: billCleanupResult.claimed ?? 0,
+        completed: billCleanupResult.completed,
+        failed: billCleanupResult.failed,
+      });
+    } catch (error) {
+      console.error('[bill-gallery] cleanup worker failed; existing sync workflows remain independent', error);
+    }
+
     // One-shot, explicitly enabled full snapshot import runs before unrelated
     // outbox work. It reuses the server-side credential and exits after the
     // receiver confirms every SKU mapping, so unrelated queue errors cannot
@@ -260,36 +291,6 @@ export default {
       console.error('[publication-sync] publication delivery failed; existing catalogue and stock workflows remain independent', error);
     }
 
-    // Bill Gallery file cleanup is isolated from catalogue, stock and publication
-    // delivery. It uses the existing five-minute scheduler and the same internal
-    // credential; each queue claim is leased and failed jobs retry with backoff.
-    try {
-      const billCleanupRequest = new Request('https://bizsathi.internal/api/internal/bill-storage-cleanup', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${secret}`,
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({ action: 'process_bill_cleanup' }),
-      });
-      const billCleanupResponse = await handler.fetch(billCleanupRequest, env, ctx);
-      const billCleanupResult = await billCleanupResponse.json().catch(() => null) as {
-        claimed?: number; completed?: number; failed?: number; error?: string;
-      } | null;
-      if (!billCleanupResponse.ok || !billCleanupResult
-        || typeof billCleanupResult.completed !== 'number'
-        || typeof billCleanupResult.failed !== 'number') {
-        throw new Error(billCleanupResult?.error ?? `Bill cleanup worker HTTP ${billCleanupResponse.status}`);
-      }
-      console.info('[bill-gallery] scheduled storage cleanup run', {
-        claimed: billCleanupResult.claimed ?? 0,
-        completed: billCleanupResult.completed,
-        failed: billCleanupResult.failed,
-      });
-    } catch (error) {
-      console.error('[bill-gallery] cleanup worker failed; existing sync workflows remain independent', error);
-    }
   },
 
   async fetch(request: Request, env: TriggerEnv, ctx: unknown) {
