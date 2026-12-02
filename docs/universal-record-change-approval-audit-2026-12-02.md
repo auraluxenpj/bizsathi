@@ -74,23 +74,6 @@ Business registration, branch creation, invitations, member activation/removal, 
 - Migration filenames cited in this checkpoint were verified against the repository tree and file contents. The repository contains multiple same-numbered historical migration files; follow the checked-in migration journal and deployment history rather than assuming numeric filename uniqueness. The audit remains incomplete overall; a verified filename does not establish that all mutation paths for that module have been found.
 - The paths above are confirmed examples, not an exhaustive mutation inventory. Search results are not sufficient to prove that all UI, API, RPC, trigger, storage, scheduled-job and service-role write paths have been found.
 
-## New staging investigation: party master-data adapter boundary
-
-The staging schema confirms that `public.parties` is a tenant-scoped master-data table with `kind` constrained to `customer` or `supplier`, mandatory business ownership, `is_active` soft-state, `updated_at` version candidate, and WhatsApp marketing consent fields (`whatsapp_marketing_opt_in`, `whatsapp_opt_in_at`, `whatsapp_opt_out_at`). The repository's base migration also defines a business-scoped unique key and the `parties_read` RLS policy.
-
-A separate migration installs `perm_party` on INSERT/UPDATE to enforce the existing `parties` permission family. The application currently uses an administrator-role gate for `saveParty`, and a separate credit-limit write path exists. Therefore a future adapter must preserve both existing role ceilings and explicit member permission denials; it must not substitute a broader role-only check or bypass the trigger.
-
-Quotations hold a composite foreign key to `parties(business_id,id)` with `ON DELETE RESTRICT`. This is direct evidence that party removal cannot be implemented as a physical delete. The safe candidate is an approved, version-checked deactivation (`is_active=false`) only after all downstream behaviors are traced. Customer/supplier permission selection must derive from the trusted source row's `kind`, not from a client-supplied kind. The adapter must preserve WhatsApp consent state and timestamps unless the approved proposal explicitly changes a consent field under its separate consent rules.
-
-This is still not enough to activate a party action: the complete reference graph, source-version strategy, credit-limit flow, audit trigger behavior, request-submission RPC, execution transaction, UI and cross-role regression tests remain outstanding. No party handler has been registered or activated.
-
-## Typed party adapter and Contacts workflow (branch implementation)
-
-- Migration 0147 adds typed customer/supplier edit and deactivation actions, all inactive by default. Request snapshots are captured from the database and exclude WhatsApp consent and credit-limit fields. Execution is version-checked, append-only, and requires the approving authority to execute. Deactivation is soft-only.
-- Migration 0148 adds a scoped read endpoint for party request history and inbox rows. The Contacts UI now routes edit/deactivation requests through the adapter, shows recent requests, and supports independent review and execution. The server-side saveParty handler is create-only.
-- Staging validation passed for approved edit, deactivation, idempotent request replay, source-version staleness, consent-field preservation, and scoped inbox read. The regression fixtures and temporary action activation were rolled back; registry actions remain inactive.
-- Important remaining bypass: the existing parties_edit RLS policy and authenticated UPDATE table grant still permit direct PostgREST updates. The separate saveCreditLimit handler also directly updates parties.credit_limit. These must be migrated/guarded before party handlers can be activated. Do not describe the party module as fully secured yet.
-- The SQL regression workflow now includes supabase/tests/party_record_change_adapter.sql. CI must be rerun against the latest PR head before merge.
 ## Party adapter final-mutation hardening (2026-12-02)
 
 - Customer and supplier edits/deactivations plus customer credit-limit changes now have distinct typed action registrations. Credit limit is a dedicated customer edit action, not an unrestricted field in the contact edit payload.
@@ -100,6 +83,17 @@ This is still not enough to activate a party action: the complete reference grap
 - The Contacts UI supports contact edit/deactivation requests, scoped inbox/history, independent review, execution and retry. The credit-limit editor requires a reason and submits an approval request instead of directly changing the party row.
 - Staging regression test supabase/tests/party_record_change_adapter.sql passed after the final hardening migrations. It covers requester/reviewer view permissions, direct evidence-read isolation, idempotency, approved edit, consent preservation, stale-source rejection, deactivation permission ceiling, soft deactivation, and approved credit-limit change. Fixtures and action activation roll back.
 - The five party registry actions remain inactive in staging; no production schema, data, permission, stock or financial balance was changed.
+
+## Rental workspace adapter audit (2026-12-02)
+
+- Rental is a separate `workspace_id` scope using `rental_memberships` and `rental_private.has_role`; it must never inherit business membership or branch authority.
+- Staging confirms workspace-composite foreign keys with `ON DELETE RESTRICT` across properties, units, tenants, agreements, charge rules, invoices, invoice lines, payments, deposits, expenses, loans, loan payments and meter readings.
+- Existing `rental_private.audit_row()` triggers append before/after evidence for mutable rental rows. Payment, deposit, other-income and loan-payment records are append-oriented or insert-only; invoice and payment workflows retain dedicated RPC/state controls.
+- The current server functions directly update properties, units, tenants, agreements, charge types/rules, meter readings and expenses under workspace owner/accountant roles. These require typed request/execution adapters before universal enforcement can be claimed.
+- Two coupled paths need transactional handling: agreement save plus unit occupancy update; loan-payment insert plus loan schedule/status update. These are currently separate client/server database operations and must become atomic/idempotent before approval adapters are enabled.
+- Workspace/member ownership, archive status and membership changes are security control-plane operations and remain outside ordinary record-change handlers.
+- Full table-by-table design and dependencies are recorded in `docs/rental-record-change-adapter-findings-2026-12-02.md`. No rental action, table, policy, membership, data or balance was changed by this audit.
+
 ## Coverage still required before implementation can be called universal
 
 Trace every feature from UI through server function/RPC to database enforcement and tests, including:
@@ -116,4 +110,4 @@ Trace every feature from UI through server function/RPC to database enforcement 
 
 Do not add a generic table-name/JSON mutation executor. First finish the mutation inventory and define typed domain adapters that call existing business posting functions. A central request and immutable decision ledger can coordinate these adapters, but must not bypass source-specific validation, branch access, financial-period locks, stock serialization, dependent-record restrictions or storage consistency. Business and rental-workspace scopes must remain isolated.
 
-No production migration, business data, membership, permission, financial balance, stock balance or deployment has been changed. The three approval-foundation migrations have been applied and tested on the dedicated staging database only; the production database remains unchanged.
+No production migration, business data, membership, permission, financial balance, stock balance or deployment has been changed. The approval foundation and typed party hardening migrations have been applied and exercised on the dedicated staging database only; the production database remains unchanged.
