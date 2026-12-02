@@ -168,6 +168,7 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
   const scopedMovements=s.movements.filter(m=>inScope(m)&&m.variant_id===variant.id&&m.movement_date<=f.to).sort((a,b)=>a.movement_date.localeCompare(b.movement_date)||a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id));
   const balances=new Map<string,Decimal>();
   for(const m of scopedMovements.filter(m=>m.movement_date<f.from))balances.set(m.branch_id,(balances.get(m.branch_id)??new Decimal(0)).plus(m.quantity));
+  const openingRows:ReportRow[]=[...balances.entries()].map(([branchId,quantity])=>({Date:f.from,Activity:'Opening balance',Branch:s.branches.find(b=>b.id===branchId)?.name??branchId,Type:'Opening balance',Reference:'Opening stock','Quantity':'','Balance after':quantity.toFixed(3)}));
   const movementRows:ReportRow[]=scopedMovements.filter(m=>m.movement_date>=f.from&&(!f.userId||m.actor_id===f.userId)).map(m=>{
    const change=new Decimal(m.quantity);const balance=(balances.get(m.branch_id)??new Decimal(0)).plus(change);balances.set(m.branch_id,balance);
    return {Date:m.movement_date,Activity:'Stock movement',Branch:s.branches.find(b=>b.id===m.branch_id)?.name??m.branch_id,Type:change.gte(0)?'Stock In':'Stock Out',Direction:change.gte(0)?'Stock In':'Stock Out',Reference:m.reference,Quantity:change.abs().toFixed(3),'Balance after':balance.toFixed(3),Reason:m.reason,'Posted by':actor(m.actor_id),'Source type':m.source_type,'Source ID':m.source_id,'Movement ID':m.id};
@@ -182,7 +183,7 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
     transactionRows.push({Date:doc.document_date,Activity:'Invoice line',Branch:s.branches.find(b=>b.id===parent.branch_id)?.name??parent.branch_id,Type:label,Reference:parent.reference,Party:s.parties.find(p=>p.id===parent.party_id)?.name??'Walk-in / unassigned',Quantity:new Decimal(line.quantity).abs().toFixed(3),'Unit price':D(line.price),'Discount':D(discount),'Line total':D(gross.minus(discount).times(sign)),'Posted by':actor(parent.actor_id),'Source type':'document','Source ID':parent.id,'Document ID':parent.id});
    }
   }
-  const rows=[...movementRows,...transactionRows].sort((a,b)=>String(a.Date).localeCompare(String(b.Date))||String(a.Activity).localeCompare(String(b.Activity))||String(a.Reference).localeCompare(String(b.Reference)));
+  const rows=[...openingRows,...movementRows,...transactionRows].sort((a,b)=>String(a.Date).localeCompare(String(b.Date))||String(a.Activity).localeCompare(String(b.Activity))||String(a.Reference).localeCompare(String(b.Reference)));
   return done(rows,`Item detail for ${variant.name} · SKU ${variant.sku}. Stock movement balances include opening movements before the selected period; invoice lines include confirmed sales, purchases and returns. Unit costs are not exposed in this report.`);
  }
  if(f.view==='income_expense'){
