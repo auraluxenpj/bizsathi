@@ -152,7 +152,7 @@ BEGIN
       RAISE EXCEPTION 'Party edit contains unsupported or empty fields';
     END IF;
     IF _proposed ? 'credit_limit' THEN
-      IF party_row.kind<>'customer' OR jsonb_object_length(_proposed)<>1 THEN
+      IF party_row.kind<>'customer' OR (SELECT count(*) FROM jsonb_object_keys(_proposed))<>1 THEN
         RAISE EXCEPTION 'Credit-limit changes must be submitted separately for customers';
       END IF;
       IF jsonb_typeof(_proposed->'credit_limit') NOT IN ('number','null') THEN
