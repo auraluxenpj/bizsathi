@@ -51,6 +51,17 @@ describe('perpetual moving weighted-average costing', () => {
     expect(returned.position).toEqual({ quantity: '9', inventoryValue: '900' });
   });
 
+  it('restores accepted website returns at the original website sale cost', () => {
+    const received = applyWeightedAverageCost(empty, { type: 'receipt', quantity: '10', unitCost: '80' });
+    const sold = applyWeightedAverageCost(received.position, { type: 'website_sale', quantity: '3' });
+    const returned = applyWeightedAverageCost(sold.position, {
+      type: 'website_return', quantity: '1', originalSaleUnitCost: sold.unitCost,
+    });
+    expect(sold.costValue).toBe('240');
+    expect(returned.position).toEqual({ quantity: '8', inventoryValue: '640' });
+    expect(returned.costValue).toBe('80');
+  });
+
   it('requires explicit approved cost for positive adjustments', () => {
     expect(() => applyWeightedAverageCost(empty, {
       type: 'positive_adjustment', quantity: '1', approvedUnitCost: '0',
