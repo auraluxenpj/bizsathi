@@ -11,7 +11,7 @@ DECLARE
   variant_id uuid:=gen_random_uuid();
   quotation_id uuid:=gen_random_uuid();
   test_request_id uuid;
-  decision_id uuid;
+  test_decision_id uuid;
   execution_id uuid;
   saved_id uuid;
   revision_now integer;
@@ -67,7 +67,7 @@ BEGIN
     'quotation-lifecycle-test-0001'
   );
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
-  decision_id:=public.decide_record_change_request(
+  test_decision_id:=public.decide_record_change_request(
     test_request_id,'approved','Reviewed the source quotation and approved the reference correction'
   );
   execution_id:=public.execute_quotation_record_change(test_request_id,'quotation-lifecycle-exec-0001');
@@ -78,7 +78,7 @@ BEGIN
   ASSERT EXISTS(
     SELECT 1 FROM public.record_change_executions e
     WHERE e.id=execution_id AND e.request_id=test_request_id
-      AND e.decision_id=decision_id AND e.outcome='executed'
+      AND e.decision_id=test_decision_id AND e.outcome='executed'
   ),'Successful execution is linked to its approved decision and request';
 
   RAISE NOTICE 'QUOTATION_RECORD_CHANGE_LIFECYCLE_TESTS_PASSED';
