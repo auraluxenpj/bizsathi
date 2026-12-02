@@ -6,6 +6,8 @@ DECLARE
   snapshot_body text;
   product_trigger text;
   variant_trigger text;
+  product_enqueue_body text;
+  variant_enqueue_body text;
   size_guard_body text;
   size_sync_body text;
   size_guard_trigger text;
@@ -18,6 +20,10 @@ BEGIN
     FROM pg_trigger WHERE tgname='auraluxe_catalogue_product_outbox' AND NOT tgisinternal;
   SELECT pg_get_triggerdef(oid) INTO variant_trigger
     FROM pg_trigger WHERE tgname='auraluxe_catalogue_variant_outbox' AND NOT tgisinternal;
+  SELECT pg_get_functiondef('public.enqueue_auraluxe_catalogue_from_product()'::regprocedure)
+    INTO product_enqueue_body;
+  SELECT pg_get_functiondef('public.enqueue_auraluxe_catalogue_from_variant()'::regprocedure)
+    INTO variant_enqueue_body;
   SELECT pg_get_functiondef('public.guard_auraluxe_size_authority()'::regprocedure)
     INTO size_guard_body;
   SELECT pg_get_functiondef('public.apply_auraluxe_product_sizes(uuid,jsonb)'::regprocedure)
@@ -25,8 +31,14 @@ BEGIN
   SELECT pg_get_triggerdef(oid) INTO size_guard_trigger
     FROM pg_trigger WHERE tgname='guard_auraluxe_size_authority' AND NOT tgisinternal;
 
-  IF position('p.website_published AND p.is_active AND v.is_active' IN enqueue_body)=0 THEN
-    RAISE EXCEPTION 'Incremental BizSathi catalogue events must publish only active products and variants';
+  IF position('publication_only' IN product_enqueue_body)=0
+     OR position('p.website_published AND p.is_active AND v.is_active' IN product_enqueue_body)=0
+     OR position('publication_only' IN variant_enqueue_body)=0
+     OR position('p.website_published AND p.is_active AND NEW.is_active' IN variant_enqueue_body)=0 THEN
+    RAISE EXCEPTION 'Publication-only events must compute effective publication from product and variant active state';
+  END IF;
+  IF position('published' IN enqueue_body)>0 THEN
+    RAISE EXCEPTION 'Incremental catalogue payloads must not carry publication state';
   END IF;
   IF position('p.website_published AND p.is_active AND v.is_active' IN snapshot_body)=0 THEN
     RAISE EXCEPTION 'Full BizSathi snapshot must publish only active products and variants';
