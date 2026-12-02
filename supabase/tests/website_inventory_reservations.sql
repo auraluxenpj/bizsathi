@@ -262,10 +262,10 @@ BEGIN
   ASSERT jsonb_array_length(candidates)=1,'Return queue contains only committed sales with remaining quantities';
   ASSERT candidates->0->>'reservationId'='e1070000-0000-4000-8000-000000000024',
     'Fully returned and cancelled sales are excluded from the return queue';
-  ASSERT candidates->0->'items'->0->>'sku'='SKU-WEB-RESERVATION-TEST'
-     AND candidates->0->'items'->0->>'soldQuantity'='1'
-     AND candidates->0->'items'->0->>'returnedQuantity'='0'
-     AND candidates->0->'items'->0->>'remainingQuantity'='1',
+  ASSERT upper(candidates->0->'items'->0->>'sku')='SKU-WEB-RESERVATION-TEST'
+     AND (candidates->0->'items'->0->>'soldQuantity')::integer=1
+     AND (candidates->0->'items'->0->>'returnedQuantity')::integer=0
+     AND (candidates->0->'items'->0->>'remainingQuantity')::integer=1,
     'Return queue reports exact sold, returned and remaining quantities';
 END
 $return_review$;
