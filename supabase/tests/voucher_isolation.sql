@@ -4,8 +4,8 @@ DO $test$
 DECLARE owner_id uuid:=gen_random_uuid();other_id uuid:=gen_random_uuid();acc uuid:=gen_random_uuid();staff uuid:=gen_random_uuid();viewer uuid:=gen_random_uuid();b uuid;other_b uuid;br uuid;br2 uuid;per uuid;closed_per uuid;req jsonb;revreq jsonb;income_req jsonb;income_rev_req jsonb;v uuid;rev uuid;income_v uuid;income_rev uuid;income_account uuid;denied boolean;bad jsonb;before_count bigint;line jsonb;
 BEGIN
  INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at) SELECT u,'test+'||u||'@example.invalid',now(),'{}',now(),now() FROM unnest(ARRAY[owner_id,other_id,acc,staff,viewer])u;
- SET LOCAL ROLE authenticated;PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
- b:=public.create_business('Voucher A');PERFORM public.add_business_member(b,acc,'accountant');PERFORM public.add_business_member(b,staff,'staff');PERFORM public.add_business_member(b,viewer,'viewer');
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
+ b:=public.create_business('Voucher A');SET LOCAL ROLE authenticated;PERFORM public.add_business_member(b,acc,'accountant');PERFORM public.add_business_member(b,staff,'staff');PERFORM public.add_business_member(b,viewer,'viewer');
  INSERT INTO public.branches(business_id,code,name)VALUES(b,'A','A')RETURNING id INTO br;INSERT INTO public.branches(business_id,code,name)VALUES(b,'B','B')RETURNING id INTO br2;
  INSERT INTO public.financial_periods(business_id,name,start_date,end_date)VALUES(b,'Open','2026-01-01','2026-12-31')RETURNING id INTO per;
  INSERT INTO public.financial_periods(business_id,name,start_date,end_date)VALUES(b,'Prior','2025-01-01','2025-12-31')RETURNING id INTO closed_per;PERFORM public.set_financial_period_status(closed_per,'closed');
