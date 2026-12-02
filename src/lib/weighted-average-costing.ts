@@ -13,6 +13,8 @@ export type CostEvent =
   | { type: 'sale'; quantity: Decimal.Value }
   | { type: 'purchase_return'; quantity: Decimal.Value; originalReceiptUnitCost: Decimal.Value }
   | { type: 'sales_return'; quantity: Decimal.Value; originalSaleUnitCost: Decimal.Value }
+  | { type: 'website_sale'; quantity: Decimal.Value }
+  | { type: 'website_return'; quantity: Decimal.Value; originalSaleUnitCost: Decimal.Value }
   | { type: 'positive_adjustment'; quantity: Decimal.Value; approvedUnitCost: Decimal.Value }
   | { type: 'negative_adjustment'; quantity: Decimal.Value }
   | { type: 'transfer_out'; quantity: Decimal.Value }
@@ -143,6 +145,7 @@ export function applyWeightedAverageCost(
     case 'receipt':
       return receive(position, event.quantity, event.unitCost);
     case 'sale':
+    case 'website_sale':
     case 'negative_adjustment':
     case 'transfer_out':
       return issue(position, event.quantity);
@@ -151,10 +154,11 @@ export function applyWeightedAverageCost(
     case 'positive_adjustment':
       return receive(position, event.quantity, event.approvedUnitCost);
     case 'sales_return':
+    case 'website_return':
     case 'transfer_in': {
       const current = readPosition(position);
       const quantity = positiveQuantity(event.quantity);
-      const value = event.type === 'sales_return'
+      const value = event.type === 'sales_return' || event.type === 'website_return'
         ? quantity.times(amount(event.originalSaleUnitCost, 'original sale unit cost'))
         : amount(event.carryingValue, 'transfer carrying value');
       if (value.isZero()) throw new Error('restored inventory value must be greater than zero');
