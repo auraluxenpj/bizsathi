@@ -505,6 +505,174 @@
       "when": 1796200000000,
       "tag": "0141_inventory_costing_ledger",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1796201000000,
+      "tag": "0142_universal_record_change_approval_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796202000000,
+      "tag": "0145_record_change_decision_rpc",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796203000000,
+      "tag": "0146_record_change_action_permission_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796204000000,
+      "tag": "0147_parties_record_change_adapter",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1796205000000,
+      "tag": "0148_party_record_change_inbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1796206000000,
+      "tag": "0149_harden_party_change_inbox_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1796207000000,
+      "tag": "0150_record_change_evidence_scope_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1796207100000,
+      "tag": "0149_party_updates_require_approval",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1796207110000,
+      "tag": "0150_fix_party_credit_limit_payload",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1796207120000,
+      "tag": "0151_fix_party_request_jsonb_cardinality",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1796207130000,
+      "tag": "0152_allow_credit_limit_party_action",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1796207140000,
+      "tag": "0151_party_credit_limit_action_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1796209500000,
+      "tag": "0153_restore_party_deactivation_request_permission",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1796210000000,
+      "tag": "0154_fail_closed_record_change_evidence_reads",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1796211000000,
+      "tag": "0155_product_variant_record_change_adapter",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1796212000000,
+      "tag": "0156_product_variant_record_change_inbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1796213000000,
+      "tag": "0157_quotation_record_change_approval_adapter",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1796214000000,
+      "tag": "0158_quotation_proposal_payload_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1796215000000,
+      "tag": "0159_bill_gallery_metadata_record_change_adapter",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1796216000000,
+      "tag": "0160_bill_gallery_date_validation_fix",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1796217000000,
+      "tag": "0161_bill_gallery_approved_tombstones_and_cleanup_outbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1796218000000,
+      "tag": "0162_bill_cleanup_status_in_approval_inbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1796219000000,
+      "tag": "0163_hide_tombstoned_bills_at_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1796220000000,
+      "tag": "0164_bill_storage_tombstone_visibility_guard",
+      "breakpoints": true
     }
   ]
 }

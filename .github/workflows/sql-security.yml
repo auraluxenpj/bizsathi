@@ -1,11 +1,20 @@
 name: Isolated SQL security validation
 
 on:
+  push:
+    branches: [main, 'feature/**', 'feat/**', migration/cloudflare-workers-v2]
+    paths:
+      - "drizzle/migrations/**"
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - ".github/workflows/sql-security.yml"
+      - ".github/scripts/**"
   # Keep this filter aligned with main so migration-branch PRs run this security suite.
   pull_request:
     branches: [main, migration/cloudflare-workers-v2]
     paths:
       - "drizzle/migrations/**"
+      - "supabase/migrations/**"
       - "supabase/tests/**"
       - ".github/workflows/sql-security.yml"
       - ".github/scripts/**"
@@ -91,6 +100,12 @@ jobs:
             supabase/tests/business_archive_approval.sql \
             supabase/tests/branch_manager_authority.sql \
             supabase/tests/sale_return_approval.sql \
+            supabase/tests/universal_record_change_approval_foundation.sql \
+            supabase/tests/party_record_change_adapter.sql \
+            supabase/tests/product_variant_record_change_adapter.sql \
+            supabase/tests/product_variant_record_change_inbox.sql \
+            supabase/tests/quotation_record_change_adapter.sql \
+            supabase/tests/quotation_record_change_lifecycle.sql \
             supabase/tests/hrm_security.sql \
             supabase/tests/multi_role_access_foundation.sql \
             supabase/tests/branch_manager_role_delegation.sql \
@@ -102,6 +117,7 @@ jobs:
             supabase/tests/cashier_rls.sql \
             supabase/tests/website_inventory_reservations.sql \
             supabase/tests/auraluxe_catalogue_authority.sql \
+            supabase/tests/publication_only_catalogue_outbox.sql \
             supabase/tests/auraluxe_catalogue_mapping_persistence.sql \
             supabase/tests/auraluxe_size_authority.sql \
             supabase/tests/rental_property_management.sql; do

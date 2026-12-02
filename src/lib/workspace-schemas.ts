@@ -15,6 +15,24 @@ export const billRegisterInput = z.object({
   mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']), size: z.number().int().min(1).max(MAX_BILL_BYTES),
 }).refine(v => v.path.startsWith(`${v.businessId}/`) && !v.path.includes('..'), { message: 'Invalid file path.' });
 export const billMetaInput = z.object({ businessId: id, id, caption: z.string().trim().max(200), billDate: day });
+
+export const billChangeRequestInput = z.object({
+  businessId: id, billId: id,
+  proposed: z.object({ caption: z.string().trim().max(200).optional(), bill_date: day.optional() })
+    .strict().refine(v => Object.keys(v).length > 0, 'Enter at least one metadata change.'),
+  reason: z.string().trim().min(3).max(1000),
+  idempotencyKey: z.string().min(8).max(160),
+});
+export const billDeleteRequestInput = z.object({
+  businessId: id, billId: id, reason: z.string().trim().min(3).max(1000),
+  idempotencyKey: z.string().min(8).max(160),
+});
+
+export const billChangeDecisionInput = z.object({
+  requestId: id, decision: z.enum(['approved','rejected']), reason: z.string().trim().min(3).max(1000),
+});
+export const billChangeExecutionInput = z.object({ requestId: id, idempotencyKey: z.string().min(8).max(160) });
+
 export const categoryRenameInput = z.object({ businessId: id, from: z.string().trim().max(100), to: z.string().trim().max(100) }).refine(v => v.from !== v.to, { message: 'Choose a different name.' });
 
 /** Where a new bill file is stored: always inside the business's own folder. */
