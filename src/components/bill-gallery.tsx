@@ -1,25 +1,43 @@
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Camera, FileText, Trash2 } from 'lucide-react';
+import { Camera, FileText, Pencil, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DualDateInput } from './dual-date-input';
 import { WorkspacePage, type WorkspaceContext } from './workspace-page';
 import { supabase } from '@/integrations/supabase/client';
-import { deleteBill, listBills, registerBill, saveBillMeta } from '@/lib/workspace.functions';
+import {
+  executeBillMetaChange, listBillRecordChangeRequests, registerBill,
+  requestBillMetaChange, decideBillMetaChange, listBills,
+} from '@/lib/workspace.functions';
 import { billPath, checkBillFile, type BillRow, type BillType } from '@/lib/workspace-schemas';
 import { formatBsAd, todayAd } from '@/lib/format';
 import { compressImageToWebp } from '@/lib/image-compression';
 
-function Viewer({ ctx, bill, mine, onClose }: { ctx: WorkspaceContext; bill: BillRow; mine: boolean; onClose: () => void }) {
-  const client = useQueryClient(); const save = useServerFn(saveBillMeta); const remove = useServerFn(deleteBill);
-  const [caption, setCaption] = useState(bill.caption); const [date, setDate] = useState(bill.bill_date); const [error, setError] = useState('');
+function Viewer({ ctx, bill, mine, onClose, onSubmitted }: {
+  ctx: WorkspaceContext; bill: BillRow; mine: boolean; onClose: () => void; onSubmitted: () => void;
+}) {
+  const request = useServerFn(requestBillMetaChange);
+  const [caption, setCaption] = useState(bill.caption);
+  const [date, setDate] = useState(bill.bill_date);
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState('');
   const editable = ctx.canWrite && (mine || ctx.canAdmin);
-  const done = () => { client.invalidateQueries({ queryKey: ['bills', ctx.businessId] }); onClose(); };
-  const saving = useMutation({ mutationFn: () => save({ data: { businessId: ctx.businessId, id: bill.id, caption, billDate: date } }), onSuccess: done, onError: e => setError(e instanceof Error ? e.message : 'Could not save.') });
-  const deleting = useMutation({ mutationFn: () => remove({ data: { businessId: ctx.businessId, id: bill.id } }), onSuccess: done, onError: e => setError(e instanceof Error ? e.message : 'Could not delete.') });
+  const changed = caption !== bill.caption || date !== bill.bill_date;
+  const saving = useMutation({
+    mutationFn: () => request({ data: {
+      businessId: ctx.businessId, billId: bill.id,
+      proposed: {
+        ...(caption !== bill.caption ? { caption } : {}),
+        ...(date !== bill.bill_date ? { bill_date: date } : {}),
+      },
+      reason, idempotencyKey: crypto.randomUUID(),
+    } }),
+    onSuccess: () => { onSubmitted(); onClose(); },
+    onError: e => setError(e instanceof Error ? e.message : 'Could not submit the change request.'),
+  });
   return <Dialog open onOpenChange={o => { if (!o) onClose(); }}>
     <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
       <DialogHeader><DialogTitle>Bill</DialogTitle><DialogDescription>{formatBsAd(bill.bill_date)}</DialogDescription></DialogHeader>
@@ -30,18 +48,56 @@ function Viewer({ ctx, bill, mine, onClose }: { ctx: WorkspaceContext; bill: Bil
       <div className="space-y-3">
         <label className="block text-sm">Caption<Input aria-label="Bill caption" className="mt-1 h-11" maxLength={200} disabled={!editable} value={caption} onChange={e => setCaption(e.target.value)} /></label>
         {editable && <DualDateInput value={date} onChange={setDate} label="Bill date" />}
+        {editable && changed && <>
+          <label className="block text-sm">Reason for change<Input aria-label="Reason for bill change" className="mt-1 h-11" maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} placeholder="Explain why this bill metadata needs correction" /></label>
+        </>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {editable && <div className="flex gap-2"><Button className="h-11 flex-1" disabled={saving.isPending} onClick={() => { setError(''); saving.mutate(); }}>{saving.isPending ? 'Saving…' : 'Save'}</Button><Button variant="outline" className="h-11 text-destructive" disabled={deleting.isPending} onClick={() => { if (window.confirm('Delete this bill and its file?')) deleting.mutate(); }}><Trash2 />Delete</Button></div>}
+        {editable && <Button className="h-11 w-full" disabled={saving.isPending || !changed || reason.trim().length < 3} onClick={() => { setError(''); saving.mutate(); }}>
+          <Pencil />{saving.isPending ? 'Submitting…' : 'Submit metadata change for approval'}
+        </Button>}
+        {!editable && <p className="text-xs text-muted-foreground">Only the uploader or an administrator can request metadata changes.</p>}
+        <p className="text-xs text-muted-foreground">Bill deletion is temporarily unavailable while the approved file-cleanup workflow is being completed. Existing files remain intact.</p>
       </div>
     </DialogContent>
   </Dialog>;
 }
 
 function Body({ ctx }: { ctx: WorkspaceContext }) {
-  const client = useQueryClient(); const load = useServerFn(listBills); const register = useServerFn(registerBill);
+  const client = useQueryClient();
+  const load = useServerFn(listBills);
+  const register = useServerFn(registerBill);
+  const listChanges = useServerFn(listBillRecordChangeRequests);
+  const decide = useServerFn(decideBillMetaChange);
+  const execute = useServerFn(executeBillMetaChange);
   const bills = useQuery({ queryKey: ['bills', ctx.businessId], queryFn: () => load({ data: { businessId: ctx.businessId } }) });
-  const input = useRef<HTMLInputElement>(null); const [open, setOpen] = useState<BillRow | null>(null);
-  const [busy, setBusy] = useState(false); const [message, setMessage] = useState('');
+  const approvals = useQuery({
+    queryKey: ['bill-change-requests', ctx.businessId],
+    queryFn: () => listChanges({ data: { businessId: ctx.businessId } }),
+    enabled: !!ctx.businessId,
+  });
+  const input = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState<BillRow | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [reviewReasons, setReviewReasons] = useState<Record<string, string>>({});
+
+  const reviewMutation = useMutation({
+    mutationFn: async (v: { requestId: string; decision: 'approved' | 'rejected'; reason: string }) => {
+      await decide({ data: v });
+      if (v.decision === 'approved') await execute({ data: { requestId: v.requestId, idempotencyKey: crypto.randomUUID() } });
+    },
+    onSuccess: () => {
+      setMessage('Bill approval decision recorded.');
+      void approvals.refetch();
+      void bills.refetch();
+    },
+    onError: e => { setMessage(e instanceof Error ? e.message : 'Approval could not be completed.'); void approvals.refetch(); },
+  });
+  const retryMutation = useMutation({
+    mutationFn: (requestId: string) => execute({ data: { requestId, idempotencyKey: crypto.randomUUID() } }),
+    onSuccess: () => { setMessage('Approved bill change executed.'); void approvals.refetch(); void bills.refetch(); },
+    onError: e => { setMessage(e instanceof Error ? e.message : 'Approved change could not be executed.'); void approvals.refetch(); },
+  });
 
   async function upload(files: FileList | null) {
     const file = files?.[0]; if (input.current) input.current.value = ''; if (!file) return;
@@ -56,21 +112,51 @@ function Body({ ctx }: { ctx: WorkspaceContext }) {
       if (up.error) throw new Error('Upload was not allowed. Your role may not permit uploads.');
       try { await register({ data: { businessId: ctx.businessId, path, caption: file.name.replace(/\.[^.]+$/, '').slice(0, 200), billDate: todayAd(), mimeType, size: uploadFile.size } }); }
       catch (e) { await supabase.storage.from('bills').remove([path]); throw e; }
-      setMessage(uploadFile.type === 'application/pdf' ? 'Bill uploaded.' : 'Bill photo compressed to WebP and uploaded.'); await client.invalidateQueries({ queryKey: ['bills', ctx.businessId] });
-    } catch (e) { setMessage(e instanceof Error ? e.message : 'Upload failed.'); } finally { setBusy(false); }
+      setMessage(uploadFile.type === 'application/pdf' ? 'Bill uploaded.' : 'Bill photo compressed to WebP and uploaded.');
+      await client.invalidateQueries({ queryKey: ['bills', ctx.businessId] });
+    } catch (e) { setMessage(e instanceof Error ? e.message : 'Upload failed.'); }
+    finally { setBusy(false); }
   }
 
   return <>
     <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" capture="environment" className="sr-only" aria-label="Bill file" onChange={e => upload(e.target.files)} />
     {ctx.canWrite && <Button className="mt-5 h-12 w-full" disabled={busy} onClick={() => input.current?.click()}><Camera />{busy ? 'Uploading…' : 'Add bill photo or PDF'}</Button>}
     {message && <p role="status" className="mt-3 border-l-2 border-primary pl-3 text-sm">{message}</p>}
+    {approvals.data && approvals.data.length > 0 && <section className="mt-5 rounded-xl border p-4">
+      <div className="mb-3 flex items-center justify-between"><h2 className="brand text-lg">Bill change approvals</h2><span className="text-xs text-muted-foreground">{approvals.data.length} recent requests</span></div>
+      <div className="divide-y">{approvals.data.map(r => {
+        const canReview = ctx.canAdmin && r.requested_by !== bills.data?.userId && r.decision === 'pending';
+        const canRetry = ctx.canAdmin && r.decided_by === bills.data?.userId && r.decision === 'approved' && !r.execution_outcome;
+        const beforeCaption = String(r.source_snapshot.caption ?? 'Untitled bill');
+        const afterCaption = String(r.proposed_snapshot?.caption ?? beforeCaption);
+        const beforeDate = String(r.source_snapshot.bill_date ?? '');
+        const afterDate = String(r.proposed_snapshot?.bill_date ?? beforeDate);
+        return <article key={r.request_id} className="py-3">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div><p className="text-sm font-medium">{beforeCaption} · Metadata edit</p><p className="mt-1 text-xs text-muted-foreground">{r.reason}</p>
+              <p className="mt-1 text-xs">Caption: {beforeCaption} → {afterCaption}</p>
+              <p className="text-xs">Bill date: {beforeDate} → {afterDate}</p>
+              {r.decision_reason && <p className="mt-1 text-xs text-muted-foreground">Review: {r.decision_reason}</p>}
+            </div>
+            <span className="rounded bg-secondary px-2 py-1 text-xs">{r.execution_outcome ?? r.decision}</span>
+          </div>
+          {canReview && <div className="mt-3 flex flex-wrap gap-2">
+            <Input aria-label="Bill approval or rejection reason" className="min-w-[220px] flex-1" placeholder="Review reason (required)" value={reviewReasons[r.request_id] ?? ''} onChange={e => setReviewReasons({ ...reviewReasons, [r.request_id]: e.target.value })} />
+            <Button size="sm" disabled={reviewMutation.isPending || (reviewReasons[r.request_id] ?? '').trim().length < 3} onClick={() => reviewMutation.mutate({ requestId: r.request_id, decision: 'approved', reason: reviewReasons[r.request_id] })}>Approve & execute</Button>
+            <Button size="sm" variant="outline" disabled={reviewMutation.isPending || (reviewReasons[r.request_id] ?? '').trim().length < 3} onClick={() => reviewMutation.mutate({ requestId: r.request_id, decision: 'rejected', reason: reviewReasons[r.request_id] })}>Reject</Button>
+          </div>}
+          {canRetry && <div className="mt-3"><Button size="sm" onClick={() => retryMutation.mutate(r.request_id)} disabled={retryMutation.isPending}>Retry approved change</Button></div>}
+          {r.execution_outcome === 'stale' && <p className="mt-2 text-xs text-destructive">The bill changed after this request. Submit a new request against the current record.</p>}
+        </article>;
+      })}</div>
+    </section>}
     {bills.error ? <div className="py-8"><p role="alert" className="text-sm text-destructive">{bills.error.message}</p><Button className="mt-4" variant="outline" onClick={() => bills.refetch()}>Try again</Button></div>
       : bills.isPending ? <p role="status" className="py-8 text-sm">Loading bills…</p>
       : <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">{bills.data.bills.map(b => <li key={b.id}><button type="button" className="block w-full overflow-hidden rounded-2xl border bg-card text-left hover:bg-secondary/40" onClick={() => setOpen(b)}>
           <span className="flex h-32 items-center justify-center bg-secondary/40">{b.url && b.mime_type !== 'application/pdf' ? <img src={b.url} alt={b.caption || 'Bill'} loading="lazy" className="size-full object-cover" /> : <FileText className="size-8 text-muted-foreground" />}</span>
           <span className="block p-3"><span className="block truncate text-sm font-medium">{b.caption || 'Untitled bill'}</span><span className="block text-xs text-muted-foreground">{formatBsAd(b.bill_date)}</span></span></button></li>)}
         {!bills.data.bills.length && <li className="col-span-full rounded-2xl border border-dashed px-4 py-12 text-center text-sm text-muted-foreground">{ctx.canWrite ? 'No bills yet. Photograph a bill to keep it here.' : 'No bills yet.'}</li>}</ul>}
-    {open && <Viewer key={open.id} ctx={ctx} bill={open} mine={open.created_by === bills.data?.userId} onClose={() => setOpen(null)} />}
+    {open && <Viewer key={open.id} ctx={ctx} bill={open} mine={open.created_by === bills.data?.userId} onClose={() => setOpen(null)} onSubmitted={() => { setMessage('Bill metadata change submitted for authority approval.'); void approvals.refetch(); }} />}
   </>;
 }
 
