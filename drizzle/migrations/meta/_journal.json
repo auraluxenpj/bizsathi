@@ -512,6 +512,13 @@
       "when": 1796201000000,
       "tag": "0142_universal_record_change_approval_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796202000000,
+      "tag": "0145_record_change_decision_rpc",
+      "breakpoints": true
     }
   ]
 }
