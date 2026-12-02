@@ -1,4 +1,4 @@
--- 0151: PostgreSQL-compatible JSONB object cardinality validation for party requests.
+-- 0151: PostgreSQL-compatible JSONB cardinality and deactivation permission validation.
 CREATE OR REPLACE FUNCTION public.request_party_record_change(
   _business_id uuid,
   _party_id uuid,
@@ -105,5 +105,4 @@ BEGIN
   RETURN request_id;
 END;
 $fn$;
-
 
