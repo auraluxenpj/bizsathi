@@ -16,6 +16,7 @@ Every user-creatable record and entry in every BizSathi module must support an a
 - Preserve existing RLS, role ceilings, member denials, branch memberships, closed-period protections and module-specific workflows.
 
 ## Existing foundation found
+- The existing migration `0099_auraluxe_workspace_only_guard.sql` intentionally limits business role-rank and permission resolution to the canonical Auraluxe business ID; this approval work preserves that established access boundary and does not widen it. Rental remains a separate workspace scope. A future multi-business expansion requires its own authorization review and cross-business security tests.
 - Rental workspaces are separately owned and authorized through `rental_memberships` (`owner`, `accountant`, `viewer`) and `rental_private` role helpers. Platform-owner developer access alone does not grant rental data access.
 
 - Permission catalogue already defines create/edit/delete/view keys for sales, purchases, expenses, inventory, stock, customers, suppliers, staff, accounts and notebook.
