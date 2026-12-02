@@ -50,7 +50,7 @@ export const saveCatalogue = createServerFn({method:'POST'}).middleware([require
   const ids=new Map<string,string>();
   for(let i=0;i<stocked.length;i+=200){const {data:found}=await context.supabase.from('product_variants').select('id,sku').eq('business_id',data.businessId).in('sku',stocked.slice(i,i+200).map(r=>r.sku));for(const v of found ?? [])ids.set(v.sku,v.id);}
   for(const r of stocked){const variantId=ids.get(r.sku);if(!variantId){skipped.push(r.sku);continue;}
-   const {error:stockError}=await context.supabase.rpc('post_stock_request',{_request:{businessId:data.businessId,id:crypto.randomUUID(),variantId,branchId:data.openingBranchId,destinationBranchId:null,kind:'opening',quantity:r.opening_stock,reference:'Item import',reason:'Opening stock from sheet import'}});
+   const {error:stockError}=await context.supabase.rpc('post_stock_request',{_request:{businessId:data.businessId,id:crypto.randomUUID(),variantId,branchId:data.openingBranchId,destinationBranchId:null,kind:'opening',quantity:r.opening_stock,approvedUnitCost:r.purchase_price,reference:'Item import',reason:'Opening stock from sheet import'}});
    if(stockError)skipped.push(r.sku);else opened++;}
  }
  return {count,opened,skipped};
@@ -87,7 +87,7 @@ export const saveParty = createServerFn({method:'POST'}).middleware([requireSupa
  const {data:saved,error}=await query.select('id').single(); if(error || !saved)throw new Error('Contact could not be saved.');return {ok:true};
 });
 export const postStock = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(stockInput).handler(async ({data,context})=>{
- const {data:id,error}=await context.supabase.rpc('post_stock_request',{_request:data});
+ const {unitCost,...request}=data; const {data:id,error}=await context.supabase.rpc('post_stock_request',{_request:{...request,approvedUnitCost:unitCost}});
  if(error) throw new Error('Stock was not confirmed. Check access, available stock, active branches, and whether opening stock was already recorded. Retry unchanged input if the connection was interrupted.');return {id};
 });
 

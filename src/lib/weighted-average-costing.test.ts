@@ -4,6 +4,14 @@ import { applyWeightedAverageCost, type CostPosition } from './weighted-average-
 const empty: CostPosition = { quantity: '0', inventoryValue: '0' };
 
 describe('perpetual moving weighted-average costing', () => {
+  it('uses an explicitly approved opening unit cost as the initial carrying value', () => {
+    const opened = applyWeightedAverageCost(empty, { type: 'opening', quantity: '10', unitCost: '100' });
+    expect(opened.position).toEqual({ quantity: '10', inventoryValue: '1000' });
+    const sold = applyWeightedAverageCost(opened.position, { type: 'sale', quantity: '2' });
+    expect(sold.costValue).toBe('200');
+    expect(sold.position).toEqual({ quantity: '8', inventoryValue: '800' });
+  });
+
   it('recalculates average when stock is received at a different cost', () => {
     const first = applyWeightedAverageCost(empty, { type: 'receipt', quantity: '10', unitCost: '100' });
     const second = applyWeightedAverageCost(first.position, { type: 'receipt', quantity: '5', unitCost: '130' });
@@ -41,6 +49,17 @@ describe('perpetual moving weighted-average costing', () => {
       type: 'sales_return', quantity: '1', originalSaleUnitCost: sold.unitCost,
     });
     expect(returned.position).toEqual({ quantity: '9', inventoryValue: '900' });
+  });
+
+  it('restores accepted website returns at the original website sale cost', () => {
+    const received = applyWeightedAverageCost(empty, { type: 'receipt', quantity: '10', unitCost: '80' });
+    const sold = applyWeightedAverageCost(received.position, { type: 'website_sale', quantity: '3' });
+    const returned = applyWeightedAverageCost(sold.position, {
+      type: 'website_return', quantity: '1', originalSaleUnitCost: sold.unitCost,
+    });
+    expect(sold.costValue).toBe('240');
+    expect(returned.position).toEqual({ quantity: '8', inventoryValue: '640' });
+    expect(returned.costValue).toBe('80');
   });
 
   it('requires explicit approved cost for positive adjustments', () => {

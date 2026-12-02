@@ -8,7 +8,46 @@ const doc=(id:string,actor_id:string,kind='sale',source_id:string|null=null,tota
 const movement=(id:string,date:string,quantity:string,actor_id='u')=>({id,business_id:'b',branch_id:'br',variant_id:'v',quantity,kind:'receive',reference:id,reason:'Test',actor_id,created_at:`${date}T00:00:00Z`,movement_date:date,source_id:id,source_type:'stock'});
 const s:BusinessSnapshot={timezone:'Asia/Kathmandu',currency:'NPR',journals:[],documents:[],payments:[],vouchers:[],counters:[],parties:[{id:'c',name:'Customer',kind:'customer'},{id:'p',name:'Supplier',kind:'supplier'}],branches:[{id:'br',name:'Branch'}],periods:[],users:[{id:'u',name:'User'},{id:'other',name:'Other'}],variants:[{id:'v',business_id:'b',name:'Item',sku:'SKU',unit:'pcs',reorder_level:'3',is_active:true}],movements:[]};
 describe('Business report filters and exports',()=>{
+ it('reports inventory carrying value only when cost events tie to the quantity ledger',()=>{
+  const data={...s,movements:[movement('opening','2026-02-01','10'),movement('sale','2026-02-02','-2')]};
+  const events=[
+   {business_id:'b',branch_id:'br',variant_id:'v',event_type:'opening',quantity_delta:'10',value_delta:'1000',unit_cost:'100',valuation_status:'valued' as const,event_date:'2026-02-01',event_at:'2026-02-01T00:00:00Z',source_id:'opening'},
+   {business_id:'b',branch_id:'br',variant_id:'v',event_type:'sale',quantity_delta:'-2',value_delta:'-200',unit_cost:'100',valuation_status:'valued' as const,event_date:'2026-02-02',event_at:'2026-02-02T00:00:00Z',source_id:'sale'},
+  ];
+  const result=buildBusinessReport(data,{...f,view:'valuation'},[],new Map(),false,events);
+  expect(result.rows[0]).toMatchObject({'On hand':'8.000','Average unit cost':'100.0000','Inventory value':'800.00','Valuation status':'Valued'});
+  expect(reportSummary(result.rows,'valuation')).toEqual({'Inventory value total':'800.00'});
+  const mismatch=buildBusinessReport(data,{...f,view:'valuation'},[],new Map(),false,[{...events[0]!,quantity_delta:'9'},events[1]!]);
+  expect(mismatch.rows).toHaveLength(0);
+  expect(mismatch.notice).toMatch(/Quantity\/cost mismatches: 1/);
+  const unvalued=buildBusinessReport(data,{...f,view:'valuation'},[],new Map(),false,[{...events[0]!,valuation_status:'unvalued'},events[1]!]);
+  expect(unvalued.rows).toHaveLength(0);
+  expect(unvalued.notice).toMatch(/unvalued or blocked positions: 1/);
+ });
+
  it('every report isolates the selected branch and end date in totals and exports',()=>{const j=jr('j','cash','10','0');const baseline={...s,documents:[doc('one','u')],journals:[j],movements:[movement('one','2026-02-01','2')]};const noisy={...baseline,documents:[...baseline.documents,{...doc('foreign','u'),branch_id:'other'},{...doc('future','u'),document_date:'2026-03-01'}],journals:[j,{...j,id:'foreign',branch_id:'other',debit:'900'},{...j,id:'future',entry_date:'2026-03-01',debit:'900'}],movements:[...baseline.movements,{...movement('foreign','2026-02-01','900'),branch_id:'other'},movement('future','2026-03-01','900')]};for(const [view] of reportViews){const filter={...f,view,branchId:'br',partyId:'c'};const clean=buildBusinessReport(baseline,filter);const actual=buildBusinessReport(noisy,filter);expect(actual.rows,view).toEqual(clean.rows);expect(actual.totals,view).toEqual(clean.totals);const exported=exportReportRows(actual.rows,reportContext(filter,s));for(const row of exported){expect(row['Branch filter']).toBe('Branch');expect(row['From']).toBe('2026-02-01');expect(row['Through']).toBe('2026-02-28');}}});
+ it('calculates P&L only from reconciled moving-average COGS and classified expense postings',()=>{
+  const sale=doc('sale','u','sale',null,'500');
+  const journal={id:'rent',business_id:'b',branch_id:'br',entry_date:'2026-02-02',created_at:'2026-02-02',account_code:'expense_rent',source_id:'voucher-1',source_type:'voucher',debit:'50',credit:'0',actor_id:'u'};
+  const movements=[movement('opening','2026-02-01','10'),{...movement('sale-move','2026-02-02','-2'),source_type:'commerce',source_id:'sale'}];
+  const events=[
+   {business_id:'b',branch_id:'br',variant_id:'v',event_type:'opening',quantity_delta:'10',value_delta:'1000',unit_cost:'100',valuation_status:'valued' as const,event_date:'2026-02-01',event_at:'2026-02-01T00:00:00Z',source_id:'opening'},
+   {business_id:'b',branch_id:'br',variant_id:'v',event_type:'sale',quantity_delta:'-2',value_delta:'-200',unit_cost:'100',valuation_status:'valued' as const,event_date:'2026-02-02',event_at:'2026-02-02T00:00:00Z',source_id:'sale-move'},
+  ];
+  const result=buildBusinessReport({...s,documents:[sale],journals:[journal],movements},{...f,view:'profit'},[],new Map(),false,events);
+  expect(result.rows).toEqual([
+   {Line:'Net sales (excluding VAT)',Amount:'500.00'},
+   {Line:'Cost of goods sold',Amount:'200.00'},
+   {Line:'Gross profit',Amount:'300.00'},
+   {Line:'Rent expense',Amount:'50.00'},
+   {Line:'Total operating expenses',Amount:'50.00'},
+   {Line:'Net profit',Amount:'250.00'},
+  ]);
+  expect(reportSummary(result.rows,'profit')).toEqual({'Net profit':'250.00'});
+  const blocked=buildBusinessReport({...s,documents:[sale],journals:[journal],movements:[...movements,movement('adjustment','2026-02-03','1')]},{...f,view:'profit'},[],new Map(),false,[...events,{...events[1]!,event_type:'positive_adjustment',quantity_delta:'1',value_delta:'100',source_id:'adjustment'}]);
+  expect(blocked.rows).toHaveLength(0);
+  expect(blocked.notice).toMatch(/stock adjustments or website stock movements/i);
+ });
  it('outstanding date range selects invoices but keeps their linked settlements through the end date',()=>{const data={...s,documents:[{...doc('old','u'),document_date:'2026-01-31'},doc('in','u')],payments:[{id:'p',business_id:'b',branch_id:'br',document_id:'in',payment_date:'2026-02-28',reference:'p',amount:'40',direction:'in',method:'cash'}]};for(const view of ['outstanding','receivables','payables'] as const){const docs=view==='payables'?data.documents.map(d=>({...d,kind:'purchase'})):data.documents;const result=buildBusinessReport({...data,documents:docs},{...f,view});expect(result.rows.map(r=>r['Reference'])).toEqual(['in']);expect(reportSummary(result.rows,view)).toEqual({'Outstanding / credit total':'60.00'});}});
  it('summary totals include all matching rows rather than just the displayed page',()=>{const rows=Array.from({length:65},()=>({Total:'1.01',Net:'1.01',Tax:'0',Profit:'0'}));expect(reportSummary(rows,'sales')['Total total']).toBe('65.65');expect(paginateRows(rows,1,false).rows).toHaveLength(50);});
  it('filters sales by original posting user with inclusive dates',()=>{const result=buildBusinessReport({...s,documents:[doc('one','u'),doc('two','other'),{...doc('late','u'),document_date:'2026-03-01'}]},{...f,userId:'u'});expect(result.rows.map(r=>r['Reference'])).toEqual(['one']);expect(result.rows[0]?.['Posted by']).toBe('User');});
@@ -85,14 +124,15 @@ describe('Karobar reports',()=>{
   const data={...s,branches:[{id:'br',name:'Nepalgunj'}],movements:[movement('open','2026-01-01','3')]};
   const costs=new Map([['v',{purchasePrice:new Decimal(120),sellingPrice:new Decimal(100)}]]);
   const visible=buildBusinessReport(data,{...f,view:'costing'},[],costs,true);
-  expect(visible.rows[0]).toMatchObject({'Purchase cost (synced)':'120.00','Indicative stock cost':'360.00','Cost check':'Review: cost exceeds selling price'});
-  expect(visible.notice).toMatch(/Indicative stock cost: NPR 360.00/);
+  expect(visible.rows[0]).toMatchObject({'Catalogue purchase price (reference only)':'120.00','Reference amount at catalogue prices (not valuation)':'360.00','Reference check':'Review: catalogue price exceeds selling price','Cost status':'Catalogue price exists; opening cost unverified'});
+  expect(visible.notice).toMatch(/Reference amount at catalogue prices \(NOT inventory valuation\): NPR 360.00/);
+  expect(visible.notice).toMatch(/not an approved opening cost/i);
   const hidden=buildBusinessReport(data,{...f,view:'costing'},[],costs,false);
   expect(hidden.rows[0]).not.toHaveProperty('Purchase cost (synced)');
   expect(hidden.rows[0]?.['Cost status']).toBe('Cost details restricted');
  });
- it('keeps profit and loss unavailable until costing and expense classifications are validated',()=>{const data={...s,documents:[doc('sale','u','sale',null,'500')],journals:[jr('e','expense_rent','100','0')]};const lines=[{id:'p',kind:'purchase',document_date:'2026-01-10',lines:[{variantId:'v',quantity:2,price:150,discount:0}]},{id:'sale',kind:'sale',document_date:'2026-02-01',lines:[{variantId:'v',quantity:2,price:250,discount:0}]}];const r=buildBusinessReport(data,{...f,view:'profit'},lines);expect(r.rows).toEqual([]);expect(r.hasRecords).toBe(false);expect(r.notice).toMatch(/reliable cost-of-goods-sold method/i);});
- it('does not present quantity-on-hand as inventory valuation without approved costs',()=>{const r=buildBusinessReport({...s,movements:[movement('m','2026-02-01','3')]},{...f,view:'valuation'});expect(r.rows).toEqual([]);expect(r.hasRecords).toBe(false);expect(r.notice).toMatch(/approved opening stock costs/i);});
+ it('blocks P&L when a confirmed sale has no matching valued cost event',()=>{const sale=doc('sale','u','sale',null,'500');const r=buildBusinessReport({...s,documents:[sale],journals:[jr('e','expense_rent','100','0')]},{...f,view:'profit'});expect(r.rows).toEqual([]);expect(r.hasRecords).toBe(false);expect(r.notice).toMatch(/matching valued cost event/i);});
+ it('does not present quantity-on-hand as inventory valuation without approved costs',()=>{const r=buildBusinessReport({...s,movements:[movement('m','2026-02-01','3')]},{...f,view:'valuation'});expect(r.rows).toEqual([]);expect(r.hasRecords).toBe(false);expect(r.notice).toMatch(/Quantity\/cost mismatches: 1/i);});
  it('business status totals cash, banks and receivables as at the end date',()=>{const r=buildBusinessReport({...s,journals:[jr('a','cash','300','0'),jr('b','wallet','50','0'),jr('c','bank','20','0'),jr('d','receivable','80','0'),jr('late','cash','999','0','2026-03-01')]},{...f,view:'balance'}).rows;expect(r[0]?.['Value']).toBe('300.00');expect(r[1]?.['Value']).toBe('70.00');expect(r[2]?.['Value']).toBe('80.00');});
  it('staff report groups invoice count, sales and collections per staff member',()=>{const pay={id:'pay',business_id:'b',branch_id:'br',document_id:'one',payment_date:'2026-02-02',reference:'pay',amount:'60',direction:'in',method:'cash',actor_id:'u'};const r=buildBusinessReport({...s,documents:[doc('one','u'),doc('two','u')],payments:[pay]},{...f,view:'staff'}).rows;expect(r[0]).toEqual({'Staff member':'User',Invoices:'2','Sales amount':'200.00','Payments collected':'60.00'});});
  it('does not count supplier refunds as staff customer collections',()=>{const salePayment={id:'sale-pay',business_id:'b',branch_id:'br',document_id:'sale',payment_date:'2026-02-02',reference:'sale-pay',amount:'60',direction:'in',method:'cash',actor_id:'u'};const supplierRefund={id:'supplier-refund',business_id:'b',branch_id:'br',document_id:'purchase-return',payment_date:'2026-02-03',reference:'supplier-refund',amount:'25',direction:'in',method:'bank',actor_id:'u'};const documents=[doc('sale','u','sale',null,'100'),doc('purchase','u','purchase',null,'100'),doc('purchase-return','u','purchase_return','purchase','25')];const result=buildBusinessReport({...s,documents,payments:[salePayment,supplierRefund]},{...f,view:'staff'}).rows;expect(result[0]?.['Payments collected']).toBe('60.00');});

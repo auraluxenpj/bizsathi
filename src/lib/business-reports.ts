@@ -1,17 +1,19 @@
 import {z} from 'zod';
 import Decimal from 'decimal.js';
-import {snapshotSchema,buildReport,type ReportInput,type ReportRow} from './accounting';
+import {snapshotSchema,buildReport,accounts,type ReportInput,type ReportRow} from './accounting';
 
 export const businessSnapshotSchema=snapshotSchema.extend({timezone:z.string(),currency:z.string(),users:z.array(z.object({id:z.string(),name:z.string()})),variants:z.array(z.object({id:z.string(),business_id:z.string(),name:z.string(),sku:z.string(),unit:z.string(),reorder_level:z.string(),is_active:z.boolean()})),movements:z.array(z.object({id:z.string(),business_id:z.string(),branch_id:z.string(),variant_id:z.string(),quantity:z.string(),kind:z.string(),reference:z.string(),reason:z.string(),actor_id:z.string(),created_at:z.string(),movement_date:z.string(),source_id:z.string(),source_type:z.string()}))});
 export type BusinessSnapshot=z.infer<typeof businessSnapshotSchema>;
-export const reportViews=[['sales','Sales register · profit pending'],['sizes','Size-wise sales'],['costing','Costing readiness audit'],['purchases','Purchases'],['valuation','Inventory valuation · pending costing'],['stock','Stock movement'],['lowstock','Low stock'],['customer','Customer ledger'],['supplier','Supplier ledger'],['receivables','Receivables'],['payables','Payables'],['expenses','Expenses'],['cashbook','Cash and bank'],['trial','Trial balance'],['profit','Profit and loss · pending costing'],['balance','Balance sheet'],['cashflow','Cash flow'],['vat','Tax summaries'],['staff','Staff report'],['daybook','Day book'],['cash','Cash in hand statement'],['bank','Bank & wallet statement'],['ledger','General ledger'],['accounts','Posting accounts'],['statement','Party statement'],['outstanding','Outstanding balances']] as const;
-export const unavailableReports:Partial<Record<ReportInput['view'],string>>={valuation:'Inventory valuation is not available yet. BizSathi has quantity movements, but approved opening stock costs and a validated costing method are not in place. No stock value is estimated.',profit:'Profit and loss is not available yet. A reliable cost-of-goods-sold method, complete opening/purchase costs and validated expense classifications are required before profit can be reported.'};
+export const reportViews=[['sales','Sales register'],['sizes','Size-wise sales'],['costing','Costing readiness audit'],['purchases','Purchases'],['valuation','Inventory valuation'],['stock','Stock movement'],['lowstock','Low stock'],['customer','Customer ledger'],['supplier','Supplier ledger'],['receivables','Receivables'],['payables','Payables'],['expenses','Expenses'],['cashbook','Cash and bank'],['trial','Trial balance'],['profit','Profit and loss'],['balance','Balance sheet'],['cashflow','Cash flow'],['vat','Tax summaries'],['staff','Staff report'],['daybook','Day book'],['cash','Cash in hand statement'],['bank','Bank & wallet statement'],['ledger','General ledger'],['accounts','Posting accounts'],['statement','Party statement'],['outstanding','Outstanding balances']] as const;
+export const unavailableReports:Partial<Record<ReportInput['view'],string>>={};
 export function supportsUser(view:ReportInput['view']){return !['accounts','trial','lowstock','valuation','profit','balance','vat','cash','bank','sizes','costing'].includes(view);}
 export function reportContext(f:ReportInput,s:BusinessSnapshot){return{Report:reportViews.find(([id])=>id===f.view)?.[1]??f.view,From:f.from,Through:f.to,'Branch filter':f.branchId?s.branches.find(b=>b.id===f.branchId)?.name??f.branchId:'All authorized branches','Date basis':['valuation','lowstock','balance','costing'].includes(f.view)?'Balances as at Through; earlier postings retained': ['outstanding','receivables','payables'].includes(f.view)?'Invoices dated From–Through; settlements through end date':'Activity From–Through; earlier postings retained for opening balances','User filter':supportsUser(f.view)&&f.userId?s.users.find(u=>u.id===f.userId)?.name??f.userId:'All users',Currency:s.currency,Timezone:s.timezone};}
 export function paginateRows(rows:ReportRow[],page:number,all:boolean){const actual=Math.min(page,Math.max(1,Math.ceil(rows.length/50)));return{rows:all?rows:rows.slice((actual-1)*50,actual*50),total:rows.length,page:actual};}
 export function reportColumns(rows:ReportRow[]){return [...new Set(rows.flatMap(r=>Object.keys(r)))];}
 export function exportReportRows(rows:ReportRow[],context:Record<string,string>){const columns=reportColumns(rows);return rows.map(row=>({...context,...Object.fromEntries(columns.map(key=>[key,row[key]??'']))}));}
 export function reportSummary(rows:ReportRow[],view:ReportInput['view']):Record<string,string>{
+ if(view==='profit')return {'Net profit':rows.find(r=>r['Line']==='Net profit')?.['Amount']??'0.00'};
+
  if((view==='customer'||view==='supplier')&&rows.length){
   const openingRow=rows.find(r=>r['Source type']==='opening');
   const opening=new Decimal(openingRow?.['Running signed']??0);
@@ -34,7 +36,7 @@ export function reportSummary(rows:ReportRow[],view:ReportInput['view']):Record<
    [closing.lte(0)?'Business owes supplier':'Supplier advance / credit']:closing.abs().toFixed(2),
   };
  }
- const columns:Partial<Record<ReportInput['view'],string[]>>={sales:['Net','Tax','Total'],purchases:['Net','Tax','Total'],outstanding:['Outstanding / credit'],receivables:['Outstanding / credit'],payables:['Outstanding / credit'],expenses:['Net'],stock:['Quantity'],staff:['Invoices','Sales amount','Payments collected'],sizes:['Net Qty'],costing:['On hand','Indicative stock cost'],daybook:['Money in','Money out'],cash:['In','Out'],bank:['In','Out'],ledger:['Debit','Credit'],statement:['Debit','Credit'],customer:['Debit','Credit'],supplier:['Debit','Credit'],cashbook:['Debit','Credit'],cashflow:['Debit','Credit'],trial:['Debit','Credit'],accounts:['Debit','Credit'],vat:['Debit','Credit']};
+ const columns:Partial<Record<ReportInput['view'],string[]>>={sales:['Net','Tax','Total'],purchases:['Net','Tax','Total'],outstanding:['Outstanding / credit'],receivables:['Outstanding / credit'],payables:['Outstanding / credit'],expenses:['Net'],stock:['Quantity'],staff:['Invoices','Sales amount','Payments collected'],sizes:['Net Qty'],costing:['On hand','Reference amount at catalogue prices (not valuation)'],valuation:['Inventory value'],daybook:['Money in','Money out'],cash:['In','Out'],bank:['In','Out'],ledger:['Debit','Credit'],statement:['Debit','Credit'],customer:['Debit','Credit'],supplier:['Debit','Credit'],cashbook:['Debit','Credit'],cashflow:['Debit','Credit'],trial:['Debit','Credit'],accounts:['Debit','Credit'],vat:['Debit','Credit']};
  if(view==='stock'){
   const total=(direction:string)=>rows.filter(r=>r['Direction']===direction).reduce((n,r)=>n.plus(r['Quantity']||0),new Decimal(0)).toFixed(3);
   return {'Stock In total':total('Stock In'),'Stock Out total':total('Stock Out')};
@@ -42,9 +44,41 @@ export function reportSummary(rows:ReportRow[],view:ReportInput['view']):Record<
  return Object.fromEntries((columns[view]??[]).map(col=>[`${col} total`,rows.filter(r=>r['Type']!=='TOTAL').reduce((n,r)=>n.plus(r[col]||0),new Decimal(0)).toFixed(col==='Quantity'||col.includes('Qty')?3:2)]));
 }
 export type DocLines={id:string;kind:string;document_date:string;branch_id?:string;lines:unknown}[];
+export type InventoryCostEventSnapshot={business_id:string;branch_id:string;variant_id:string;event_type:string;quantity_delta:string;value_delta:string;unit_cost:string|null;valuation_status:'valued'|'unvalued'|'blocked';event_date:string;event_at:string;source_id:string};
+export function reconcileInventoryCost(s:BusinessSnapshot,f:ReportInput,costEvents:InventoryCostEventSnapshot[]){
+ const positions=new Map<string,{branchId:string;variantId:string;quantity:Decimal;value:Decimal;status:string}>();
+ for(const e of costEvents.filter(e=>e.business_id===f.businessId&&e.event_date<=f.to&&(!f.branchId||e.branch_id===f.branchId))){
+  const key=e.branch_id+':'+e.variant_id;
+  const current=positions.get(key)??{branchId:e.branch_id,variantId:e.variant_id,quantity:new Decimal(0),value:new Decimal(0),status:'valued'};
+  current.quantity=current.quantity.plus(e.quantity_delta);current.value=current.value.plus(e.value_delta);
+  if(e.valuation_status!=='valued')current.status=e.valuation_status;
+  positions.set(key,current);
+ }
+ const stock=new Map<string,Decimal>();
+ for(const m of s.movements.filter(m=>m.business_id===f.businessId&&(!f.branchId||m.branch_id===f.branchId)&&m.movement_date<=f.to)){
+  const key=m.branch_id+':'+m.variant_id;stock.set(key,(stock.get(key)??new Decimal(0)).plus(m.quantity));
+ }
+ const keys=new Set([...stock.keys(),...positions.keys()]);
+ let mismatches=0,unvalued=0;
+ const branchNames=new Map(s.branches.map(b=>[b.id,b.name]));
+ const variants=new Map(s.variants.filter(v=>v.business_id===f.businessId).map(v=>[v.id,v]));
+ const rows:ReportRow[]=[];
+ for(const key of keys){
+  const p=positions.get(key),quantity=stock.get(key)??new Decimal(0);
+  if(!p){if(!quantity.isZero())mismatches++;continue;}
+  if(!p.quantity.eq(quantity)){mismatches++;continue;}
+  if(p.status!=='valued'||p.value.lt(0)||(p.quantity.isZero()&&!p.value.isZero())||p.quantity.lt(0)){unvalued++;continue;}
+  if(p.quantity.lte(0))continue;
+  const v=variants.get(p.variantId);
+  rows.push({'Branch':branchNames.get(p.branchId)??p.branchId,'Product':v?.name??'Unknown product','SKU':v?.sku??p.variantId,'On hand':p.quantity.toFixed(3),'Average unit cost':p.value.div(p.quantity).toFixed(4),'Inventory value':p.value.toFixed(2),'Valuation status':'Valued'});
+ }
+ rows.sort((a,b)=>String(a.Branch).localeCompare(String(b.Branch))||String(a.Product).localeCompare(String(b.Product))||String(a.SKU).localeCompare(String(b.SKU)));
+ return {rows,mismatches,unvalued};
+}
+
 type L={variantId:string;quantity:number;price:number;discount:number};
 const readL=(v:unknown):L[]=>Array.isArray(v)?v.flatMap(x=>x&&typeof x==='object'&&typeof (x as L).variantId==='string'?[{variantId:(x as L).variantId,quantity:Number((x as L).quantity)||0,price:Number((x as L).price)||0,discount:Number((x as L).discount)||0}]:[]):[];
-/** Cost of goods uses each item's most recent confirmed purchase price on or before the sale date. */
+/** @deprecated This legacy estimate uses purchase bills/latest prices, not receipt-based moving-average cost. Never use it for financial reports. */
 export function costOfGoods(docs:DocLines,fallback:Map<string,Decimal>=new Map()){
  const buys=docs.filter(d=>d.kind==='purchase').flatMap(d=>readL(d.lines).filter(l=>l.quantity>0).map(l=>({v:l.variantId,date:d.document_date,cost:new Decimal(l.price).times(l.quantity).minus(l.discount).div(l.quantity)}))).sort((a,b)=>a.date.localeCompare(b.date));
  const last=(v:string,date:string)=>{let c:Decimal|null=null;for(const b of buys){if(b.v===v&&b.date<=date)c=b.cost;}return c;};
@@ -53,12 +87,18 @@ export function costOfGoods(docs:DocLines,fallback:Map<string,Decimal>=new Map()
  return byDoc;
 }
 export type SyncedItemCost={purchasePrice:Decimal;sellingPrice:Decimal};
-export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:DocLines[]=[],itemCosts:Map<string,SyncedItemCost>=new Map(),canViewCosts=false){
+export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:DocLines[]=[],itemCosts:Map<string,SyncedItemCost>=new Map(),canViewCosts=false,costEvents:InventoryCostEventSnapshot[]=[]){
  const actor=(id:string|undefined)=>s.users.find(u=>u.id===id)?.name??id??'Unattributed';
  const inScope=(r:{business_id:string;branch_id:string})=>r.business_id===f.businessId&&(!f.branchId||r.branch_id===f.branchId);
  const D=(v:Decimal.Value)=>new Decimal(v).toFixed(2);const done=(rows:ReportRow[],notice:string)=>({rows,totals:{debit:'0.00',credit:'0.00',difference:'0.00'},evidence:[],hasRecords:rows.length>0,notice});
  if(unavailableReports[f.view])return done([],unavailableReports[f.view]!);
- const stockRows=()=>{const bal=new Map<string,Decimal>();for(const m of s.movements.filter(m=>inScope(m)&&m.movement_date<=f.to))bal.set(m.variant_id,(bal.get(m.variant_id)??new Decimal(0)).plus(m.quantity));return s.variants.filter(v=>v.business_id===f.businessId&&v.is_active).map(v=>{const q=bal.get(v.id)??new Decimal(0);return {Product:v.name,SKU:v.sku,'In stock':q.toFixed(3),Unit:v.unit,'Low stock level':new Decimal(v.reorder_level).toFixed(3),Status:q.lte(v.reorder_level)?'LOW STOCK':'OK'};});};
+ const stockRows=()=>{const bal=new Map<string,Decimal>();for(const m of s.movements.filter(m=>inScope(m)&&m.movement_date<=f.to))bal.set(m.branch_id+':'+m.variant_id,(bal.get(m.branch_id+':'+m.variant_id)??new Decimal(0)).plus(m.quantity));return s.variants.filter(v=>v.business_id===f.businessId&&v.is_active).map(v=>{const q=[...bal].filter(([key])=>key.endsWith(':'+v.id)).reduce((sum,[,value])=>sum.plus(value),new Decimal(0));return {Product:v.name,SKU:v.sku,'In stock':q.toFixed(3),Unit:v.unit,'Low stock level':new Decimal(v.reorder_level).toFixed(3),Status:q.lte(v.reorder_level)?'LOW STOCK':'OK'};});};
+ if(f.view==='valuation'){
+  const reconciliation=reconcileInventoryCost(s,f,costEvents);
+  if(reconciliation.mismatches||reconciliation.unvalued)return done([], `Inventory valuation is withheld for ${f.to}. Quantity/cost mismatches: ${reconciliation.mismatches}; unvalued or blocked positions: ${reconciliation.unvalued}. No estimated value is reported.`);
+  if(!reconciliation.rows.length)return done([],`No stock on hand to value as at ${f.to}; the cost ledger reconciles to the quantity ledger.`);
+  return done(reconciliation.rows,`Verified moving weighted-average inventory valuation as at ${f.to}. Quantities reconcile to the stock ledger and every included position has approved cost evidence. This is inventory carrying value, not selling-price value.`);
+ }
  if(f.view==='sizes'){
   const totals=new Map<string,{product:string;sku:string;size:string;sold:Decimal;returned:Decimal}>();
   const docsById=new Map(s.documents.map(d=>[d.id,d]));
@@ -98,11 +138,11 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
    const docs=sourceCounts.get(v.branchId+':'+v.variantId)??sourceCounts.get(':'+v.variantId)??{purchases:0,receipts:0,sales:0,returns:0};
    const cost=itemCosts.get(v.variantId);
    const costFields:ReportRow=canViewCosts?{
-    'Purchase cost (synced)':cost?cost.purchasePrice.toFixed(2):'Missing',
-    'Indicative stock cost':cost&&cost.purchasePrice.gt(0)?v.quantity.times(cost.purchasePrice).toFixed(2):'',
-    'Cost check':!cost?'Missing synced purchase price':cost.purchasePrice.gt(cost.sellingPrice)?'Review: cost exceeds selling price':'Synced price · indicative'
+    'Catalogue purchase price (reference only)':cost?cost.purchasePrice.toFixed(2):'Missing',
+    'Reference amount at catalogue prices (not valuation)':cost&&cost.purchasePrice.gt(0)?v.quantity.times(cost.purchasePrice).toFixed(2):'',
+    'Reference check':!cost?'Missing catalogue purchase price':cost.purchasePrice.gt(cost.sellingPrice)?'Review: catalogue price exceeds selling price':'Catalogue price only · not verified opening cost'
    }:{};
-   return {'Branch':branchNames.get(v.branchId)??v.branchId,'Product':product?.name??'Unknown product','SKU':product?.sku??v.variantId,'On hand':v.quantity.toFixed(3),'Stock movements':String(v.movements),'Manual stock entries':String(v.manual),'Commerce movements':String(v.commerce),'Purchase lines':String(docs.purchases),'Goods receipt lines':String(docs.receipts),'Sale lines':String(docs.sales),'Return lines':String(docs.returns),...costFields,'Cost status':!canViewCosts?'Cost details restricted':v.quantity.gt(0)?(cost?'Synced price · indicative':'Missing synced purchase price'):'No stock remaining','Last stock movement':v.lastMovement};
+   return {'Branch':branchNames.get(v.branchId)??v.branchId,'Product':product?.name??'Unknown product','SKU':product?.sku??v.variantId,'On hand':v.quantity.toFixed(3),'Stock movements':String(v.movements),'Manual stock entries':String(v.manual),'Commerce movements':String(v.commerce),'Purchase lines':String(docs.purchases),'Goods receipt lines':String(docs.receipts),'Sale lines':String(docs.sales),'Return lines':String(docs.returns),...costFields,'Cost status':!canViewCosts?'Cost details restricted':v.quantity.gt(0)?(cost?'Catalogue price exists; opening cost unverified':'Catalogue price missing; opening cost unverified'):'No stock remaining','Last stock movement':v.lastMovement};
   }).sort((a,b)=>String(a.Branch).localeCompare(String(b.Branch))||String(a.Product).localeCompare(String(b.Product))||String(a.SKU).localeCompare(String(b.SKU)));
   const active=[...buckets.values()].filter(v=>v.quantity.gt(0));
   const withActivity=buckets.size;
@@ -110,18 +150,56 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
   const saleLines=[...sourceCounts.values()].reduce((n,v)=>n+v.sales,0);
   const receiptLines=[...sourceCounts.values()].reduce((n,v)=>n+v.receipts,0);
   const purchaseLines=[...sourceCounts.values()].reduce((n,v)=>n+v.purchases,0);
-  const costed=active.filter(v=>itemCosts.has(v.variantId));
-  const missing=active.length-costed.length;
-  const aboveSelling=costed.filter(v=>{const c=itemCosts.get(v.variantId)!;return c.purchasePrice.gt(c.sellingPrice);}).length;
-  const indicativeValue=costed.reduce((sum,v)=>sum.plus(v.quantity.times(itemCosts.get(v.variantId)!.purchasePrice)),new Decimal(0));
+  const cataloguePriced=active.filter(v=>{const c=itemCosts.get(v.variantId);return !!c&&c.purchasePrice.gt(0);});
+  const missing=active.length-cataloguePriced.length;
+  const aboveSelling=cataloguePriced.filter(v=>{const c=itemCosts.get(v.variantId)!;return c.purchasePrice.gt(c.sellingPrice);}).length;
+  const catalogueReferenceAmount=cataloguePriced.reduce((sum,v)=>sum.plus(v.quantity.times(itemCosts.get(v.variantId)!.purchasePrice)),new Decimal(0));
   const base=`Read-only costing readiness audit through ${f.to}. ${active.length} branch/SKU positions currently have stock; ${withActivity} positions have movement history; ${movementTotal} stock movements reviewed. Purchase lines: ${purchaseLines}; goods receipt lines: ${receiptLines}; sale lines: ${saleLines}. No stock or accounting records are changed.`;
   if(!canViewCosts)return done(rows,`${base} Purchase cost details are restricted to members with purchase-price permission.`);
-  return done(rows,`${base} Current synced purchase prices cover ${costed.length} stocked positions; ${missing} are missing a cost and ${aboveSelling} have purchase cost above selling price and need review. Indicative stock cost: ${s.currency} ${indicativeValue.toFixed(2)}. This is an estimate from current catalogue prices, not a historical cost ledger or posted inventory valuation.`);
+  return done(rows,`${base} Catalogue purchase prices exist for ${cataloguePriced.length} stocked positions; ${missing} are missing a catalogue price and ${aboveSelling} catalogue prices exceed selling price and need review. Reference amount at catalogue prices (NOT inventory valuation): ${s.currency} ${catalogueReferenceAmount.toFixed(2)}. This catalogue comparison is not an approved opening cost and is not used for valuation; see the Inventory valuation report for approved cost-ledger values.`);
  }
- if(f.view==='valuation')return done([],unavailableReports.valuation!);
  const J=s.journals.filter(j=>inScope(j));const accBal=(test:(c:string)=>boolean,to=f.to)=>J.filter(j=>test(j.account_code)&&j.entry_date<=to).reduce((n,j)=>n.plus(j.debit).minus(j.credit),new Decimal(0));
  const docsIn=s.documents.filter(d=>inScope(d)&&d.status==='confirmed'&&d.document_date>=f.from&&d.document_date<=f.to);
  const net=(a:string,b:string)=>docsIn.filter(d=>d.kind===a).reduce((n,d)=>n.plus(d.total),new Decimal(0)).minus(docsIn.filter(d=>d.kind===b).reduce((n,d)=>n.plus(d.total),new Decimal(0)));
+ if(f.view==='profit'){
+  const reconciliation=reconcileInventoryCost(s,f,costEvents);
+  if(reconciliation.mismatches||reconciliation.unvalued)return done([], `Profit and loss is withheld. Inventory quantity/cost mismatches: ${reconciliation.mismatches}; unvalued or blocked positions: ${reconciliation.unvalued}. COGS cannot be reported reliably until every stock position is reconciled.`);
+  const saleDocuments=docsIn.filter(d=>d.kind==='sale'||d.kind==='sale_return');
+  const missingSaleCostEvidence=saleDocuments.some(d=>{
+   const movementRows=s.movements.filter(m=>m.business_id===f.businessId&&(!f.branchId||m.branch_id===f.branchId)&&m.source_id===d.id&&m.source_type!=='stock'&&m.movement_date<=f.to);
+   const eventType=d.kind==='sale'?'sale':'sales_return';
+   return !movementRows.length||movementRows.some(m=>!costEvents.some(e=>e.source_id===m.id&&e.event_type===eventType&&e.valuation_status==='valued'));
+  });
+  if(missingSaleCostEvidence)return done([], 'Profit and loss is withheld because every confirmed sale and return must have a matching valued cost event.');
+  const expenseAccounts=accounts.filter(([code])=>code.startsWith('expense_'));
+  const expenseCodes=new Set(expenseAccounts.map(([code])=>code));
+  const unknownExpense=J.some(j=>j.entry_date>=f.from&&j.entry_date<=f.to&&j.account_code.startsWith('expense_')&&!expenseCodes.has(j.account_code));
+  const missingVoucher=s.vouchers.some(v=>!J.some(j=>j.source_type==='voucher'&&j.source_id===v.id));
+  if(unknownExpense||missingVoucher)return done([], 'Profit and loss is withheld because one or more expense vouchers are not mapped to a recognised expense account.');
+  const unclassifiedStockCost=costEvents.some(e=>e.business_id===f.businessId&&(!f.branchId||e.branch_id===f.branchId)&&e.event_date>=f.from&&e.event_date<=f.to&&['positive_adjustment','negative_adjustment','website_sale','website_return'].includes(e.event_type));
+  if(unclassifiedStockCost)return done([], 'Profit and loss is withheld because stock adjustments or website stock movements in this period do not yet have a validated income/expense classification.');
+  const revenue=docsIn.filter(d=>d.kind==='sale').reduce((n,d)=>n.plus(d.subtotal),new Decimal(0))
+    .minus(docsIn.filter(d=>d.kind==='sale_return').reduce((n,d)=>n.plus(d.subtotal),new Decimal(0)));
+  const cogs=costEvents.filter(e=>e.business_id===f.businessId&&(!f.branchId||e.branch_id===f.branchId)&&e.event_date>=f.from&&e.event_date<=f.to&&['sale','sales_return'].includes(e.event_type))
+    .reduce((n,e)=>n.minus(e.value_delta),new Decimal(0));
+  const expenses=expenseAccounts.map(([code,label])=>{
+    const amount=J.filter(j=>j.entry_date>=f.from&&j.entry_date<=f.to&&j.account_code===code)
+      .reduce((n,j)=>n.plus(j.debit).minus(j.credit),new Decimal(0));
+    return {Line:label,Amount:D(amount)};
+  }).filter(row=>!new Decimal(row.Amount).isZero());
+  const gross=revenue.minus(cogs);
+  const totalExpenses=expenses.reduce((n,row)=>n.plus(row.Amount),new Decimal(0));
+  const netProfit=gross.minus(totalExpenses);
+  const rows:ReportRow[]=[
+    {Line:'Net sales (excluding VAT)',Amount:D(revenue)},
+    {Line:'Cost of goods sold',Amount:D(cogs)},
+    {Line:'Gross profit',Amount:D(gross)},
+    ...expenses,
+    {Line:'Total operating expenses',Amount:D(totalExpenses)},
+    {Line:'Net profit',Amount:D(netProfit)},
+  ];
+  return done(rows,`Profit and loss for ${f.from} to ${f.to}, based on confirmed sales net of returns, approved moving weighted-average COGS, and classified expense journal postings. Only recorded transactions are included; unposted expenses are not estimated.`);
+ }
  if(f.view==='balance'){const st=stockRows();const r=(Item:string,Value:string)=>({Item,Value});return done([r('Cash in hand',D(accBal(c=>c==='cash'))),r('Bank & digital wallets',D(accBal(c=>c==='bank'||c==='wallet'))),r('Receivables (customers owe you)',D(accBal(c=>c==='receivable'))),r('Payables (you owe suppliers)',D(accBal(c=>c==='payable').neg())),r('Active items',String(st.length)),r('Low stock items',String(st.filter(x=>x['Status']==='LOW STOCK').length)),r(`Sales ${f.from} to ${f.to}`,D(net('sale','sale_return'))),r(`Purchases ${f.from} to ${f.to}`,D(net('purchase','purchase_return')))],`Balances as at ${f.to} from recorded postings; opening balances not established.`);}
  if(f.view==='staff'){const m=new Map<string,{n:number;sales:Decimal;paid:Decimal}>();const get=(id:string)=>{if(!m.has(id))m.set(id,{n:0,sales:new Decimal(0),paid:new Decimal(0)});return m.get(id)!;};for(const d of docsIn.filter(d=>d.kind==='sale'||d.kind==='sale_return')){const g=get(d.actor_id??'');if(d.kind==='sale'){g.n++;g.sales=g.sales.plus(d.total);}else g.sales=g.sales.minus(d.total);}const saleIds=new Set(s.documents.filter(d=>inScope(d)&&d.status==='confirmed'&&d.kind==='sale').map(d=>d.id));for(const p of s.payments.filter(p=>inScope(p)&&p.payment_date>=f.from&&p.payment_date<=f.to&&p.direction==='in'&&saleIds.has(p.document_id)))get(p.actor_id??'').paid=get(p.actor_id??'').paid.plus(p.amount);return done([...m].map(([id,g])=>({'Staff member':actor(id),Invoices:String(g.n),'Sales amount':D(g.sales),'Payments collected':D(g.paid)})).sort((a,b)=>Number(b['Sales amount'])-Number(a['Sales amount'])),'Sales net of returns, including VAT.');}
  if(f.view==='daybook'){

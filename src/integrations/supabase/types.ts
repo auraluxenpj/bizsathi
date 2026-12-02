@@ -3239,9 +3239,136 @@ export type Database = {
           },
         ]
       }
+      inventory_cost_events: {
+        Row: {
+          actor_id: string | null
+          approval_id: string | null
+          branch_id: string
+          business_id: string
+          created_at: string
+          event_at: string
+          event_date: string
+          event_type: string
+          id: string
+          metadata: Json
+          quantity_delta: number
+          source_id: string
+          source_table: string
+          unit_cost: number | null
+          valuation_status: string
+          value_delta: number
+          variant_id: string
+        }
+        Insert: {
+          actor_id?: string | null
+          approval_id?: string | null
+          branch_id: string
+          business_id: string
+          created_at?: string
+          event_at: string
+          event_date: string
+          event_type: string
+          id?: string
+          metadata?: Json
+          quantity_delta: number
+          source_id: string
+          source_table: string
+          unit_cost?: number | null
+          valuation_status: string
+          value_delta?: number
+          variant_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          approval_id?: string | null
+          branch_id?: string
+          business_id?: string
+          created_at?: string
+          event_at?: string
+          event_date?: string
+          event_type?: string
+          id?: string
+          metadata?: Json
+          quantity_delta?: number
+          source_id?: string
+          source_table?: string
+          unit_cost?: number | null
+          valuation_status?: string
+          value_delta?: number
+          variant_id?: string
+        }
+        Relationships: []
+      }
+      inventory_cost_opening_approvals: {
+        Row: {
+          approval_reference: string
+          approved_at: string
+          approved_by: string | null
+          branch_id: string
+          business_id: string
+          id: string
+          source_purchase_price: number
+          unit_cost: number
+          variant_id: string
+        }
+        Insert: {
+          approval_reference: string
+          approved_at?: string
+          approved_by?: string | null
+          branch_id: string
+          business_id: string
+          id?: string
+          source_purchase_price: number
+          unit_cost: number
+          variant_id: string
+        }
+        Update: {
+          approval_reference?: string
+          approved_at?: string
+          approved_by?: string | null
+          branch_id?: string
+          business_id?: string
+          id?: string
+          source_purchase_price?: number
+          unit_cost?: number
+          variant_id?: string
+        }
+        Relationships: []
+      }
+      inventory_cost_positions: {
+        Row: {
+          branch_id: string
+          business_id: string
+          inventory_value: number
+          quantity_on_hand: number
+          updated_at: string
+          valuation_status: string
+          variant_id: string
+        }
+        Insert: {
+          branch_id: string
+          business_id: string
+          inventory_value?: number
+          quantity_on_hand?: number
+          updated_at?: string
+          valuation_status?: string
+          variant_id: string
+        }
+        Update: {
+          branch_id?: string
+          business_id?: string
+          inventory_value?: number
+          quantity_on_hand?: number
+          updated_at?: string
+          valuation_status?: string
+          variant_id?: string
+        }
+        Relationships: []
+      }
       stock_operations: {
         Row: {
           actor_id: string
+          approved_unit_cost: number | null
           branch_id: string
           business_id: string
           created_at: string
@@ -3255,6 +3382,7 @@ export type Database = {
         }
         Insert: {
           actor_id: string
+          approved_unit_cost?: number | null
           branch_id: string
           business_id: string
           created_at?: string
@@ -3268,6 +3396,7 @@ export type Database = {
         }
         Update: {
           actor_id?: string
+          approved_unit_cost?: number | null
           branch_id?: string
           business_id?: string
           created_at?: string
