@@ -1,80 +1,93 @@
-# Party adapter: dependency and authorization findings
+# Party record-change adapter findings
 
 Audit date: 2026-12-02
-Branch: feat/universal-record-change-approvals
-Status: investigation only; no party action is registered or active.
+Branch: `feat/universal-record-change-approvals`
+Status: typed adapter and Contacts workflow implemented in the branch; staging regression passed; actions intentionally inactive pending full release validation.
 
-## Staging schema evidence
+## Source data and dependencies
 
-The BizSathi staging database confirms that `public.parties` is tenant-scoped by `business_id`, with `kind` constrained to customer/supplier, `is_active` as a soft-state flag, and `updated_at` maintained by the existing touch trigger. The record also contains WhatsApp marketing consent state and timestamps.
+The BizSathi staging schema confirms that `public.parties` is tenant-scoped by `business_id`, with `kind` constrained to customer/supplier, `is_active` soft-state and `updated_at` as the optimistic source version. The row also contains WhatsApp marketing consent fields and timestamps.
 
-The foreign-key graph currently contains these dependent tables:
+Staging confirms these composite foreign keys:
+- `commerce_documents(business_id,party_id) → parties(business_id,id)`, ON DELETE RESTRICT.
+- `quotations(business_id,party_id) → parties(business_id,id)`, ON DELETE RESTRICT.
+- `whatsapp_credit_reminder_log(business_id,party_id) → parties(business_id,id)`, ON DELETE RESTRICT.
 
-| Referencing table | Constraint | Delete behavior |
-|---|---|---|
-| `commerce_documents` | `(business_id, party_id) → parties(business_id, id)` | RESTRICT |
-| `quotations` | `(business_id, party_id) → parties(business_id, id)` | RESTRICT |
-| `whatsapp_credit_reminder_log` | `(business_id, party_id) → parties(business_id, id)` | RESTRICT |
+Physical deletion is not supported. The typed delete operation is soft deactivation only (`is_active=false`), preserving historical document, quotation, reminder and ledger references. The Contacts screen retains inactive records; the Parties ledger still exposes inactive records with non-zero balances; new quotation selection uses active customers only.
 
-Physical deletion is therefore not a viable approved action. Historical sales/purchase documents, quotations and WhatsApp reminder evidence must retain their party reference.
+## Existing permission and audit behavior
 
-## Existing authorization layers — verified against live staging definitions
+The live staging `perm_party` trigger calls `enforce_member_permission('parties')`, which derives the effective namespace from the trusted row kind and enforces `customers.*` or `suppliers.*` permissions. The original server-side `saveParty` role ceiling is administrator. The existing `parties_audit` trigger calls `audit_row()` after inserts/updates; tenant and `updated_at` triggers remain enabled.
 
-Party writes currently have several independent gates:
+The adapter preserves kind-specific permission checks, business membership and administrator/reviewer authority. The request guard requires the relevant customer/supplier view permission because snapshots contain contact PII. The registered action permission is rechecked at execution. Credit-limit changes use a distinct `customer_credit_limit_edit` action and the same party source-version lock; they are not silently mapped to unrelated `settings.party` or `other.party_adjustments` permissions. Approved deactivation also requires the corresponding edit permission because the ordinary party update permission trigger requires it.
 
-- `saveParty` checks `has_business_role(..., 'admin')` before insert/update.
-- `parties_add` and `parties_edit` RLS policies require administrator role.
-- The live staging `perm_party` trigger calls `enforce_member_permission('parties')`.
-- The current live trigger function branches on `TG_TABLE_NAME='parties'` and derives the permission namespace from the locked row's `NEW.kind`: `customers` for customers and `suppliers` for suppliers. It then checks `customers.create/edit` or `suppliers.create/edit` through `has_permission`.
-- The current staging permission catalogue and `member_permission_denials_permission_check` include customer/supplier permissions and do not include legacy `parties.create`, `parties.edit` or `parties.delete` keys.
+## Typed action and transaction design
 
-This live staging definition supersedes the older migration-era implementation in migration 0029, which initially used the generic `parties` permission namespace. Do not implement an adapter against the historical trigger body. Re-fetch the live trigger/function definition when preparing the migration so the current effective permission behavior is preserved.
+The branch registers five typed actions, all inactive by default:
+- `customer_edit` → `customers.edit`
+- `supplier_edit` → `suppliers.edit`
+- `customer_delete` (soft deactivation) → `customers.delete`
+- `supplier_delete` (soft deactivation) → `suppliers.delete`
+- `customer_credit_limit_edit` → `customers.edit`
 
-A future typed adapter must:
-- Derive customer vs supplier from the locked source row, never from a client-supplied kind.
-- Preserve the existing administrator role ceiling and matching catalogue permission (`customers.edit` or `suppliers.edit`).
-- Recheck all authority at execution, after approval.
-- Use the corresponding customer/supplier delete permission only if a separately designed soft-deactivation operation is approved; do not invent a `parties.delete` key.
-- Never change `kind`, `business_id`, consent state or consent timestamps as incidental side effects.
+The request RPC:
+- Locks and reads the source row by both business and party ID.
+- Derives the action from the locked row's kind, not client-supplied kind.
+- Captures the source snapshot and `updated_at` version.
+- Accepts only allowlisted contact fields or a separate customer credit-limit field; WhatsApp consent fields, identity, tenant and kind are excluded.
+- Validates the reason, payload shape and idempotency key.
+- Requires the kind-specific view permission through a database trigger and rechecks the registered action permission.
 
-## Existing database triggers
+The execution RPC:
+- Locks the request and source party, requires an approved decision and the approving actor to execute.
+- Rechecks current authority and action permission.
+- Rejects stale source versions and writes immutable execution evidence.
+- Uses a private transaction-bound capability row so the normal UPDATE path can retain the tenant, permission, touch and audit triggers.
+- Never physically deletes a party.
 
-Staging confirms four active triggers on `public.parties`:
-- `parties_tenant`: prevents tenant ownership changes.
-- `parties_touch`: updates `updated_at`.
-- `perm_party`: calls the live permission function described above.
-- `parties_audit`: writes existing audit evidence after insert/update using `audit_row()`.
+## Final-mutation hardening
 
-The adapter must call the normal database update path so these protections and audit behavior remain in force. It must not bypass triggers using service-role direct writes or disable triggers. The existing `audit_row()` evidence is additional to, not a replacement for, the central request/decision/execution event chain.
+The final party UPDATE bypass is now closed in staging:
+- Authenticated UPDATE privilege on `public.parties` is revoked.
+- The `parties_edit` UPDATE policy is removed.
+- A `BEFORE UPDATE` guard rejects any existing-party update unless the typed execution RPC created the private transaction-bound capability.
+- The private schema/table are inaccessible to API roles.
+- `saveParty` is create-only; edits to existing records are routed to the approval request RPC.
+- `saveCreditLimit` now submits a typed credit-limit approval request instead of updating `parties.credit_limit` directly.
 
-## Additional party mutation path: customer credit limits
+Staging verification confirmed authenticated UPDATE privilege is false, RLS remains enabled, and all existing party audit/tenant/permission triggers remain installed. The four standard party edit/deactivation actions plus the credit-limit action remain inactive in staging; tests temporarily activate them inside a transaction and roll the activation back.
 
-`src/lib/sales-cash-flow.functions.ts` exposes a separate `saveCreditLimit` server function. It updates `parties.credit_limit` directly, checks the administrator role, scopes by both business and party ID, and restricts the target to `kind='customer'`. The party UPDATE trigger therefore applies to this path as well. The UI exposes the editor only to owner/admin roles.
+## Contacts workflow
 
-The staging permission catalogue includes `other.party_adjustments` and `settings.party`, but no dedicated credit-limit permission. The current database trigger resolves the row kind to `customers.edit`; it does not check a legacy `parties.edit` key. A future adapter must preserve the administrator gate and the effective `customers.edit` check, and explicitly decide whether `other.party_adjustments` is an additional required permission. Do not silently map it to `settings.party`. Credit-limit edits affect POS credit warnings and must have a separate allowlisted proposal field and audit diff. This path must be routed through the same party-source version lock as contact edits so concurrent updates cannot overwrite each other.
+The branch Contacts UI supports:
+- Create-only contact entry through the existing create permission path.
+- Edit requests with a required reason.
+- Deactivation requests with a required reason.
+- A scoped recent-request inbox/history.
+- Independent approve/reject controls, followed by execution by the approving authority.
+- Retry of an approved request when execution did not produce an outcome.
+- Stale-source messaging that directs the requester to submit a fresh request.
 
-## Active/inactive party behavior and mutation entry points
+The credit-limit editor also requires a reason and submits a request. Existing WhatsApp consent state and timestamps are not included in contact-edit payloads.
 
-- The Contacts screen lists both active and inactive records and permits the administrator to toggle `is_active` during a normal party save.
-- The Parties ledger screen retains inactive parties with non-zero balances, but hides inactive parties whose balance is zero. Existing ledger and document history must remain visible.
-- The quotation editor offers only active customer parties for new quotation selection.
-- The customer/supplier CSV importer calls the same server-side `saveParty` function once per row; it is not a separate database write path. Its retry behavior can leave a valid partial import, so a future approval UX must not silently turn a bulk import into one giant unbounded approval.
-- Physical deletion is not exposed by these reviewed UI paths and is blocked by the known foreign keys.
+## Staging regression evidence
 
-Deactivation therefore affects future workflows and contact selection but must not erase ledger history. The adapter must preserve the current active/inactive semantics and ensure inactive parties remain resolvable in historical records and outstanding balances.
+`supabase/tests/party_record_change_adapter.sql` ran successfully against the dedicated BizSathi staging project after the latest party hardening migrations. It covers:
+- Kind-specific permission checks and snapshot-read isolation.
+- Direct evidence-table read isolation.
+- Request idempotency.
+- Approved contact edit and preservation of WhatsApp consent values.
+- Stale-source rejection without overwriting the intervening source change.
+- Deactivation rejection when the reviewer lacks the edit permission needed by the normal UPDATE trigger.
+- Approved soft deactivation.
+- Approved customer credit-limit update.
 
-## Safe candidate boundary
+The test uses synthetic fixtures in a transaction and rolls them back. No production schema, business data, member access, permission grants, balances, stock or deployment was changed.
 
-An edit adapter may be considered only after:
-1. Locking and reading the source party inside the same transaction as request creation.
-2. Capturing an allowlisted before/after snapshot and the source `updated_at` version.
-3. Checking the caller's administrator role and the live kind-specific catalogue permission; credit-limit edits additionally need the explicitly selected policy.
-4. Rechecking the same role/permissions at execution, after approval.
-5. Enforcing stale-version rejection and request/execution idempotency.
-6. Restricting proposed fields to an explicit allowlist and preserving WhatsApp opt-in/opt-out history unless a dedicated consent operation is designed.
-7. Calling the existing tenant, touch, permission and audit mechanisms without bypass.
-8. Preserving current inactive-party visibility for historical balances and documents.
+## Remaining release gates
 
-## Current disposition
-
-No action is registered or activated. No party mutation code, permissions, production schema or production data has been changed. The party investigation now includes the live staging permission function, credit-limit path, current active/inactive behavior and importer entry point. A typed adapter still requires an end-to-end transactional request/execution design, UI, and regression tests before activation.
+- The five registry actions remain inactive in staging and production. Do not activate them until the PR's latest CI, isolated SQL security validation and Cloudflare migration validation have completed successfully.
+- Review CSV import behavior against the new create-only `saveParty` path; bulk imports must not silently attempt direct updates to existing parties or bypass approval.
+- Verify the current UI in a real staging session with requester, owner approver and a member missing customer/supplier view permission.
+- Re-run the full SQL security test after the latest migration-journal and guard-function changes.
+- The adapter covers parties only. It does not establish universal coverage for other BizSathi modules.
