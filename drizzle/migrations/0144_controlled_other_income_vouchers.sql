@@ -25,7 +25,7 @@ BEGIN
  RETURN NEW;
 END $$;
 
-CREATE OR REPLACE FUNCTION public.post_accounting_voucher(_request jsonb) RETURNS uuid
+CREATE OR REPLACE FUNCTION public.post_accounting_voucher_internal(_request jsonb,_allow_other_income boolean) RETURNS uuid
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 DECLARE
  b uuid:=(_request->>'businessId')::uuid;br uuid:=(_request->>'branchId')::uuid;per uuid:=(_request->>'periodId')::uuid;
@@ -40,7 +40,7 @@ BEGIN
  IF jsonb_typeof(_request) IS DISTINCT FROM 'object'
   OR EXISTS(SELECT 1 FROM jsonb_object_keys(_request) key WHERE key NOT IN ('id','businessId','branchId','periodId','date','reference','reason','kind','lines','reversesId'))
   OR (k='reversal' AND _request ? 'lines') THEN RAISE EXCEPTION 'Unexpected voucher fields';END IF;
- IF k='other_income' AND current_setting('bizsathi.allow_other_income',true) IS DISTINCT FROM 'on' THEN RAISE EXCEPTION 'Use the verified cash, bank or wallet account to post other income';END IF;
+ IF k='other_income' AND NOT _allow_other_income THEN RAISE EXCEPTION 'Use the verified cash, bank or wallet account to post other income';END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended(b::text,0));
  SELECT * INTO v FROM public.accounting_vouchers WHERE business_id=b AND request_id=reqid;
  IF FOUND THEN IF v.actor_id=auth.uid() AND v.request=_request THEN RETURN v.id;END IF;RAISE EXCEPTION 'Request identifier conflict';END IF;
@@ -88,6 +88,13 @@ BEGIN
  RETURN vid;
 END $$;
 
+CREATE OR REPLACE FUNCTION public.post_accounting_voucher(_request jsonb) RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+BEGIN
+ RETURN public.post_accounting_voucher_internal(_request,false);
+END $$;
+REVOKE ALL ON FUNCTION public.post_accounting_voucher_internal(jsonb,boolean) FROM PUBLIC,anon,authenticated;
+
 CREATE OR REPLACE FUNCTION public.pa_tag_income(_business uuid,_voucher uuid,_account uuid) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 DECLARE a public.payment_accounts;v public.accounting_vouchers;amt numeric;code text;
@@ -110,9 +117,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 DECLARE vid uuid;k text:=_request->>'kind';
 BEGIN
  IF k='other_income' THEN
-  PERFORM set_config('bizsathi.allow_other_income','on',true);
-  vid:=public.post_accounting_voucher(_request);
-  PERFORM set_config('bizsathi.allow_other_income','off',true);
+  vid:=public.post_accounting_voucher_internal(_request,true);
   PERFORM public.pa_tag_income((_request->>'businessId')::uuid,vid,_account);
  ELSIF k='expense' THEN
   vid:=public.post_accounting_voucher(_request);
