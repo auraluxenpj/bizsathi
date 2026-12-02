@@ -51,7 +51,7 @@ BEGIN
  RAISE NOTICE 'BANK_REVERSAL_DEBUG income=% reversal=% rows=%',income_id,rev_id,(SELECT jsonb_agg(jsonb_build_object('source_id',source_id,'account_id',account_id,'amount',amount)) FROM public.account_movements WHERE source_type='voucher' AND source_id IN(income_id,rev_id));
  ASSERT (SELECT coalesce(sum(amount),0) FROM public.account_movements WHERE source_type='voucher' AND source_id IN(income_id,rev_id))=0,'Full reversal restores the bank sub-ledger';
  ASSERT (SELECT sum(debit)-sum(credit) FROM public.commerce_journal_entries WHERE source_id IN(income_id,rev_id))=0,'Original and reversal journals remain balanced';
- ASSERT (SELECT count(*) FROM public.accounting_vouchers WHERE business_id=b AND kind='other_income')=1,'One immutable income voucher recorded';
+ ASSERT (SELECT count(*) FROM public.accounting_vouchers WHERE business_id=b AND kind='other_income')=2,'Both bank and cash income vouchers remain recorded';
 END $test$;
 ROLLBACK;
 \echo OTHER INCOME VOUCHER TESTS PASSED
