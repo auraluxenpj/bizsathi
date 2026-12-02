@@ -50,6 +50,7 @@ Status: implementation not yet complete; no production changes made.
 
 ### Privileged control-plane records
 
+- `src/lib/team-access.functions.ts` additionally creates/revokes team invitations and grants/revokes branch delegations through dedicated RPCs. These changes alter authority boundaries and require a dedicated security-governance workflow, not the ordinary record-change adapter.
 Business registration, branch creation, invitations, member activation/removal, role templates, custom access-role definitions/assignments, member permission denials and branch grants are mutated through `src/lib/business.functions.ts` and security RPCs. These are not ordinary business data rows: they require a dedicated owner/admin governance policy with escalation protection, actor separation where appropriate, and immutable security audit. They must not be granted to the generic record adapter. Authentication profiles, security memberships/role assignment, branch access, platform-owner records and internal security controls remain separately governed.
 
 ## Scope distinctions
@@ -59,6 +60,7 @@ Business registration, branch creation, invitations, member activation/removal, 
 - Authentication profiles, security memberships/role assignment, branch access, platform-owner records and internal security controls need their own privileged administration policies; they must not be routed through a generic business-record executor.
 - Service-role integrations and scheduled syncs are not user approval requests, but must be separately inventoried, authenticated, idempotent and audited. Example: the public Auraluxe product-image sync updates product image references using a service-role client.
 - System cleanup (for example, login-throttle retention) is not a user-created record change and should remain a narrowly scoped maintenance function.
+- `src/lib/website-sync.server.ts` and `src/lib/auraluxe-import-trigger.ts` are service-side integration surfaces; their write effects must be followed into their RPCs/triggers and protected by integration authentication, idempotency and append-only sync evidence. They are not user-requested edits and must not be exposed through the normal approval inbox.
 - Existing module-specific approvals remain authoritative for their domain until a reviewed migration maps their request/decision history into the common audit view. Do not duplicate execution or bypass them.
 
 ## Security and architecture constraints confirmed
