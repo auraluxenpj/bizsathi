@@ -13,6 +13,11 @@ export function reportColumns(rows:ReportRow[]){return [...new Set(rows.flatMap(
 export function exportReportRows(rows:ReportRow[],context:Record<string,string>){const columns=reportColumns(rows);return rows.map(row=>({...context,...Object.fromEntries(columns.map(key=>[key,row[key]??'']))}));}
 export function reportSummary(rows:ReportRow[],view:ReportInput['view']):Record<string,string>{
  if(view==='profit')return {'Net profit':rows.find(r=>r['Line']==='Net profit')?.['Amount']??'0.00'};
+ if(view==='staff'){
+  const sum=(field:string)=>rows.reduce((n,r)=>n.plus(r[field]??0),new Decimal(0));
+  const transactions=new Set(rows.map(r=>r['Transaction key']).filter(Boolean)).size;
+  return {'Transactions':String(transactions),'Sales net of returns':sum('Amount').toFixed(2),'Purchases net of returns':rows.filter(r=>['Purchase bill','Purchase return'].includes(r['Type'])).reduce((n,r)=>n.plus(r['Amount']??0),new Decimal(0)).toFixed(2),'Payments received':sum('Money in').toFixed(2),'Payments paid':sum('Money out').toFixed(2),'Expenses posted':rows.filter(r=>r['Type']==='Expense posted').reduce((n,r)=>n.plus(r['Amount']??0),new Decimal(0)).toFixed(2),'Stock received (qty)':rows.filter(r=>r['Type']==='Stock received').reduce((n,r)=>n.plus(r['Quantity']??0),new Decimal(0)).toFixed(3),'Stock issued (qty)':rows.filter(r=>r['Type']==='Stock issued').reduce((n,r)=>n.plus(r['Quantity']??0),new Decimal(0)).toFixed(3)};
+ }
  if(view==='income_expense'){const income=rows.filter(r=>r['Type']==='Income').reduce((n,r)=>n.plus(r['Amount']??0),new Decimal(0));const expense=rows.filter(r=>r['Type']==='Expense').reduce((n,r)=>n.plus(r['Amount']??0),new Decimal(0));const count=rows.reduce((n,r)=>n+Number(r['Transaction count']??0),0);return {'Total income':income.toFixed(2),'Total expenses':expense.toFixed(2),'Net operating result':income.minus(expense).toFixed(2),'Transactions':String(count)};}
  if(view==='itemdetail'){const movements=rows.filter(r=>r['Activity']==='Stock movement');const incoming=movements.filter(r=>r['Type']==='Stock In').reduce((n,r)=>n.plus(r['Quantity']??0),new Decimal(0));const outgoing=movements.filter(r=>r['Type']==='Stock Out').reduce((n,r)=>n.plus(r['Quantity']??0),new Decimal(0));return {'Stock received':incoming.toFixed(3),'Stock issued':outgoing.toFixed(3),'Net stock movement':incoming.minus(outgoing).toFixed(3)};}
 
@@ -38,7 +43,7 @@ export function reportSummary(rows:ReportRow[],view:ReportInput['view']):Record<
    [closing.lte(0)?'Business owes supplier':'Supplier advance / credit']:closing.abs().toFixed(2),
   };
  }
- const columns:Partial<Record<ReportInput['view'],string[]>>={sales:['Net','Tax','Total'],purchases:['Net','Tax','Total'],discounts:['Discount amount'],purchase_tax:['Tax'],income_expense:['Amount'],itemdetail:['Quantity'],outstanding:['Outstanding / credit'],receivables:['Outstanding / credit'],payables:['Outstanding / credit'],expenses:['Net'],stock:['Quantity'],staff:['Invoices','Sales amount','Payments collected'],sizes:['Net Qty'],costing:['On hand','Reference amount at catalogue prices (not valuation)'],valuation:['Inventory value'],daybook:['Money in','Money out'],cash:['In','Out'],bank:['In','Out'],ledger:['Debit','Credit'],statement:['Debit','Credit'],customer:['Debit','Credit'],supplier:['Debit','Credit'],cashbook:['Debit','Credit'],cashflow:['Debit','Credit'],trial:['Debit','Credit'],accounts:['Debit','Credit'],vat:['Debit','Credit']};
+ const columns:Partial<Record<ReportInput['view'],string[]>>={sales:['Net','Tax','Total'],purchases:['Net','Tax','Total'],discounts:['Discount amount'],purchase_tax:['Tax'],income_expense:['Amount'],itemdetail:['Quantity'],outstanding:['Outstanding / credit'],receivables:['Outstanding / credit'],payables:['Outstanding / credit'],expenses:['Net'],stock:['Quantity'],staff:['Amount','Money in','Money out','Quantity'],sizes:['Net Qty'],costing:['On hand','Reference amount at catalogue prices (not valuation)'],valuation:['Inventory value'],daybook:['Money in','Money out'],cash:['In','Out'],bank:['In','Out'],ledger:['Debit','Credit'],statement:['Debit','Credit'],customer:['Debit','Credit'],supplier:['Debit','Credit'],cashbook:['Debit','Credit'],cashflow:['Debit','Credit'],trial:['Debit','Credit'],accounts:['Debit','Credit'],vat:['Debit','Credit']};
  if(view==='stock'){
   const total=(direction:string)=>rows.filter(r=>r['Direction']===direction).reduce((n,r)=>n.plus(r['Quantity']||0),new Decimal(0)).toFixed(3);
   return {'Stock In total':total('Stock In'),'Stock Out total':total('Stock Out')};
@@ -273,7 +278,7 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
   const branchName=(id:string)=>s.branches.find(b=>b.id===id)?.name??id;
   const docType:Record<string,string>={sale:'Sales invoice',sale_return:'Sales return',purchase:'Purchase bill',purchase_return:'Purchase return'};
   for(const d of docsIn.filter(d=>docType[d.kind]&&staffSelected(d.actor_id))){
-   const isSale=d.kind==='sale'||d.kind==='sale_return';const isReturn=d.kind.endsWith('_return');
+   const isReturn=d.kind.endsWith('_return');
    const amount=new Decimal(d.total).times(isReturn?-1:1);
    if(!selected(d.kind))continue;
    rows.push({Date:d.document_date,Type:docType[d.kind]!,Reference:d.reference,'Staff member':actor(d.actor_id),Party:partyName(d.party_id),Amount:D(amount),'Money in':'','Money out':'',Quantity:'',Branch:branchName(d.branch_id),Reason:'Confirmed document', 'Source type':'document','Source ID':d.id,'Transaction key':d.id});
@@ -292,7 +297,6 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
   }
   for(const m of s.movements.filter(m=>inScope(m)&&m.movement_date>=f.from&&m.movement_date<=f.to&&staffSelected(m.actor_id))){
    const qty=new Decimal(m.quantity);const key=qty.gte(0)?'stock_in':'stock_out';if(!selected(key))continue;
-   const variant=s.variants.find(v=>v.id===m.variant_id);
    rows.push({Date:m.movement_date,Type:qty.gte(0)?'Stock received':'Stock issued',Reference:m.reference,'Staff member':actor(m.actor_id),Party:'',Amount:'','Money in':'','Money out':'',Quantity:qty.abs().toFixed(3),Branch:branchName(m.branch_id),Reason:m.reason, 'Source type':'stock','Source ID':m.id,'Transaction key':m.id});
   }
   rows.sort((a,b)=>a.Date.localeCompare(b.Date)||a.Type.localeCompare(b.Type)||a.Reference.localeCompare(b.Reference));
