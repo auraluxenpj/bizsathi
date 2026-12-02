@@ -6,6 +6,7 @@ on:
     branches: [main, migration/cloudflare-workers-v2]
     paths:
       - "drizzle/migrations/**"
+      - "supabase/migrations/**"
       - "supabase/tests/**"
       - ".github/workflows/sql-security.yml"
       - ".github/scripts/**"
@@ -104,6 +105,7 @@ jobs:
             supabase/tests/cashier_rls.sql \
             supabase/tests/website_inventory_reservations.sql \
             supabase/tests/auraluxe_catalogue_authority.sql \
+            supabase/tests/publication_only_catalogue_outbox.sql \
             supabase/tests/auraluxe_catalogue_mapping_persistence.sql \
             supabase/tests/auraluxe_size_authority.sql \
             supabase/tests/rental_property_management.sql; do
