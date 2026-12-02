@@ -8,7 +8,7 @@ const BIZ = '55555555-5555-4555-8555-555555555555'; const ME = '66666666-6666-46
 const ctx = vi.hoisted(() => ({ role: 'owner' }));
 const fns = vi.hoisted(() => ({
   saveNote: vi.fn(async (_: unknown) => ({ id: 'x' })), deleteNote: vi.fn(async (_: unknown) => ({ id: 'x' })),
-  registerBill: vi.fn(async (_: unknown) => ({ id: 'b' })), requestBillMetaChange: vi.fn(async (_: unknown) => ({ requestId: 'r1' })), decideBillMetaChange: vi.fn(async (_: unknown) => ({ decisionId: 'd1' })), executeBillMetaChange: vi.fn(async (_: unknown) => ({ executionId: 'e1' })),
+  registerBill: vi.fn(async (_: unknown) => ({ id: 'b' })), requestBillMetaChange: vi.fn(async (_: unknown) => ({ requestId: 'r1' })), requestBillDelete: vi.fn(async (_: unknown) => ({ requestId: 'r2' })), executeBillDeleteChange: vi.fn(async (_: unknown) => ({ executionId: 'e2' })), decideBillMetaChange: vi.fn(async (_: unknown) => ({ decisionId: 'd1' })), executeBillMetaChange: vi.fn(async (_: unknown) => ({ executionId: 'e1' })),
   rename: vi.fn(async (_: unknown) => ({ changed: 2 })),
   upload: vi.fn(async (_p: string, _f: unknown, _o: unknown) => ({ error: null as unknown })), remove: vi.fn(async (_: unknown) => ({ error: null })),
 }));
@@ -23,7 +23,8 @@ vi.mock('@/lib/inventory-queries', () => ({ businessQuery: { queryKey: ['busines
 vi.mock('@/lib/workspace.functions', () => ({
   listNotes: async () => ({ notes, userId: ME }), saveNote: (a: unknown) => fns.saveNote(a), deleteNote: (a: unknown) => fns.deleteNote(a),
   listBills: async () => ({ bills, userId: ME }), registerBill: (a: unknown) => fns.registerBill(a),
-  requestBillMetaChange: (a: unknown) => fns.requestBillMetaChange(a), listBillRecordChangeRequests: async () => [],
+  requestBillMetaChange: (a: unknown) => fns.requestBillMetaChange(a), requestBillDelete: (a: unknown) => fns.requestBillDelete(a),
+  executeBillDeleteChange: (a: unknown) => fns.executeBillDeleteChange(a), listBillRecordChangeRequests: async () => [],
   decideBillMetaChange: (a: unknown) => fns.decideBillMetaChange(a), executeBillMetaChange: (a: unknown) => fns.executeBillMetaChange(a),
   listItemCategories: async () => ({ categories: [{ name: '', count: 1 }, { name: 'Accessories', count: 3 }, { name: 'Clothes', count: 5 }] }), renameItemCategory: (a: unknown) => fns.rename(a),
 }));
