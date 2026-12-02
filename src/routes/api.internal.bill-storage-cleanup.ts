@@ -30,7 +30,7 @@ export const Route = createFileRoute('/api/internal/bill-storage-cleanup')({
       let completed = 0, failed = 0;
       for (const row of rows) {
         if (!row || typeof row.id !== 'string' || typeof row.storage_path !== 'string'
-          || !/^[0-9a-f-]{36}\//i.test(row.storage_path)) {
+          || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\//i.test(row.storage_path)) {
           failed += 1;
           if (typeof row?.id === 'string') await db.rpc('fail_bill_storage_cleanup', {
             _id: row.id, _lease: lease, _error: 'Invalid tenant-prefixed bill storage path',
