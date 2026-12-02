@@ -69,7 +69,7 @@ BEGIN
   INSERT INTO public.parties(id,business_id,kind,name,phone,email,address,pan_vat_number,category,is_active)
   VALUES (credit_party_id,business_id,'customer','Credit Candidate','9800000002','','','','Retail',true);
 
-  v_request_id := public.request_party_record_change(
+  v_v_request_id := public.request_party_record_change(
     business_id,party_id,'edit',
     '{"name":"After Name","phone":"9811111111","address":"New address"}'::jsonb,
     'Correct contact details against verified customer information',
@@ -97,7 +97,7 @@ BEGIN
   EXECUTE 'RESET ROLE';
   ASSERT inbox_count=0,'Direct request-table SELECT does not expose contact snapshots without customers.view permission';
   PERFORM set_config('request.jwt.claims',json_build_object('sub',admin_id,'role','authenticated')::text,true);
-  duplicate_request_id := public.request_party_record_change(
+  duplicate_v_request_id := public.request_party_record_change(
     business_id,party_id,'edit',
     '{"name":"After Name","phone":"9811111111","address":"New address"}'::jsonb,
     'Correct contact details against verified customer information',
@@ -105,7 +105,7 @@ BEGIN
   );
   ASSERT duplicate_request_id=v_request_id,'Repeated request with the same idempotency key returns the original request';
 
-  stale_request_id := public.request_party_record_change(
+  stale_v_request_id := public.request_party_record_change(
     business_id,stale_party_id,'edit',
     '{"name":"Proposed Name"}'::jsonb,
     'Correct the name after reviewing the customer record',
@@ -136,7 +136,7 @@ BEGIN
   ),'Execution evidence links to the approved decision';
   PERFORM set_config('request.jwt.claims',json_build_object('sub',limited_id,'role','authenticated')::text,true);
   EXECUTE 'SET LOCAL ROLE authenticated';
-  SELECT count(*) INTO inbox_count FROM public.record_change_requests WHERE id=request_id;
+  SELECT count(*) INTO inbox_count FROM public.record_change_requests WHERE id=v_request_id;
   SELECT count(*) INTO decision_count FROM public.record_change_decisions WHERE record_change_decisions.request_id=v_request_id;
   SELECT count(*) INTO execution_count FROM public.record_change_executions WHERE record_change_executions.request_id=v_request_id;
   EXECUTE 'RESET ROLE';
@@ -155,7 +155,7 @@ BEGIN
   DELETE FROM public.business_access_role_permissions rp
   WHERE rp.business_id='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01'::uuid AND rp.role_id=limited_role_id AND rp.permission='customers.edit';
   PERFORM set_config('request.jwt.claims',json_build_object('sub',admin_id,'role','authenticated')::text,true);
-  deactivation_guard_request_id := public.request_party_record_change(
+  deactivation_guard_v_request_id := public.request_party_record_change(
     business_id,stale_party_id,'delete',NULL,
     'Deactivate a duplicate customer after checking the source record',
     'party-deactivate-guard-0001'
@@ -176,14 +176,14 @@ BEGIN
   ),'Deactivation cannot be approved by an actor lacking the edit permission required by the update trigger';
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',admin_id,'role','authenticated')::text,true);
-  request_id := public.request_party_record_change(
+  v_request_id := public.request_party_record_change(
     business_id,party_id,'delete',NULL,
     'Deactivate duplicate customer contact after confirming the surviving record',
     'party-deactivate-test-0001'
   );
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
-  v_decision_id := public.decide_record_change_request(request_id,'approved','Confirmed duplicate contact');
-  execution_id := public.execute_party_record_change(request_id,'party-deactivate-exec-0001');
+  v_decision_id := public.decide_record_change_request(v_request_id,'approved','Confirmed duplicate contact');
+  execution_id := public.execute_party_record_change(v_request_id,'party-deactivate-exec-0001');
   ASSERT (SELECT is_active=false FROM public.parties WHERE id=party_id),
     'Approved delete performs soft deactivation rather than physical deletion';
   ASSERT EXISTS(
@@ -192,13 +192,13 @@ BEGIN
   ),'Deactivation execution is recorded against its approval';
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',admin_id,'role','authenticated')::text,true);
-  request_id := public.request_party_record_change(
+  v_request_id := public.request_party_record_change(
     business_id,credit_party_id,'edit','{"credit_limit":5000.00}'::jsonb,
     'Set a verified credit limit for this customer account','party-credit-limit-test-0001'
   );
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
-  v_decision_id := public.decide_record_change_request(request_id,'approved','Credit terms checked against signed approval');
-  execution_id := public.execute_party_record_change(request_id,'party-credit-limit-exec-0001');
+  v_decision_id := public.decide_record_change_request(v_request_id,'approved','Credit terms checked against signed approval');
+  execution_id := public.execute_party_record_change(v_request_id,'party-credit-limit-exec-0001');
   ASSERT (SELECT credit_limit=5000.00 FROM public.parties WHERE id=credit_party_id),
     'Approved credit-limit edit is executed through the same typed approval ledger';
   ASSERT EXISTS(SELECT 1 FROM public.record_change_executions e WHERE e.id=execution_id AND e.outcome='executed' AND e.decision_id=v_decision_id),
