@@ -31,7 +31,7 @@ const commerce = () => ({
 vi.mock('@tanstack/react-start', async (importOriginal) => ({ ...(await importOriginal<typeof import('@tanstack/react-start')>()), useServerFn: (f: unknown) => f }));
 vi.mock('@/components/permission-checklist',()=>({useCan:()=>()=>true,PermissionChecklist:()=>null,usePermissionDenials:()=>({data:{userId:'test-user',denials:[],roleDenials:[]},isSuccess:true})}));
 vi.mock('@/lib/commerce.functions', () => ({ getLoyaltyBalance:async()=>({points:0}),getCommerce: async () => commerce(), confirmDocument: (a: unknown) => confirm(a), findCommerceDocument: vi.fn(), createTradingPeriod: (a: unknown) => createPeriod(a), recordCounter: (a: unknown) => counter(a), recordPayment: vi.fn(), saveTradingSettings: vi.fn() }));
-vi.mock('@/lib/accounts.functions', () => ({ getAccountBalances: async () => ({ accounts: acct.list, unassigned: { cash: 0, bank: 0, wallet: 0 } }), confirmDocumentTagged: (a: unknown) => acct.tagged(a), recordPaymentTagged: vi.fn(), postVoucherTagged: (a: unknown) => acct.voucher(a), createAccount: vi.fn(), adjustAccount: vi.fn(), transferBetweenAccounts: vi.fn() }));
+vi.mock('@/lib/accounts.functions', () => ({ getAccountBalances: async () => ({ accounts: acct.list, unassigned: { cash: 0, bank: 0, wallet: 0 } }), confirmDocumentTagged: (a: unknown) => acct.tagged(a), recordPaymentTagged: vi.fn(), postVoucherTagged: (a: unknown) => acct.voucher(a), postOtherIncomeVoucherTagged: (a: unknown) => acct.voucher(a), createAccount: vi.fn(), adjustAccount: vi.fn(), transferBetweenAccounts: vi.fn() }));
 vi.mock('@/lib/business.functions', () => ({ reissueInvitation: vi.fn(), getMemberPermissions:async()=>({userId:ID.user,denials:[]}), getBusinessAccess: async () => ({ branches: [{ id: ID.br, name: 'Main', is_active: true }] }), listBusinesses: async () => [{ id: ID.biz, name: 'Auraluxe', role: 'owner' }] }));
 vi.mock('@/lib/inventory.functions', () => ({ getInventory: async () => ({
   movements: [{ variant_id: ID.v1, branch_id: ID.br, quantity: 3 }, { variant_id: ID.v2, branch_id: ID.br, quantity: 4 }],
@@ -317,6 +317,23 @@ describe('Paying an expense from a named account', () => {
     const sent = (acct.voucher.mock.calls[0]![0] as { data: { accountId: string; request: { kind: string; lines: { account: string; debit: string; credit: string }[] } } }).data;
     expect(sent.accountId).toBe(ACC.bank);
     expect(sent.request).toMatchObject({ kind: 'expense', lines: [{ debit: '4000', credit: '0' }, { account: 'bank', debit: '0', credit: '4000' }] });
+  });
+  it('posts non-invoice other income to the selected named account', async () => {
+    acct.list = [{ id: ACC.bank, name: 'Himalayan Bank', kind: 'bank', isActive: true, balance: 5000 }];
+    mount(<VoucherWorkspace businessId={ID.biz} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Other income' }));
+    const pick = await screen.findByLabelText('Received into account');
+    fireEvent.change(pick, { target: { value: ACC.bank } });
+    fireEvent.change(screen.getByLabelText('Voucher reference'), { target: { value: 'INC-11' } });
+    fireEvent.change(screen.getByLabelText('Voucher reason'), { target: { value: 'Bank interest' } });
+    fireEvent.change(screen.getByLabelText('Other income amount'), { target: { value: '125' } });
+    expect(screen.getByText(/non-invoice, non-VAT income/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Review voucher/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm posting' }));
+    await waitFor(() => expect(acct.voucher).toHaveBeenCalledTimes(1));
+    const sent = (acct.voucher.mock.calls[0]![0] as { data: { accountId: string; request: { kind: string; lines: { account: string; debit: string; credit: string }[] } } }).data;
+    expect(sent.accountId).toBe(ACC.bank);
+    expect(sent.request).toMatchObject({ kind: 'other_income', lines: [{ account: 'bank', debit: '125', credit: '0' }, { account: 'income_other', debit: '0', credit: '125' }] });
   });
   it('has no account picker until accounts exist', async () => {
     mount(<VoucherWorkspace businessId={ID.biz} />);
