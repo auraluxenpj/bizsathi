@@ -12,7 +12,7 @@ export function paginateRows(rows:ReportRow[],page:number,all:boolean){const act
 export function reportColumns(rows:ReportRow[]){return [...new Set(rows.flatMap(r=>Object.keys(r)))];}
 export function exportReportRows(rows:ReportRow[],context:Record<string,string>){const columns=reportColumns(rows);return rows.map(row=>({...context,...Object.fromEntries(columns.map(key=>[key,row[key]??'']))}));}
 export function reportSummary(rows:ReportRow[],view:ReportInput['view']):Record<string,string>{
- const columns:Partial<Record<ReportInput['view'],string[]>>={sales:['Net','Tax','Total'],purchases:['Net','Tax','Total'],outstanding:['Outstanding / credit'],receivables:['Outstanding / credit'],payables:['Outstanding / credit'],expenses:['Net'],stock:['Quantity'],staff:['Invoices','Sales amount','Payments collected'],sizes:['Net Qty'],daybook:['Money in','Money out'],cash:['In','Out'],bank:['In','Out'],ledger:['Debit','Credit'],statement:['Debit','Credit'],customer:['Debit','Credit'],supplier:['Debit','Credit'],cashbook:['Debit','Credit'],cashflow:['Debit','Credit'],trial:['Debit','Credit'],accounts:['Debit','Credit'],vat:['Debit','Credit']};
+ const columns:Partial<Record<ReportInput['view'],string[]>>={sales:['Net','Tax','Total'],purchases:['Net','Tax','Total'],outstanding:['Outstanding / credit'],receivables:['Outstanding / credit'],payables:['Outstanding / credit'],expenses:['Net'],stock:['Quantity'],staff:['Invoices','Sales amount','Payments collected'],sizes:['Net Qty'],costing:['On hand','Indicative stock cost'],daybook:['Money in','Money out'],cash:['In','Out'],bank:['In','Out'],ledger:['Debit','Credit'],statement:['Debit','Credit'],customer:['Debit','Credit'],supplier:['Debit','Credit'],cashbook:['Debit','Credit'],cashflow:['Debit','Credit'],trial:['Debit','Credit'],accounts:['Debit','Credit'],vat:['Debit','Credit']};
  return Object.fromEntries((columns[view]??[]).map(col=>[`${col} total`,rows.filter(r=>r['Type']!=='TOTAL').reduce((n,r)=>n.plus(r[col]||0),new Decimal(0)).toFixed(col==='Quantity'||col.includes('Qty')?3:2)]));
 }
 export type DocLines={id:string;kind:string;document_date:string;branch_id?:string;lines:unknown}[];
@@ -26,7 +26,8 @@ export function costOfGoods(docs:DocLines,fallback:Map<string,Decimal>=new Map()
  for(const d of docs.filter(d=>d.kind==='sale'||d.kind==='sale_return')){let cost=new Decimal(0),missing=0;for(const l of readL(d.lines)){const c=last(l.variantId,d.document_date)??fallback.get(l.variantId)??null;if(c)cost=cost.plus(c.times(l.quantity));else missing++;}byDoc.set(d.id,{cost:d.kind==='sale_return'?cost.neg():cost,missing});}
  return byDoc;
 }
-export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:DocLines=[],itemCosts:Map<string,Decimal>=new Map()){
+export type SyncedItemCost={purchasePrice:Decimal;sellingPrice:Decimal};
+export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:DocLines[]=[],itemCosts:Map<string,SyncedItemCost>=new Map(),canViewCosts=false){
  const actor=(id:string|undefined)=>s.users.find(u=>u.id===id)?.name??id??'Unattributed';
  const inScope=(r:{business_id:string;branch_id:string})=>r.business_id===f.businessId&&(!f.branchId||r.branch_id===f.branchId);
  const D=(v:Decimal.Value)=>new Decimal(v).toFixed(2);const done=(rows:ReportRow[],notice:string)=>({rows,totals:{debit:'0.00',credit:'0.00',difference:'0.00'},evidence:[],hasRecords:rows.length>0,notice});
@@ -66,9 +67,30 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
   }
   const sourceCounts=new Map<string,{purchases:number;receipts:number;sales:number;returns:number}>();
   for(const d of docLines.filter(d=>d.document_date<=f.to))for(const line of readL(d.lines)){const key=(d.branch_id??'')+':'+line.variantId;const old=sourceCounts.get(key)??{purchases:0,receipts:0,sales:0,returns:0};if(d.kind==='purchase')old.purchases++;if(d.kind==='goods_receipt')old.receipts++;if(d.kind==='sale')old.sales++;if(d.kind==='sale_return'||d.kind==='purchase_return')old.returns++;sourceCounts.set(key,old);}
-  const rows:ReportRow[]=[...buckets.values()].filter(v=>v.quantity.gt(0)||v.movements>0).map(v=>{const product=variants.get(v.variantId);const docs=sourceCounts.get(v.branchId+':'+v.variantId)??sourceCounts.get(':'+v.variantId)??{purchases:0,receipts:0,sales:0,returns:0};return {'Branch':branchNames.get(v.branchId)??v.branchId,'Product':product?.name??'Unknown product','SKU':product?.sku??v.variantId,'On hand':v.quantity.toFixed(3),'Stock movements':String(v.movements),'Manual stock entries':String(v.manual),'Commerce movements':String(v.commerce),'Purchase lines':String(docs.purchases),'Goods receipt lines':String(docs.receipts),'Sale lines':String(docs.sales),'Return lines':String(docs.returns),'Cost status':v.quantity.gt(0)?'Unvalued · no cost ledger':'No stock remaining','Last stock movement':v.lastMovement};}).sort((a,b)=>String(a.Branch).localeCompare(String(b.Branch))||String(a.Product).localeCompare(String(b.Product))||String(a.SKU).localeCompare(String(b.SKU)));
-  const active=[...buckets.values()].filter(v=>v.quantity.gt(0));const withActivity=buckets.size;const movementTotal=[...buckets.values()].reduce((n,v)=>n+v.movements,0);const saleLines=[...sourceCounts.values()].reduce((n,v)=>n+v.sales,0);const receiptLines=[...sourceCounts.values()].reduce((n,v)=>n+v.receipts,0);const purchaseLines=[...sourceCounts.values()].reduce((n,v)=>n+v.purchases,0);
-  return done(rows,`Read-only costing readiness audit through ${f.to}. ${active.length} branch/SKU positions currently have stock; ${withActivity} positions have movement history; ${movementTotal} stock movements reviewed. Purchase lines: ${purchaseLines}; goods receipt lines: ${receiptLines}; sale lines: ${saleLines}. No historical cost ledger exists, so stock with remaining quantity is marked unvalued. Catalogue purchase prices are deliberately not used as proof of historical cost. This audit does not change stock or accounting records.`);
+  const rows:ReportRow[]=[...buckets.values()].filter(v=>v.quantity.gt(0)||v.movements>0).map(v=>{
+   const product=variants.get(v.variantId);
+   const docs=sourceCounts.get(v.branchId+':'+v.variantId)??sourceCounts.get(':'+v.variantId)??{purchases:0,receipts:0,sales:0,returns:0};
+   const cost=itemCosts.get(v.variantId);
+   const costFields:ReportRow=canViewCosts?{
+    'Purchase cost (synced)':cost?cost.purchasePrice.toFixed(2):'Missing',
+    'Indicative stock cost':cost&&cost.purchasePrice.gt(0)?v.quantity.times(cost.purchasePrice).toFixed(2):'',
+    'Cost check':!cost?'Missing synced purchase price':cost.purchasePrice.gt(cost.sellingPrice)?'Review: cost exceeds selling price':'Synced price · indicative'
+   }:{};
+   return {'Branch':branchNames.get(v.branchId)??v.branchId,'Product':product?.name??'Unknown product','SKU':product?.sku??v.variantId,'On hand':v.quantity.toFixed(3),'Stock movements':String(v.movements),'Manual stock entries':String(v.manual),'Commerce movements':String(v.commerce),'Purchase lines':String(docs.purchases),'Goods receipt lines':String(docs.receipts),'Sale lines':String(docs.sales),'Return lines':String(docs.returns),...costFields,'Cost status':!canViewCosts?'Cost details restricted':v.quantity.gt(0)?(cost?'Synced price · indicative':'Missing synced purchase price'):'No stock remaining','Last stock movement':v.lastMovement};
+  }).sort((a,b)=>String(a.Branch).localeCompare(String(b.Branch))||String(a.Product).localeCompare(String(b.Product))||String(a.SKU).localeCompare(String(b.SKU)));
+  const active=[...buckets.values()].filter(v=>v.quantity.gt(0));
+  const withActivity=buckets.size;
+  const movementTotal=[...buckets.values()].reduce((n,v)=>n+v.movements,0);
+  const saleLines=[...sourceCounts.values()].reduce((n,v)=>n+v.sales,0);
+  const receiptLines=[...sourceCounts.values()].reduce((n,v)=>n+v.receipts,0);
+  const purchaseLines=[...sourceCounts.values()].reduce((n,v)=>n+v.purchases,0);
+  const costed=active.filter(v=>itemCosts.has(v.variantId));
+  const missing=active.length-costed.length;
+  const aboveSelling=costed.filter(v=>{const c=itemCosts.get(v.variantId)!;return c.purchasePrice.gt(c.sellingPrice);}).length;
+  const indicativeValue=costed.reduce((sum,v)=>sum.plus(v.quantity.times(itemCosts.get(v.variantId)!.purchasePrice)),new Decimal(0));
+  const base=`Read-only costing readiness audit through ${f.to}. ${active.length} branch/SKU positions currently have stock; ${withActivity} positions have movement history; ${movementTotal} stock movements reviewed. Purchase lines: ${purchaseLines}; goods receipt lines: ${receiptLines}; sale lines: ${saleLines}. No stock or accounting records are changed.`;
+  if(!canViewCosts)return done(rows,`${base} Purchase cost details are restricted to members with purchase-price permission.`);
+  return done(rows,`${base} Current synced purchase prices cover ${costed.length} stocked positions; ${missing} are missing a cost and ${aboveSelling} have purchase cost above selling price and need review. Indicative stock cost: ${s.currency} ${indicativeValue.toFixed(2)}. This is an estimate from current catalogue prices, not a historical cost ledger or posted inventory valuation.`);
  }
  if(f.view==='valuation')return done([],unavailableReports.valuation!);
  const J=s.journals.filter(j=>inScope(j));const accBal=(test:(c:string)=>boolean,to=f.to)=>J.filter(j=>test(j.account_code)&&j.entry_date<=to).reduce((n,j)=>n.plus(j.debit).minus(j.credit),new Decimal(0));
