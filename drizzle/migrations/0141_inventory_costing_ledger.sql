@@ -483,6 +483,16 @@ BEGIN
     event_kind:='website_sale'; event_actor:=NULL; movement_reason:='Website stock acknowledgement';
   ELSIF TG_TABLE_NAME='website_inventory_return_movements' THEN
     event_kind:='website_return'; event_actor:=NULL; movement_reason:='Website accepted return';
+    SELECT e.unit_cost INTO unit_cost
+      FROM public.website_inventory_returns r
+      JOIN public.website_inventory_movements wm
+        ON wm.business_id=r.business_id AND wm.reservation_id=r.reservation_id
+       AND wm.variant_id=v
+      JOIN public.inventory_cost_events e
+        ON e.source_table='website_inventory_movements' AND e.source_id=wm.id
+       AND e.event_type='website_sale' AND e.valuation_status='valued'
+     WHERE r.business_id=b AND r.id=NEW.return_id
+     ORDER BY e.event_at,e.id LIMIT 1;
   ELSE
     RAISE EXCEPTION 'Unsupported inventory cost source table';
   END IF;
@@ -509,7 +519,7 @@ BEGIN
   ELSIF p.valuation_status='unvalued' THEN
     event_status:='unvalued';
   ELSE
-    IF event_kind IN ('opening','receipt','positive_adjustment','sales_return','transfer_in') THEN
+    IF event_kind IN ('opening','receipt','positive_adjustment','sales_return','website_return','transfer_in') THEN
       IF event_kind='transfer_in' THEN
         SELECT sm.id INTO transfer_source
           FROM public.stock_movements sm
