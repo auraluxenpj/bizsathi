@@ -17,7 +17,7 @@ import { formatBsAd, todayAd } from '@/lib/format';
 import { compressImageToWebp } from '@/lib/image-compression';
 
 function Viewer({ ctx, bill, mine, onClose, onSubmitted }: {
-  ctx: WorkspaceContext; bill: BillRow; mine: boolean; onClose: () => void; onSubmitted: () => void;
+  ctx: WorkspaceContext; bill: BillRow; mine: boolean; onClose: () => void; onSubmitted: (operation: 'edit' | 'delete') => void;
 }) {
   const request = useServerFn(requestBillMetaChange);
   const [caption, setCaption] = useState(bill.caption);
@@ -32,7 +32,7 @@ function Viewer({ ctx, bill, mine, onClose, onSubmitted }: {
       businessId: ctx.businessId, billId: bill.id, reason: deleteReason,
       idempotencyKey: crypto.randomUUID(),
     } }),
-    onSuccess: () => { onSubmitted(); onClose(); },
+    onSuccess: () => { onSubmitted('delete'); onClose(); },
     onError: e => setError(e instanceof Error ? e.message : 'Could not submit the deletion request.'),
   });
   const saving = useMutation({
@@ -44,7 +44,7 @@ function Viewer({ ctx, bill, mine, onClose, onSubmitted }: {
       },
       reason, idempotencyKey: crypto.randomUUID(),
     } }),
-    onSuccess: () => { onSubmitted(); onClose(); },
+    onSuccess: () => { onSubmitted('edit'); onClose(); },
     onError: e => setError(e instanceof Error ? e.message : 'Could not submit the change request.'),
   });
   return <Dialog open onOpenChange={o => { if (!o) onClose(); }}>
@@ -184,7 +184,7 @@ function Body({ ctx }: { ctx: WorkspaceContext }) {
           <span className="flex h-32 items-center justify-center bg-secondary/40">{b.url && b.mime_type !== 'application/pdf' ? <img src={b.url} alt={b.caption || 'Bill'} loading="lazy" className="size-full object-cover" /> : <FileText className="size-8 text-muted-foreground" />}</span>
           <span className="block p-3"><span className="block truncate text-sm font-medium">{b.caption || 'Untitled bill'}</span><span className="block text-xs text-muted-foreground">{formatBsAd(b.bill_date)}</span></span></button></li>)}
         {!bills.data.bills.length && <li className="col-span-full rounded-2xl border border-dashed px-4 py-12 text-center text-sm text-muted-foreground">{ctx.canWrite ? 'No bills yet. Photograph a bill to keep it here.' : 'No bills yet.'}</li>}</ul>}
-    {open && <Viewer key={open.id} ctx={ctx} bill={open} mine={open.created_by === bills.data?.userId} onClose={() => setOpen(null)} onSubmitted={() => { setMessage('Bill metadata change submitted for authority approval.'); void approvals.refetch(); }} />}
+    {open && <Viewer key={open.id} ctx={ctx} bill={open} mine={open.created_by === bills.data?.userId} onClose={() => setOpen(null)} onSubmitted={operation => { setMessage(operation === 'delete' ? 'Bill deletion request submitted for authority approval.' : 'Bill metadata change submitted for authority approval.'); void approvals.refetch(); }} />}
   </>;
 }
 
