@@ -7,6 +7,7 @@ DECLARE
   business_id uuid := gen_random_uuid();
   action_id uuid := gen_random_uuid();
   request_id uuid := gen_random_uuid();
+  decision_id uuid;
   denied boolean;
 BEGIN
   INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
@@ -59,7 +60,8 @@ BEGIN
   -- Higher-authority owner can decide; the immutable event records the actor.
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
   INSERT INTO public.record_change_decisions(request_id,decision,decision_reason,actor_id)
-  VALUES (request_id,'approved','Verified against source documents',owner_id);
+  VALUES (request_id,'approved','Verified against source documents',owner_id)
+  RETURNING id INTO decision_id;
 
   denied := false;
   BEGIN
@@ -72,8 +74,7 @@ BEGIN
   INSERT INTO public.record_change_executions(
     request_id,decision_id,handler_key,outcome,source_version_before,source_version_after,
     idempotency_key,executed_by
-  ) SELECT request_id,id,'test_records.edit','executed','v1','v2','test-exec-0001',owner_id
-    FROM public.record_change_decisions d WHERE d.request_id=record_change_approval_test.request_id;
+  ) VALUES (request_id,decision_id,'test_records.edit','executed','v1','v2','test-exec-0001',owner_id);
 
   denied := false;
   BEGIN
