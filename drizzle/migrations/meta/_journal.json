@@ -631,6 +631,13 @@
       "when": 1796214000000,
       "tag": "0158_quotation_proposal_payload_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1796215000000,
+      "tag": "0159_bill_gallery_metadata_record_change_adapter",
+      "breakpoints": true
     }
   ]
 }
