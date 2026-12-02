@@ -26,6 +26,7 @@ DECLARE
   inbox_count integer;
   decision_count integer;
   execution_count integer;
+  party_action_count integer;
 BEGIN
   INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
   VALUES
@@ -51,6 +52,9 @@ BEGIN
 
   UPDATE public.record_change_action_registry SET is_active=true
   WHERE scope_kind='business' AND domain_code='parties';
+  SELECT count(*) INTO party_action_count FROM public.record_change_action_registry
+  WHERE scope_kind='business' AND domain_code='parties' AND is_active;
+  ASSERT party_action_count=5,'Exactly five reviewed typed party actions are available in the adapter test fixture';
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',admin_id,'role','authenticated')::text,true);
   ASSERT public.has_permission(business_id,'customers.edit'),'Admin has customer edit permission';
