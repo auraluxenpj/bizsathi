@@ -8,9 +8,9 @@ VALUES
   ('business','parties','customer_credit_limit_edit','edit','parties.customer.credit_limit',1,'customers.edit',false)
 ON CONFLICT (scope_kind,domain_code,action_code) DO NOTHING;
 
-CREATE SCHEMA IF NOT EXISTS private;
-REVOKE ALL ON SCHEMA private FROM PUBLIC,anon,authenticated;
-CREATE TABLE IF NOT EXISTS private.party_change_execution_context (
+CREATE SCHEMA IF NOT EXISTS record_change_private;
+REVOKE ALL ON SCHEMA record_change_private FROM PUBLIC,anon,authenticated,service_role;
+CREATE TABLE IF NOT EXISTS record_change_record_change_private.party_change_execution_context (
   backend_pid integer NOT NULL,
   transaction_id bigint NOT NULL,
   party_id uuid NOT NULL,
@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS private.party_change_execution_context (
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   PRIMARY KEY (backend_pid,transaction_id,party_id)
 );
-REVOKE ALL ON private.party_change_execution_context FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON record_change_private.party_change_execution_context FROM PUBLIC,anon,authenticated,service_role;
 
 CREATE OR REPLACE FUNCTION public.guard_party_approved_change()
 RETURNS trigger
@@ -35,7 +35,7 @@ BEGIN
     RAISE EXCEPTION 'Party identity, tenant, type and creation history are immutable';
   END IF;
   IF NOT EXISTS (
-    SELECT 1 FROM private.party_change_execution_context c
+    SELECT 1 FROM record_change_private.party_change_execution_context c
     WHERE c.backend_pid=pg_backend_pid()
       AND c.transaction_id=txid_current()
       AND c.party_id=OLD.id
@@ -215,7 +215,7 @@ BEGIN
     RETURN execution_id;
   END IF;
 
-  INSERT INTO private.party_change_execution_context(backend_pid,transaction_id,party_id,request_id,actor_id)
+  INSERT INTO record_change_private.party_change_execution_context(backend_pid,transaction_id,party_id,request_id,actor_id)
   VALUES(pg_backend_pid(),txid_current(),party_row.id,req.id,auth.uid());
 
   IF req.operation='edit' AND req.proposed_snapshot ? 'credit_limit' THEN
@@ -241,7 +241,7 @@ BEGIN
     IF next_version IS NULL THEN RAISE EXCEPTION 'Party is already inactive; no duplicate deactivation was applied'; END IF;
   END IF;
 
-  DELETE FROM private.party_change_execution_context
+  DELETE FROM record_change_private.party_change_execution_context
   WHERE backend_pid=pg_backend_pid() AND transaction_id=txid_current()
     AND party_id=party_row.id AND request_id=req.id AND actor_id=auth.uid();
 
