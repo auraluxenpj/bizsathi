@@ -11,14 +11,14 @@ export function reportContext(f:ReportInput,s:BusinessSnapshot){return{Report:re
 export function paginateRows(rows:ReportRow[],page:number,all:boolean){const actual=Math.min(page,Math.max(1,Math.ceil(rows.length/50)));return{rows:all?rows:rows.slice((actual-1)*50,actual*50),total:rows.length,page:actual};}
 export function reportColumns(rows:ReportRow[]){return [...new Set(rows.flatMap(r=>Object.keys(r)))];}
 export function exportReportRows(rows:ReportRow[],context:Record<string,string>){const columns=reportColumns(rows);return rows.map(row=>({...context,...Object.fromEntries(columns.map(key=>[key,row[key]??'']))}));}
-export function reportSummary(rows:ReportRow[],view:ReportInput['view']):Record<string,string>{
+export function reportSummary(rows:ReportRow[],view:ReportInput['view'],distinctTransactionCount?:number):Record<string,string>{
  if(view==='profit')return {'Net profit':rows.find(r=>r['Line']==='Net profit')?.['Amount']??'0.00'};
  if(view==='staff'){
   const sum=(field:string)=>rows.reduce((n,r)=>n.plus(r[field]||0),new Decimal(0));
   const transactions=new Set(rows.map(r=>r['Transaction key']).filter(Boolean)).size;
   return {'Transactions':String(transactions),'Sales net of returns':rows.filter(r=>['Sales invoice','Sales return'].includes(r['Type'])).reduce((n,r)=>n.plus(r['Amount']??0),new Decimal(0)).toFixed(2),'Purchases net of returns':rows.filter(r=>['Purchase bill','Purchase return'].includes(r['Type'])).reduce((n,r)=>n.plus(r['Amount']??0),new Decimal(0)).toFixed(2),'Payments received':sum('Money in').toFixed(2),'Payments paid':sum('Money out').toFixed(2),'Expenses posted':rows.filter(r=>r['Type']==='Expense posted').reduce((n,r)=>n.plus(r['Amount']??0),new Decimal(0)).toFixed(2),'Stock received (qty)':rows.filter(r=>r['Type']==='Stock received').reduce((n,r)=>n.plus(r['Quantity']??0),new Decimal(0)).toFixed(3),'Stock issued (qty)':rows.filter(r=>r['Type']==='Stock issued').reduce((n,r)=>n.plus(r['Quantity']??0),new Decimal(0)).toFixed(3)};
  }
- if(view==='income_expense'){const income=rows.filter(r=>r['Type']==='Income').reduce((n,r)=>n.plus(r['Amount']??0),new Decimal(0));const expense=rows.filter(r=>r['Type']==='Expense').reduce((n,r)=>n.plus(r['Amount']??0),new Decimal(0));const count=rows.reduce((n,r)=>n+Number(r['Transaction count']??0),0);return {'Total income':income.toFixed(2),'Total expenses':expense.toFixed(2),'Net operating result':income.minus(expense).toFixed(2),'Transactions':String(count)};}
+ if(view==='income_expense'){const income=rows.filter(r=>r['Type']==='Income').reduce((n,r)=>n.plus(r['Amount']??0),new Decimal(0));const expense=rows.filter(r=>r['Type']==='Expense').reduce((n,r)=>n.plus(r['Amount']??0),new Decimal(0));const count=distinctTransactionCount??rows.reduce((n,r)=>n+Number(r['Transaction count']??0),0);return {'Total income':income.toFixed(2),'Total expenses':expense.toFixed(2),'Net operating result':income.minus(expense).toFixed(2),'Transactions':String(count)};}
  if(view==='itemdetail'){const movements=rows.filter(r=>r['Activity']==='Stock movement');const incoming=movements.filter(r=>r['Type']==='Stock In').reduce((n,r)=>n.plus(r['Quantity']??0),new Decimal(0));const outgoing=movements.filter(r=>r['Type']==='Stock Out').reduce((n,r)=>n.plus(r['Quantity']??0),new Decimal(0));return {'Stock received':incoming.toFixed(3),'Stock issued':outgoing.toFixed(3),'Net stock movement':incoming.minus(outgoing).toFixed(3)};}
 
  if((view==='customer'||view==='supplier')&&rows.length){
@@ -97,7 +97,7 @@ export type SyncedItemCost={purchasePrice:Decimal;sellingPrice:Decimal};
 export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:DocLines[]=[],itemCosts:Map<string,SyncedItemCost>=new Map(),canViewCosts=false,costEvents:InventoryCostEventSnapshot[]=[]){
  const actor=(id:string|undefined)=>s.users.find(u=>u.id===id)?.name??id??'Unattributed';
  const inScope=(r:{business_id:string;branch_id:string})=>r.business_id===f.businessId&&(!f.branchId||r.branch_id===f.branchId);
- const D=(v:Decimal.Value)=>new Decimal(v).toFixed(2);const done=(rows:ReportRow[],notice:string)=>({rows,totals:{debit:'0.00',credit:'0.00',difference:'0.00'},evidence:[],hasRecords:rows.length>0,notice});
+ const D=(v:Decimal.Value)=>new Decimal(v).toFixed(2);const done=(rows:ReportRow[],notice:string,transactionCount?:number)=>({rows,totals:{debit:'0.00',credit:'0.00',difference:'0.00'},evidence:[],hasRecords:rows.length>0,notice,transactionCount});
  if(unavailableReports[f.view])return done([],unavailableReports[f.view]!);
  const stockRows=()=>{const bal=new Map<string,Decimal>();for(const m of s.movements.filter(m=>inScope(m)&&m.movement_date<=f.to))bal.set(m.branch_id+':'+m.variant_id,(bal.get(m.branch_id+':'+m.variant_id)??new Decimal(0)).plus(m.quantity));return s.variants.filter(v=>v.business_id===f.businessId&&v.is_active).map(v=>{const q=[...bal].filter(([key])=>key.endsWith(':'+v.id)).reduce((sum,[,value])=>sum.plus(value),new Decimal(0));return {Product:v.name,SKU:v.sku,'In stock':q.toFixed(3),Unit:v.unit,'Low stock level':new Decimal(v.reorder_level).toFixed(3),Status:q.lte(v.reorder_level)?'LOW STOCK':'OK'};});};
  if(f.view==='valuation'){
@@ -197,9 +197,10 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
   const add=(key:string,type:'Income'|'Expense',amount:Decimal,id:string)=>{const current=grouped.get(key)??{type,amount:new Decimal(0),ids:new Set<string>()};current.amount=current.amount.plus(amount);current.ids.add(id);grouped.set(key,current);};
   for(const d of docsIn.filter(d=>(d.kind==='sale'||d.kind==='sale_return')&&(!f.userId||d.actor_id===f.userId))){const sign=d.kind==='sale_return'?-1:1;add('Sales', 'Income',new Decimal(d.subtotal).times(sign),d.id);}
   const expenseLabels=new Map(accounts.filter(([code])=>code.startsWith('expense_')).map(([code,label])=>[code,label]));
-  for(const j of J.filter(j=>j.entry_date>=f.from&&j.entry_date<=f.to&&j.account_code.startsWith('expense_')&&(!f.userId||j.actor_id===f.userId))){const label=expenseLabels.get(j.account_code)??j.account_code;add(label,'Expense',new Decimal(j.debit).minus(j.credit),j.source_type+':'+j.source_id);}
+  for(const j of J.filter(j=>j.entry_date>=f.from&&j.entry_date<=f.to&&(j.account_code.startsWith('expense_')||j.account_code==='income_other')&&(!f.userId||j.actor_id===f.userId))){const isOtherIncome=j.account_code==='income_other';const label=isOtherIncome?'Other income (non-invoice)':expenseLabels.get(j.account_code)??j.account_code;add(label,isOtherIncome?'Income':'Expense',isOtherIncome?new Decimal(j.credit).minus(j.debit):new Decimal(j.debit).minus(j.credit),j.source_type+':'+j.source_id);}
   const rows:ReportRow[]=[...grouped.entries()].map(([category,v])=>({Category:category,Type:v.type,Amount:D(v.amount),'Transaction count':String(v.ids.size)})).sort((a,b)=>a.Type.localeCompare(b.Type)||a.Category.localeCompare(b.Category));
-  return done(rows,'Income is confirmed sales net of sales returns, excluding VAT. Expenses are posted expense-account journal entries net of reversals. Transaction counts use distinct source documents / vouchers; unposted expenses and unrecorded income are excluded.');
+  const distinctTransactions=new Set([...grouped.values()].flatMap(v=>[...v.ids])).size;
+  return done(rows,'Income includes confirmed sales net of returns plus posted non-invoice other-income vouchers. Expenses are posted expense-account journal entries net of reversals. Transaction counts are distinct source documents / vouchers; unposted expenses and unrecorded income are excluded.',distinctTransactions);
  }
  const net=(a:string,b:string)=>docsIn.filter(d=>d.kind===a).reduce((n,d)=>n.plus(d.total),new Decimal(0)).minus(docsIn.filter(d=>d.kind===b).reduce((n,d)=>n.plus(d.total),new Decimal(0)));
  if(f.view==='purchase_tax'){
@@ -256,18 +257,20 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
       .reduce((n,j)=>n.plus(j.debit).minus(j.credit),new Decimal(0));
     return {Line:label,Amount:D(amount)};
   }).filter(row=>!new Decimal(row.Amount).isZero());
+  const otherIncome=J.filter(j=>j.entry_date>=f.from&&j.entry_date<=f.to&&j.account_code==='income_other').reduce((n,j)=>n.plus(j.credit).minus(j.debit),new Decimal(0));
   const gross=revenue.minus(cogs);
   const totalExpenses=expenses.reduce((n,row)=>n.plus(row.Amount),new Decimal(0));
-  const netProfit=gross.minus(totalExpenses);
+  const netProfit=gross.plus(otherIncome).minus(totalExpenses);
   const rows:ReportRow[]=[
     {Line:'Net sales (excluding VAT)',Amount:D(revenue)},
     {Line:'Cost of goods sold',Amount:D(cogs)},
     {Line:'Gross profit',Amount:D(gross)},
+    ...(otherIncome.isZero()?[]:[{Line:'Other income (non-invoice)',Amount:D(otherIncome)}]),
     ...expenses,
     {Line:'Total operating expenses',Amount:D(totalExpenses)},
     {Line:'Net profit',Amount:D(netProfit)},
   ];
-  return done(rows,`Profit and loss for ${f.from} to ${f.to}, based on confirmed sales net of returns, approved moving weighted-average COGS, and classified expense journal postings. Only recorded transactions are included; unposted expenses are not estimated.`);
+  return done(rows,`Profit and loss for ${f.from} to ${f.to}, based on confirmed sales net of returns, posted non-invoice other income, approved moving weighted-average COGS, and classified expense journal postings. Only recorded transactions are included; unposted expenses are not estimated.`);
  }
  if(f.view==='balance'){const st=stockRows();const r=(Item:string,Value:string)=>({Item,Value});return done([r('Cash in hand',D(accBal(c=>c==='cash'))),r('Bank & digital wallets',D(accBal(c=>c==='bank'||c==='wallet'))),r('Receivables (customers owe you)',D(accBal(c=>c==='receivable'))),r('Payables (you owe suppliers)',D(accBal(c=>c==='payable').neg())),r('Active items',String(st.length)),r('Low stock items',String(st.filter(x=>x['Status']==='LOW STOCK').length)),r(`Sales ${f.from} to ${f.to}`,D(net('sale','sale_return'))),r(`Purchases ${f.from} to ${f.to}`,D(net('purchase','purchase_return')))],`Balances as at ${f.to} from recorded postings; opening balances not established.`);}
  if(f.view==='staff'){
