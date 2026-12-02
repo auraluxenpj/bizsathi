@@ -123,6 +123,10 @@ DECLARE
   avg_cost numeric;
   cogs numeric;
 BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.businesses WHERE id=business) THEN
+    RETURN;
+  END IF;
+
   SELECT count(*) INTO opening_count
     FROM public.stock_movements sm
     JOIN public.stock_operations so ON so.business_id=sm.business_id AND so.id=sm.operation_id
