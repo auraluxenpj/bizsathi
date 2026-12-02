@@ -4,12 +4,22 @@ DO $test$
 DECLARE owner_id uuid:=gen_random_uuid();other_id uuid:=gen_random_uuid();acc uuid:=gen_random_uuid();staff uuid:=gen_random_uuid();viewer uuid:=gen_random_uuid();b uuid;other_b uuid;br uuid;br2 uuid;per uuid;closed_per uuid;req jsonb;revreq jsonb;income_req jsonb;income_rev_req jsonb;v uuid;rev uuid;income_v uuid;income_rev uuid;income_account uuid;denied boolean;bad jsonb;before_count bigint;line jsonb;
 BEGIN
  INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at) SELECT u,'test+'||u||'@example.invalid',now(),'{}',now(),now() FROM unnest(ARRAY[owner_id,other_id,acc,staff,viewer])u;
- PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
- b:=public.create_business('Voucher A');SET LOCAL ROLE authenticated;PERFORM public.add_business_member(b,acc,'accountant');PERFORM public.add_business_member(b,staff,'staff');PERFORM public.add_business_member(b,viewer,'viewer');
- INSERT INTO public.branches(business_id,code,name)VALUES(b,'A','A')RETURNING id INTO br;INSERT INTO public.branches(business_id,code,name)VALUES(b,'B','B')RETURNING id INTO br2;
+ b:='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01';other_b:=gen_random_uuid();
+ INSERT INTO public.businesses(id,name,created_by)VALUES(b,'Voucher A',owner_id),(other_b,'Voucher B',other_id);
+ INSERT INTO public.business_settings(business_id)VALUES(b),(other_b);
+ PERFORM public.seed_business_access_roles(b);PERFORM public.seed_business_access_roles(other_b);
+ INSERT INTO public.business_memberships(business_id,user_id,role_code,status)VALUES
+  (b,owner_id,'admin','active'),(b,acc,'accountant','active'),(b,staff,'staff','active'),(b,viewer,'viewer','active'),
+  (other_b,other_id,'admin','active');
+ INSERT INTO public.branches(business_id,code,name)VALUES(b,'A','A')RETURNING id INTO br;
+ INSERT INTO public.branches(business_id,code,name)VALUES(b,'B','B')RETURNING id INTO br2;
  INSERT INTO public.financial_periods(business_id,name,start_date,end_date)VALUES(b,'Open','2026-01-01','2026-12-31')RETURNING id INTO per;
- INSERT INTO public.financial_periods(business_id,name,start_date,end_date)VALUES(b,'Prior','2025-01-01','2025-12-31')RETURNING id INTO closed_per;PERFORM public.set_financial_period_status(closed_per,'closed');
- PERFORM public.set_branch_access(b,br,acc,true);PERFORM public.set_branch_access(b,br,staff,true);PERFORM public.set_branch_access(b,br,viewer,true);
+ INSERT INTO public.financial_periods(business_id,name,start_date,end_date)VALUES(b,'Prior','2025-01-01','2025-12-31')RETURNING id INTO closed_per;
+ INSERT INTO public.branch_memberships(business_id,branch_id,user_id,granted_by)VALUES
+  (b,br,acc,owner_id),(b,br,staff,owner_id),(b,br,viewer,owner_id);
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
+ SET LOCAL ROLE authenticated;
+ PERFORM public.set_financial_period_status(closed_per,'closed');
  req:=jsonb_build_object('businessId',b,'branchId',br,'periodId',per,'id',gen_random_uuid(),'date','2026-10-27','reference','EXP-1','reason','Rent','kind','expense','lines',jsonb_build_array(jsonb_build_object('account','expense_rent','debit','100.25','credit','0'),jsonb_build_object('account','bank','debit','0','credit','100.25')));
  PERFORM set_config('request.jwt.claims',json_build_object('sub',acc,'role','authenticated')::text,true);v:=public.post_accounting_voucher(req);ASSERT public.post_accounting_voucher(req)=v,'Unchanged retry returns same voucher';ASSERT (SELECT count(*) FROM public.commerce_journal_entries WHERE source_id=v)=2,'Exactly two posted lines';ASSERT (SELECT sum(debit)-sum(credit) FROM public.commerce_journal_entries WHERE source_id=v)=0,'Balanced original';ASSERT (SELECT actor_id FROM public.accounting_vouchers WHERE id=v)=acc,'Trusted actor';
  income_account:=public.create_payment_account(b,br,per,gen_random_uuid(),'Other income bank','bank',0,'2026-10-27');
@@ -35,7 +45,7 @@ BEGIN
  denied:=false;BEGIN PERFORM public.post_accounting_voucher(revreq);EXCEPTION WHEN raise_exception THEN denied:=true;END;ASSERT denied,'Accountant cannot reverse';
  PERFORM set_config('request.jwt.claims',json_build_object('sub',staff,'role','authenticated')::text,true);denied:=false;BEGIN PERFORM public.post_accounting_voucher(req||jsonb_build_object('id',gen_random_uuid(),'reference','STAFF'));EXCEPTION WHEN raise_exception THEN denied:=true;END;ASSERT denied,'Staff posting denied';
  PERFORM set_config('request.jwt.claims',json_build_object('sub',viewer,'role','authenticated')::text,true);denied:=false;BEGIN PERFORM public.post_accounting_voucher(req||jsonb_build_object('id',gen_random_uuid(),'reference','VIEWER'));EXCEPTION WHEN raise_exception THEN denied:=true;END;ASSERT denied,'Viewer posting denied';ASSERT (SELECT count(*) FROM public.accounting_vouchers WHERE id=v)=1,'Viewer authorized read';
- PERFORM set_config('request.jwt.claims',json_build_object('sub',other_id,'role','authenticated')::text,true);other_b:=public.create_business('Voucher B');ASSERT (SELECT count(*) FROM public.accounting_vouchers WHERE business_id=b)=0,'Cross tenant hidden';denied:=false;BEGIN PERFORM public.post_accounting_voucher(req||jsonb_build_object('id',gen_random_uuid(),'reference','OTHER'));EXCEPTION WHEN raise_exception THEN denied:=true;END;ASSERT denied,'Cross tenant write denied';
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',other_id,'role','authenticated')::text,true);ASSERT (SELECT count(*) FROM public.accounting_vouchers WHERE business_id=b)=0,'Cross tenant hidden';denied:=false;BEGIN PERFORM public.post_accounting_voucher(req||jsonb_build_object('id',gen_random_uuid(),'reference','OTHER'));EXCEPTION WHEN raise_exception THEN denied:=true;END;ASSERT denied,'Cross tenant write denied';
  PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
  FOR bad IN SELECT x FROM unnest(ARRAY[revreq||jsonb_build_object('date','2026-10-26'),revreq||jsonb_build_object('branchId',br2),revreq||jsonb_build_object('reversesId',gen_random_uuid()),revreq||jsonb_build_object('periodId',closed_per,'date','2025-10-28')])x LOOP denied:=false;BEGIN PERFORM public.post_accounting_voucher(bad);EXCEPTION WHEN OTHERS THEN denied:=true;END;ASSERT denied,'Invalid reversal denied';END LOOP;
  denied:=false;BEGIN PERFORM public.post_accounting_voucher(revreq||jsonb_build_object('lines',req->'lines'));EXCEPTION WHEN OTHERS THEN denied:=true;END;ASSERT denied,'Caller reversal lines denied';
