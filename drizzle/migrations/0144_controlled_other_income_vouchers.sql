@@ -40,7 +40,7 @@ BEGIN
  IF jsonb_typeof(_request) IS DISTINCT FROM 'object'
   OR EXISTS(SELECT 1 FROM jsonb_object_keys(_request) key WHERE key NOT IN ('id','businessId','branchId','periodId','date','reference','reason','kind','lines','reversesId'))
   OR (k='reversal' AND _request ? 'lines') THEN RAISE EXCEPTION 'Unexpected voucher fields';END IF;
- IF k='other_income' AND current_setting('bizsathi.allow_other_income',true) IS DISTINCT FROM 'on' THEN RAISE EXCEPTION 'Use the verified bank or wallet account to post other income';END IF;
+ IF k='other_income' AND current_setting('bizsathi.allow_other_income',true) IS DISTINCT FROM 'on' THEN RAISE EXCEPTION 'Use the verified cash, bank or wallet account to post other income';END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended(b::text,0));
  SELECT * INTO v FROM public.accounting_vouchers WHERE business_id=b AND request_id=reqid;
  IF FOUND THEN IF v.actor_id=auth.uid() AND v.request=_request THEN RETURN v.id;END IF;RAISE EXCEPTION 'Request identifier conflict';END IF;
