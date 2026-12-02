@@ -8,6 +8,7 @@ export type CostPosition = {
 };
 
 export type CostEvent =
+  | { type: 'opening'; quantity: Decimal.Value; unitCost: Decimal.Value }
   | { type: 'receipt'; quantity: Decimal.Value; unitCost: Decimal.Value }
   | { type: 'sale'; quantity: Decimal.Value }
   | { type: 'purchase_return'; quantity: Decimal.Value; originalReceiptUnitCost: Decimal.Value }
@@ -138,6 +139,7 @@ export function applyWeightedAverageCost(
   event: CostEvent,
 ): CostResult {
   switch (event.type) {
+    case 'opening':
     case 'receipt':
       return receive(position, event.quantity, event.unitCost);
     case 'sale':
