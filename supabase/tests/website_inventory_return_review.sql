@@ -25,6 +25,18 @@ BEGIN
     RAISE EXCEPTION 'Website return review RPC grants are not least-privilege';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc
+     WHERE oid=fn AND coalesce(proconfig,'{}') @> ARRAY['search_path=""']
+  ) THEN
+    RAISE EXCEPTION 'Website return review RPC must pin an empty search path';
+  END IF;
+
+  IF to_regprocedure('public.guard_auraluxe_size_authority()') IS NOT NULL
+     AND has_function_privilege('anon','public.guard_auraluxe_size_authority()','EXECUTE') THEN
+    RAISE EXCEPTION 'Trigger-only AURALUXE size guard must not be callable directly';
+  END IF;
+
   IF has_function_privilege('anon','public.accept_website_inventory_return(uuid,uuid,uuid,text,jsonb)','EXECUTE')
      OR has_function_privilege('authenticated','public.accept_website_inventory_return(uuid,uuid,uuid,text,jsonb)','EXECUTE')
      OR NOT has_function_privilege('service_role','public.accept_website_inventory_return(uuid,uuid,uuid,text,jsonb)','EXECUTE') THEN
