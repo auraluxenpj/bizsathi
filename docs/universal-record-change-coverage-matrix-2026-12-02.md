@@ -74,3 +74,9 @@ This matrix tracks the whole-application requirement: every user-creatable recor
 - Branch access/role changes must not be generalized to the record-change executor; keep current privileged functions and authorization checks until a dedicated governance review is complete.
 
 These paths are not release-ready merely because a UI request workflow exists. The corresponding registry actions remain inactive until the legacy entry points are blocked at the database/server boundary and their tests pass.
+
+
+### Notebook and bill gallery follow-up
+- Notebook edit/delete are direct server-function mutations. BizSathi staging has no public.business_notes table, while historical migration 0021 is commented out because the table existed in an earlier schema. Adapter work is blocked until production schema and staging parity are reconciled; do not invent a replacement table or disable notebook access.
+- Bill gallery metadata edits use column-level UPDATE grants; direct metadata DELETE is currently granted and RLS-authorized for uploader/admin. The delete function removes metadata before attempting private-object cleanup and ignores cleanup errors. A safe adapter needs an approved tombstone, durable idempotent cleanup outbox, retry state, and storage-object guards. No bill action is active.
+- HR staging read-only checks reconfirm manager UPDATE policies across employee, attendance, attendance policy, salary structure and shift assignments, plus a manager DELETE policy for shift assignments. These are direct-mutation gaps. Leave review/balance and payroll posting remain specialized immutable domain workflows.
