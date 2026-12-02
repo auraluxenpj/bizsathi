@@ -29,7 +29,7 @@ DECLARE
   action_row public.record_change_action_registry%ROWTYPE;
   existing_request public.record_change_requests%ROWTYPE;
   source_snapshot jsonb;
-  action_code text;
+  v_action_code text;
   request_id uuid;
 BEGIN
   IF auth.uid() IS NULL THEN
@@ -82,17 +82,17 @@ BEGIN
     RAISE EXCEPTION 'Deactivation requests cannot contain an edit payload';
   END IF;
 
-  action_code := CASE party_row.kind
+  v_action_code := CASE party_row.kind
     WHEN 'customer' THEN 'customer_'||_operation
     WHEN 'supplier' THEN 'supplier_'||_operation
     ELSE NULL
   END;
-  IF action_code IS NULL THEN RAISE EXCEPTION 'Unsupported party kind'; END IF;
+  IF v_action_code IS NULL THEN RAISE EXCEPTION 'Unsupported party kind'; END IF;
 
   SELECT * INTO action_row
   FROM public.record_change_action_registry
   WHERE scope_kind='business' AND domain_code='parties'
-    AND action_code=action_code AND operation=_operation AND is_active;
+    AND action_code=v_action_code AND operation=_operation AND is_active;
   IF NOT FOUND THEN RAISE EXCEPTION 'Party approval action is not active'; END IF;
 
   SELECT * INTO existing_request
@@ -145,7 +145,7 @@ DECLARE
   prior_execution public.record_change_executions%ROWTYPE;
   execution_id uuid;
   next_version timestamptz;
-  next_snapshot jsonb;
+
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication is required' USING ERRCODE='42501'; END IF;
   IF _idempotency_key IS NULL OR char_length(_idempotency_key) NOT BETWEEN 8 AND 160 THEN
@@ -213,13 +213,6 @@ BEGIN
       RAISE EXCEPTION 'Party is already inactive; no duplicate deactivation was applied';
     END IF;
   END IF;
-
-  SELECT jsonb_build_object(
-    'id',p.id,'kind',p.kind,'name',p.name,'phone',p.phone,'email',p.email,
-    'address',p.address,'pan_vat_number',p.pan_vat_number,'category',p.category,
-    'is_active',p.is_active,'updated_at',p.updated_at
-  ) INTO next_snapshot
-  FROM public.parties p WHERE p.id=party_row.id AND p.business_id=req.business_id;
 
   INSERT INTO public.record_change_executions(
     request_id,decision_id,handler_key,outcome,source_version_before,
