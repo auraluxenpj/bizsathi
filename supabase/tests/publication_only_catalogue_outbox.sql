@@ -49,7 +49,7 @@ BEGIN
     RAISE EXCEPTION 'Operational catalogue publisher must exclude publication-only events';
   END IF;
   IF position('publication_only' IN publication_claim)=0
-     OR position('= ''true''' IN publication_claim)=0 THEN
+     OR position('true' IN publication_claim)=0 THEN
     RAISE EXCEPTION 'Publication publisher must claim only publication-only events';
   END IF;
   IF has_function_privilege('authenticated','public.enqueue_auraluxe_catalogue_variant(uuid)','EXECUTE')
