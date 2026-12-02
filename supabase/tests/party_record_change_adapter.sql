@@ -1,4 +1,5 @@
 -- Isolated disposable PostgreSQL only. All fixtures and activation changes roll back.
+-- This suite is included in the full ordered migration-replay SQL security workflow.
 BEGIN;
 DO $test$
 DECLARE
