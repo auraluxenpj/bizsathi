@@ -97,3 +97,10 @@ No changes to production, staging data, ledger rows, vouchers, receipt files, we
 - Corrections must use the existing voucher reversal/replacement workflow and its source linkage. Never overwrite account movements or directly change derived balances.
 - Payment tagging is a separate association operation for a posted payment; it checks account/payment type, business membership and uniqueness. Its correction path needs explicit reassignment semantics and audit review rather than a generic update handler.
 - Release audit still needs to enumerate payment-account metadata columns and all account-movement triggers/RLS in effective staging/production, and test idempotency, branch access, reversal links and no direct ledger mutation.
+
+
+### Loyalty and cash-counter event ledgers
+- Customer memberships are created by the sale-posting path from a normalized mobile number; loyalty point events are generated from posted sales and reference the source commerce document. Redemption rows are separate immutable ledger events. They are not ordinary editable customer fields.
+- Do not edit or delete loyalty point events to correct a return, cancellation or redemption. Use a source-linked reversal/compensating loyalty event with an idempotent domain function; preserve the original sale, redemption and membership history. The existing sale-return workflow must remain the source of truth for return-linked corrections.
+- Cash-counter open/in/out/close events are append-only and branch-scoped. The event function binds actor, session, period and branch, and validates cash-in/out authority. A wrong count or cash movement must be corrected with a new compensating event, not an UPDATE/DELETE of the original.
+- These ledgers already have database immutability triggers and read-scoped RLS. Remaining work is to test all correction paths, ensure reviewer authority where the correction changes a posted transaction, and expose immutable history/reversal links in the relevant screens.
