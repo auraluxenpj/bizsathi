@@ -94,8 +94,43 @@ export const deleteUnusedProductSkus=createServerFn({method:'POST'}).middleware(
 export const saveParty = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(partyInput).handler(async ({data,context})=>{
  const {data:allowed,error:accessError}=await context.supabase.rpc('has_business_role',{_business_id:data.businessId,_min_role:'admin'});
  if(accessError || !allowed) throw new Error('Administrator access is required.');
- const {businessId,id,...values}=data; const query=id ? context.supabase.from('parties').update(values).eq('business_id',businessId).eq('id',id) : context.supabase.from('parties').insert({...values,business_id:businessId});
- const {data:saved,error}=await query.select('id').single(); if(error || !saved)throw new Error('Contact could not be saved.');return {ok:true};
+ if(data.id) throw new Error('Changes to existing contacts must be submitted for authority approval.');
+ const {businessId,...values}=data;
+ const {data:saved,error}=await context.supabase.from('parties').insert({...values,business_id:businessId}).select('id').single();
+ if(error || !saved)throw new Error('Contact could not be saved.');return {ok:true};
+});
+
+const partyChangeRequestInput=z.object({
+ businessId:z.string().uuid(),partyId:z.string().uuid(),operation:z.enum(['edit','delete']),
+ proposed:z.object({name:z.string().trim().min(1).max(200).optional(),phone:z.string().max(50).optional(),email:z.string().max(254).optional(),address:z.string().max(500).optional(),pan_vat_number:z.string().max(50).optional(),category:z.string().max(60).optional()}).strict().optional(),
+ reason:z.string().trim().min(3).max(1000),idempotencyKey:z.string().min(8).max(160),
+}).superRefine((v,c)=>{if(v.operation==='edit'&&!v.proposed)c.addIssue({code:'custom',path:['proposed'],message:'Enter the requested contact changes.'});if(v.operation==='delete'&&v.proposed)c.addIssue({code:'custom',path:['proposed'],message:'Deactivation does not accept edit fields.'});});
+const partyChangeDecisionInput=z.object({requestId:z.string().uuid(),decision:z.enum(['approved','rejected']),reason:z.string().trim().min(3).max(1000)});
+const partyChangeExecutionInput=z.object({requestId:z.string().uuid(),idempotencyKey:z.string().min(8).max(160)});
+type ApprovalRpc=(name:string,args:Record<string,unknown>)=>Promise<{data:unknown;error:{message:string}|null}>;
+export const requestPartyRecordChange=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(partyChangeRequestInput).handler(async({data,context})=>{
+ const rpc=context.supabase.rpc as unknown as ApprovalRpc;
+ const {data:requestId,error}=await rpc('request_party_record_change',{_business_id:data.businessId,_party_id:data.partyId,_operation:data.operation,_proposed:(data.proposed??null) as Json,_reason:data.reason,_idempotency_key:data.idempotencyKey});
+ if(error||typeof requestId!=='string')throw new Error(error?.message??'Approval request could not be created.');
+ return {requestId};
+});
+export const listPartyRecordChangeRequests=createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).inputValidator(tenantInput).handler(async({data,context})=>{
+ const rpc=context.supabase.rpc as unknown as ApprovalRpc;
+ const {data:rows,error}=await rpc('list_party_record_change_requests',{_business_id:data.businessId});
+ if(error)throw new Error('Party approval history could not be loaded.');
+ return (rows??[]) as {request_id:string;source_record_id:string;operation:'edit'|'delete';reason:string;source_snapshot:Record<string,unknown>;proposed_snapshot:Record<string,unknown>|null;requested_by:string;requested_at:string;decision:'pending'|'approved'|'rejected'|'withdrawn';decision_reason:string|null;decided_by:string|null;decided_at:string|null;execution_id:string|null;execution_outcome:'executed'|'failed'|'stale'|'blocked'|null;executed_at:string|null}[];
+});
+export const decidePartyRecordChange=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(partyChangeDecisionInput).handler(async({data,context})=>{
+ const rpc=context.supabase.rpc as unknown as ApprovalRpc;
+ const {data:decisionId,error}=await rpc('decide_record_change_request',{_request_id:data.requestId,_decision:data.decision,_decision_reason:data.reason});
+ if(error||typeof decisionId!=='string')throw new Error(error?.message??'Approval decision could not be recorded.');
+ return {decisionId};
+});
+export const executePartyRecordChange=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(partyChangeExecutionInput).handler(async({data,context})=>{
+ const rpc=context.supabase.rpc as unknown as ApprovalRpc;
+ const {data:executionId,error}=await rpc('execute_party_record_change',{_request_id:data.requestId,_idempotency_key:data.idempotencyKey});
+ if(error||typeof executionId!=='string')throw new Error(error?.message??'Approved contact change could not be executed.');
+ return {executionId};
 });
 export const postStock = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(stockInput).handler(async ({data,context})=>{
  const {unitCost,...request}=data; const {data:id,error}=await context.supabase.rpc('post_stock_request',{_request:{...request,approvedUnitCost:unitCost}});
