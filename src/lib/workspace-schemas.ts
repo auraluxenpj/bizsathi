@@ -23,6 +23,11 @@ export const billChangeRequestInput = z.object({
   reason: z.string().trim().min(3).max(1000),
   idempotencyKey: z.string().min(8).max(160),
 });
+export const billDeleteRequestInput = z.object({
+  businessId: id, billId: id, reason: z.string().trim().min(3).max(1000),
+  idempotencyKey: z.string().min(8).max(160),
+});
+
 export const billChangeDecisionInput = z.object({
   requestId: id, decision: z.enum(['approved','rejected']), reason: z.string().trim().min(3).max(1000),
 });
