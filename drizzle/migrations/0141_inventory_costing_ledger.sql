@@ -613,8 +613,11 @@ BEGIN
     'SELECT l.id, l.variant_id, l.delta',
     'SELECT l.id, l.variant_id, l.delta, l.approved_unit_cost');
   changed:=replace(changed,
-    "      btrim(_reason)\n    );",
-    "      btrim(_reason),\n      _line.approved_unit_cost\n    );");
+    '      btrim(_reason)
+    );',
+    '      btrim(_reason),
+      _line.approved_unit_cost
+    );');
   IF changed=body OR position('_line.approved_unit_cost' in changed)=0 THEN
     RAISE EXCEPTION 'Could not pass approved physical-count cost to stock posting';
   END IF;
