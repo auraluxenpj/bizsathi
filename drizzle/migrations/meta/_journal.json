@@ -645,6 +645,13 @@
       "when": 1796216000000,
       "tag": "0160_bill_gallery_date_validation_fix",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1796217000000,
+      "tag": "0161_bill_gallery_approved_tombstones_and_cleanup_outbox",
+      "breakpoints": true
     }
   ]
 }
