@@ -117,7 +117,7 @@ BEGIN
   ASSERT execution_id=repeated_execution_id,'Approved bill deletion execution is idempotent';
   ASSERT (SELECT deleted_at IS NOT NULL AND deleted_by=owner_id FROM public.business_bills WHERE id=bill_id),
     'Approved deletion writes a tombstone and retains the metadata row';
-  ASSERT EXISTS (SELECT 1 FROM public.bill_storage_cleanup_outbox WHERE bill_id=bill_id AND state='pending'),
+  ASSERT EXISTS (SELECT 1 FROM public.bill_storage_cleanup_outbox o WHERE o.bill_id=bill_id AND o.state='pending'),
     'Approved deletion enqueues storage cleanup without hard-deleting the file metadata';
 
   SET LOCAL ROLE service_role;
