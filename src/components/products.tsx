@@ -12,7 +12,7 @@ import { listProductImages } from '@/lib/product-images.functions';
 import { ProductImageField, ProductThumb, ProductVariantImageField } from './product-image';
 import { BulkSkuCleanup } from './bulk-sku-cleanup';
 import { catalogueRow, type CatalogueRow, variantStockTotals, stockBalances, formatCatalogueSerial } from '@/lib/inventory-schemas';
-import { catalogueProblems, makeCatalogueCsv, parseCatalogueCsv, parseCatalogueXlsx, makeCatalogueXlsxTemplate } from '@/lib/inventory-csv';
+import { catalogueProblems, makeCatalogueCsv, makeCsv, parseCatalogueCsv, parseCatalogueXlsx, makeCatalogueXlsxTemplate } from '@/lib/inventory-csv';
 import { downloadCsv } from '@/lib/download-csv';
 import { downloadReportPdf } from '@/lib/report-pdf';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
