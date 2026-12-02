@@ -30,11 +30,11 @@ BEGIN
   INSERT INTO public.businesses(id,name,created_by)
   VALUES (business_id,'Synthetic party adapter test',owner_id);
   INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
-  VALUES (business_id,owner_id,'owner','active'),(business_id,admin_id,'admin','active'),(business_id,limited_id,'accountant','active');
+  VALUES (business_id,owner_id,'owner','active'),(business_id,admin_id,'admin','active'),(business_id,limited_id,'admin','active');
   PERFORM public.seed_business_access_roles(business_id);
   DELETE FROM public.business_access_role_permissions rp
   USING public.business_access_roles r
-  WHERE r.business_id='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01'::uuid AND r.code='legacy_accountant'
+  WHERE r.business_id='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01'::uuid AND r.code='legacy_admin'
     AND rp.business_id=r.business_id AND rp.role_id=r.id AND rp.permission='customers.view';
 
   UPDATE public.record_change_action_registry SET is_active=true
@@ -63,10 +63,24 @@ BEGIN
   SELECT count(*) INTO inbox_count FROM public.list_party_record_change_requests(business_id) q WHERE q.source_record_id=party_id AND q.decision='pending';
   ASSERT inbox_count=1,'Requester can read their own pending party request through the scoped inbox';
   PERFORM set_config('request.jwt.claims',json_build_object('sub',limited_id,'role','authenticated')::text,true);
-  ASSERT public.business_role_rank(business_id,limited_id)>=50,'Limited accountant is within the approval inbox role threshold';
-  ASSERT NOT public.has_permission(business_id,'customers.view'),'Limited accountant lacks customer view permission';
+  ASSERT public.business_role_rank(business_id,limited_id)>=80,'Limited administrator is within the approval reviewer authority tier';
+  ASSERT public.has_permission(business_id,'customers.edit'),'Limited administrator retains customer edit permission';
+  ASSERT NOT public.has_permission(business_id,'customers.view'),'Limited administrator lacks customer view permission';
   SELECT count(*) INTO inbox_count FROM public.list_party_record_change_requests(business_id) q WHERE q.source_record_id=party_id;
   ASSERT inbox_count=0,'Approval inbox does not disclose customer snapshots without customers.view permission';
+  BEGIN
+    PERFORM public.request_party_record_change(
+      business_id,party_id,'edit','{"name":"Should Not Be Allowed"}'::jsonb,
+      'Attempt request without customer view permission','party-hidden-test-0001'
+    );
+    RAISE EXCEPTION 'Expected missing customer view permission to reject the request';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  SELECT count(*) INTO inbox_count FROM public.record_change_requests WHERE id=request_id;
+  EXECUTE 'RESET ROLE';
+  ASSERT inbox_count=0,'Direct request-table SELECT does not expose contact snapshots without customers.view permission';
   PERFORM set_config('request.jwt.claims',json_build_object('sub',admin_id,'role','authenticated')::text,true);
   duplicate_request_id := public.request_party_record_change(
     business_id,party_id,'edit',
