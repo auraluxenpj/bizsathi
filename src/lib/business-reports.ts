@@ -14,7 +14,7 @@ export function exportReportRows(rows:ReportRow[],context:Record<string,string>)
 export function reportSummary(rows:ReportRow[],view:ReportInput['view']):Record<string,string>{
  if(view==='profit')return {'Net profit':rows.find(r=>r['Line']==='Net profit')?.['Amount']??'0.00'};
  if(view==='income_expense'){const income=rows.filter(r=>r['Type']==='Income').reduce((n,r)=>n.plus(r['Amount']??0),new Decimal(0));const expense=rows.filter(r=>r['Type']==='Expense').reduce((n,r)=>n.plus(r['Amount']??0),new Decimal(0));const count=rows.reduce((n,r)=>n+Number(r['Transaction count']??0),0);return {'Total income':income.toFixed(2),'Total expenses':expense.toFixed(2),'Net operating result':income.minus(expense).toFixed(2),'Transactions':String(count)};}
- if(view==='itemdetail'){const incoming=rows.filter(r=>r['Direction']==='Stock In').reduce((n,r)=>n.plus(r['Quantity']??0),new Decimal(0));const outgoing=rows.filter(r=>r['Direction']==='Stock Out').reduce((n,r)=>n.plus(r['Quantity']??0),new Decimal(0));return {'Stock received':incoming.toFixed(3),'Stock issued':outgoing.toFixed(3),'Net stock movement':incoming.minus(outgoing).toFixed(3)};}
+ if(view==='itemdetail'){const movements=rows.filter(r=>r['Activity']==='Stock movement');const incoming=movements.filter(r=>r['Type']==='Stock In').reduce((n,r)=>n.plus(r['Quantity']??0),new Decimal(0));const outgoing=movements.filter(r=>r['Type']==='Stock Out').reduce((n,r)=>n.plus(r['Quantity']??0),new Decimal(0));return {'Stock received':incoming.toFixed(3),'Stock issued':outgoing.toFixed(3),'Net stock movement':incoming.minus(outgoing).toFixed(3)};}
 
  if((view==='customer'||view==='supplier')&&rows.length){
   const openingRow=rows.find(r=>r['Source type']==='opening');
@@ -170,7 +170,7 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
   for(const m of scopedMovements.filter(m=>m.movement_date<f.from))balances.set(m.branch_id,(balances.get(m.branch_id)??new Decimal(0)).plus(m.quantity));
   const movementRows:ReportRow[]=scopedMovements.filter(m=>m.movement_date>=f.from&&(!f.userId||m.actor_id===f.userId)).map(m=>{
    const change=new Decimal(m.quantity);const balance=(balances.get(m.branch_id)??new Decimal(0)).plus(change);balances.set(m.branch_id,balance);
-   return {Date:m.movement_date,Activity:'Stock movement',Branch:s.branches.find(b=>b.id===m.branch_id)?.name??m.branch_id,Type:change.gte(0)?'Stock In':'Stock Out',Reference:m.reference,Quantity:change.abs().toFixed(3),'Balance after':balance.toFixed(3),Reason:m.reason,'Posted by':actor(m.actor_id),'Source type':m.source_type,'Source ID':m.source_id,'Movement ID':m.id};
+   return {Date:m.movement_date,Activity:'Stock movement',Branch:s.branches.find(b=>b.id===m.branch_id)?.name??m.branch_id,Type:change.gte(0)?'Stock In':'Stock Out',Direction:change.gte(0)?'Stock In':'Stock Out',Reference:m.reference,Quantity:change.abs().toFixed(3),'Balance after':balance.toFixed(3),Reason:m.reason,'Posted by':actor(m.actor_id),'Source type':m.source_type,'Source ID':m.source_id,'Movement ID':m.id};
   });
   const transactionRows:ReportRow[]=[];
   const docsById=new Map(docsIn.filter(d=>!f.userId||d.actor_id===f.userId).map(d=>[d.id,d]));
