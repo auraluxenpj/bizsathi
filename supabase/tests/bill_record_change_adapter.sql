@@ -101,8 +101,10 @@ BEGIN
   ASSERT (SELECT caption='Corrected caption' AND bill_date='2026-12-02'::date
           FROM public.business_bills WHERE id=bill_id),
     'Approved bill metadata edit is applied';
-  ASSERT (SELECT outcome='executed' FROM public.record_change_executions WHERE id=execution_id),
-    'Successful execution evidence is appended';
+  ASSERT EXISTS (
+    SELECT 1 FROM public.list_bill_record_change_requests(business_id)
+    WHERE request_id=request_id AND execution_outcome='executed'
+  ),'Successful execution evidence is visible through the source-scoped inbox';
 
   RESET ROLE;
 END
