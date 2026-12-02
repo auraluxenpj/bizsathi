@@ -113,6 +113,32 @@ describe('purchase and goods-receipt reconciliation', () => {
     expect(result.findings.map(f => f.code)).toContain('movement_quantity_mismatch');
   });
 
+
+  it('flags received quantities above the supplier bill quantity', () => {
+    const overReceipt = { ...receipt, lines: [{ variantId: 'variant-1', quantity: '11' }] };
+    const result = buildPurchaseStockReconciliation({
+      ...base,
+      documents: [purchase, overReceipt],
+      movements: [{ id: 'movement-1', document_id: 'receipt-1', branch_id: 'branch-1', variant_id: 'variant-1', quantity: '11' }],
+    });
+    expect(result.findings.map(f => f.code)).toContain('received_exceeds_billed');
+    expect(result.rows[0]?.movementStatus).toBe('Check required');
+  });
+
+  it('flags purchase returns above the received quantity', () => {
+    const overReturn = { ...purchaseReturn, lines: [{ variantId: 'variant-1', quantity: '7' }] };
+    const result = buildPurchaseStockReconciliation({
+      ...base,
+      documents: [purchase, receipt, overReturn],
+      movements: [
+        { id: 'movement-1', document_id: 'receipt-1', branch_id: 'branch-1', variant_id: 'variant-1', quantity: '6' },
+        { id: 'movement-2', document_id: 'return-1', branch_id: 'branch-1', variant_id: 'variant-1', quantity: '-7' },
+      ],
+    });
+    expect(result.findings.map(f => f.code)).toContain('returned_exceeds_received');
+    expect(result.rows[0]?.movementStatus).toBe('Check required');
+  });
+
   it('ignores draft purchase and receipt documents', () => {
     const result = buildPurchaseStockReconciliation({
       ...base,
