@@ -128,3 +128,16 @@ These checks were read-only against BizSathi staging. They did not alter setting
 
 
 A follow-up read-only comparison against BizSathi production confirmed the same RLS policies and authenticated column-level UPDATE grant pattern for `business_settings`, `financial_periods`, `branches` and `businesses` as staging. This is a confirmed production exposure, not just a staging-schema discrepancy. No production rows, grants, policies, triggers or settings were changed.
+
+
+## Production/staging ledger immutability parity — verified
+
+A read-only catalog/privilege inspection was run against both the dedicated BizSathi staging project and BizSathi production. For each of `accounting_vouchers`, `commerce_documents`, `commerce_payments`, `cash_counter_events`, `loyalty_point_events`, `loyalty_redemptions` and `payment_accounts`:
+- RLS is enabled.
+- Authenticated has no table-level UPDATE or DELETE privilege.
+- The effective RLS policy command set is SELECT-only.
+- Source-specific triggers are present (table-specific trigger counts were checked; no trigger definitions were modified).
+
+This is a positive control: the core posted commerce/accounting/loyalty/cash ledgers are not exposed to ordinary authenticated direct UPDATE/DELETE in either environment. Do not add generic mutation adapters to these immutable ledgers. Remaining work is to validate the domain correction routes (voucher reversal/replacement, sale return, payment refund/compensation, counter correction, loyalty compensation), test their idempotency/source linkage/branch and period authority, and expose immutable history and linked correction evidence in the relevant UI. Any missing correction capability must be implemented as a typed domain transition, never as an UPDATE/DELETE.
+
+This verification was read-only. No ledger rows, policies, grants, triggers or balances were changed.
