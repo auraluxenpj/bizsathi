@@ -117,6 +117,11 @@ DECLARE
   bad_cost_count integer;
   sales_count integer;
   website_count integer;
+  m record;
+  current_qty numeric;
+  current_value numeric;
+  avg_cost numeric;
+  cogs numeric;
 BEGIN
   SELECT count(*) INTO opening_count
     FROM public.stock_movements sm
@@ -218,14 +223,7 @@ BEGIN
    GROUP BY business_id,branch_id,variant_id;
 
   -- Replay the two confirmed sales after the approved opening baseline, in posting order.
-  DECLARE
-    m record;
-    current_qty numeric;
-    current_value numeric;
-    avg_cost numeric;
-    cogs numeric;
-  BEGIN
-    FOR m IN
+  FOR m IN
       SELECT csm.*,d.document_date
         FROM public.commerce_stock_movements csm
         JOIN public.commerce_documents d ON d.business_id=csm.business_id AND d.id=csm.document_id
@@ -256,8 +254,7 @@ BEGIN
              inventory_value=greatest(0,inventory_value-cogs),
              updated_at=now()
        WHERE business_id=m.business_id AND branch_id=m.branch_id AND variant_id=m.variant_id;
-    END LOOP;
-  END;
+  END LOOP;
 END
 $opening_cost_backfill$;
 
@@ -415,11 +412,13 @@ DECLARE
   event_actor uuid;
   zone text;
   now_balance numeric;
+  movement_reason text;
 BEGIN
   IF TG_TABLE_NAME='stock_movements' THEN
     SELECT * INTO op FROM public.stock_operations WHERE business_id=b AND id=NEW.operation_id;
     IF NOT FOUND THEN RAISE EXCEPTION 'Stock operation cost source is missing'; END IF;
     event_actor:=NEW.actor_id;
+    movement_reason:=NEW.reason;
     IF op.kind='transfer' AND q<0 THEN
       event_kind:='transfer_out';
     ELSIF op.kind='transfer' AND q>0 THEN
@@ -437,6 +436,7 @@ BEGIN
     SELECT * INTO d FROM public.commerce_documents WHERE business_id=b AND id=NEW.document_id;
     IF NOT FOUND THEN RAISE EXCEPTION 'Commerce document cost source is missing'; END IF;
     event_actor:=NEW.actor_id;
+    movement_reason:=d.kind||' '||d.id::text;
     CASE d.kind
       WHEN 'sale' THEN event_kind:='sale';
       WHEN 'goods_receipt' THEN
@@ -470,9 +470,9 @@ BEGIN
         RAISE EXCEPTION 'Unsupported commerce stock costing event: %',d.kind;
     END CASE;
   ELSIF TG_TABLE_NAME='website_inventory_movements' THEN
-    event_kind:='website_sale'; event_actor:=NULL;
+    event_kind:='website_sale'; event_actor:=NULL; movement_reason:='Website stock acknowledgement';
   ELSIF TG_TABLE_NAME='website_inventory_return_movements' THEN
-    event_kind:='website_return'; event_actor:=NULL;
+    event_kind:='website_return'; event_actor:=NULL; movement_reason:='Website accepted return';
   ELSE
     RAISE EXCEPTION 'Unsupported inventory cost source table';
   END IF;
@@ -546,7 +546,7 @@ BEGIN
   ) VALUES(
     b,br,v,event_kind,src_table,src_id,q,event_value,unit_cost,event_status,
     (NEW.created_at AT TIME ZONE zone)::date,NEW.created_at,event_actor,
-    jsonb_build_object('reference',NEW.reference,'reason',coalesce(NEW.reason,''))
+    jsonb_build_object('reference',NEW.reference,'reason',coalesce(movement_reason,''))
   );
 
   UPDATE public.inventory_cost_positions
