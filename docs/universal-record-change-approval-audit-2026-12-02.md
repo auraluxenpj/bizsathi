@@ -94,6 +94,15 @@ Business registration, branch creation, invitations, member activation/removal, 
 - Workspace/member ownership, archive status and membership changes are security control-plane operations and remain outside ordinary record-change handlers.
 - Full table-by-table design and dependencies are recorded in `docs/rental-record-change-adapter-findings-2026-12-02.md`. No rental action, table, policy, membership, data or balance was changed by this audit.
 
+## Next module audit: product catalogue (2026-12-02)
+
+- `public.product_variants` and `public.products` both currently grant authenticated UPDATE and have admin-only UPDATE policies. Their `perm_variant` / `perm_product` triggers additionally enforce the `inventory` permission. Neither table has an approved-change execution guard yet.
+- Direct product-variant edit path: `editVariant` in `src/lib/inventory.functions.ts` writes name, SKU, model code, barcode, unit, selling price, purchase price (only with `other.purchase_price`), MRP, wholesale price, reorder level and active status. It must preserve Auraluxe as size/variant master; this path does not write `catalogue_sizes`.
+- Bulk mutation paths: `save_catalogue_variant` and `import_catalogue_branch_stock` are SECURITY DEFINER RPCs that insert or update both product and variant rows. They also update `products.catalogue_sizes`, so they must be reconciled with the Auraluxe size-master rule before any write lock or approval adapter is activated. The import path may also post stock adjustments through the existing posting engine.
+- Other product mutation paths: `renameItemCategory` bulk-updates products.category; `setWebsitePublication` updates products.website_published; product-image functions update products.image_path. These require typed actions and must preserve the Auraluxe catalogue outbox and existing image-retention behavior.
+- Deletion path: `delete_unused_product_skus` is a SECURITY DEFINER RPC. It rechecks zero stock, document references, reservations, returns, counts, sync outbox and foreign-key references; writes `product_cleanup_audit`; deletes the variant and may delete the parent product when it has no remaining variants. This specialized safety contract must be bridged into an approved compound operation, not bypassed with a generic delete.
+- `product_variants` has stable `catalogue_serial` assignment (updates preserve the serial), an Auraluxe catalogue outbox trigger, audit trigger, tenant guard and updated_at trigger. Approved execution must preserve all of them.
+- No product/product-variant action has been registered or activated. Do not revoke UPDATE or activate a partial adapter until the individual edit, bulk-import, publication, category, image, and safe-cleanup paths are covered. The next implementation unit is a typed catalogue coordinator that separates product master fields, variant commercial fields, Auraluxe-owned size data, stock postings, and the existing unused-SKU cleanup flow.
 ## Coverage still required before implementation can be called universal
 
 Trace every feature from UI through server function/RPC to database enforcement and tests, including:
