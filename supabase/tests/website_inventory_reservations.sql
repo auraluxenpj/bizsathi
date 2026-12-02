@@ -246,6 +246,32 @@ BEGIN
 END
 $final_commit$;
 
+
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims','{"sub":"e1070000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+
+DO $return_review$
+DECLARE
+  b uuid:='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01';
+  br uuid;
+  candidates jsonb;
+BEGIN
+  SELECT id INTO br FROM public.branches WHERE business_id=b AND code='WEB';
+  candidates:=public.list_website_inventory_return_candidates(b,br);
+  ASSERT jsonb_array_length(candidates)=1,'Return queue contains only committed sales with remaining quantities';
+  ASSERT candidates->0->>'reservationId'='e1070000-0000-4000-8000-000000000024',
+    'Fully returned and cancelled sales are excluded from the return queue';
+  ASSERT candidates->0->'items'->0->>'sku'='SKU-WEB-RESERVATION-TEST'
+     AND candidates->0->'items'->0->>'soldQuantity'='1'
+     AND candidates->0->'items'->0->>'returnedQuantity'='0'
+     AND candidates->0->'items'->0->>'remainingQuantity'='1',
+    'Return queue reports exact sold, returned and remaining quantities';
+END
+$return_review$;
+
+RESET ROLE;
+
 ROLLBACK;
 
 -- Regression re-verification: execute this suite only in a disposable isolated database.
