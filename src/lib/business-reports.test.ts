@@ -138,4 +138,17 @@ describe('Karobar reports',()=>{
  it('does not count supplier refunds as staff customer collections',()=>{const salePayment={id:'sale-pay',business_id:'b',branch_id:'br',document_id:'sale',payment_date:'2026-02-02',reference:'sale-pay',amount:'60',direction:'in',method:'cash',actor_id:'u'};const supplierRefund={id:'supplier-refund',business_id:'b',branch_id:'br',document_id:'purchase-return',payment_date:'2026-02-03',reference:'supplier-refund',amount:'25',direction:'in',method:'bank',actor_id:'u'};const documents=[doc('sale','u','sale',null,'100'),doc('purchase','u','purchase',null,'100'),doc('purchase-return','u','purchase_return','purchase','25')];const result=buildBusinessReport({...s,documents,payments:[salePayment,supplierRefund]},{...f,view:'staff'}).rows;expect(result[0]?.['Payments collected']).toBe('60.00');});
  it('cash statement only uses the cash account with a running balance',()=>{const r=buildBusinessReport({...s,journals:[jr('o','cash','100','0','2026-01-20'),jr('a','cash','50','0'),jr('b','bank','500','0')]},{...f,view:'cash'});expect(r.rows).toHaveLength(1);expect(r.rows[0]?.['Balance']).toBe('150.00');});
  it('day book separates bill values from actual payments and expense postings',()=>{const payment={id:'pay',business_id:'b',branch_id:'br',document_id:'one',payment_date:'2026-02-02',reference:'PAY-1',amount:'25',direction:'in',method:'cash',actor_id:'u'};const result=buildBusinessReport({...s,documents:[doc('one','u'),doc('buy','u','purchase',null,'40')],payments:[payment]},{...f,view:'daybook'});expect(result.rows.at(-1)).toMatchObject({Type:'TOTAL','Sales / return value':'100.00','Purchase / return value':'40.00','Money in':'25.00','Money out':'0.00','Expense amount':'0.00'});expect(result.rows.find(r=>r.Type==='Sale bill')?.['Money in']).toBe('');expect(result.notice).toMatch(/shown separately/);});
+
+ it('reports purchase tax from confirmed purchase bills and reverses purchase returns',()=>{
+  const data={...s,documents:[{...doc('buy','u','purchase',null,'100'),subtotal:'100',tax:'13',total:'113'},{...doc('ret','u','purchase_return','buy','20'),subtotal:'20',tax:'2.6',total:'22.6'}]};
+  const result=buildBusinessReport(data,{...f,view:'purchase_tax'});
+  expect(result.rows).toEqual([expect.objectContaining({Reference:'buy',Net:'100.00',Tax:'13.00',Total:'113.00'}),expect.objectContaining({Reference:'ret',Net:'-20.00',Tax:'-2.60',Total:'-22.60'})]);
+  expect(result.notice).toMatch(/not a statutory tax filing/i);
+ });
+ it('reports item-level discounts and does not double-count loyalty redemption',()=>{
+  const docs=[{id:'sale',kind:'sale',document_date:'2026-02-01',branch_id:'br',lines:[{variantId:'v',quantity:2,price:100,discount:25,loyaltyDiscount:10}]}];
+  const result=buildBusinessReport({...s,documents:[doc('sale','u')]},{...f,view:'discounts'},docs);
+  expect(result.rows[0]).toMatchObject({'Discount amount':'25.00','Gross amount':'200.00','Net after discount':'175.00',SKU:'SKU'});
+  expect(result.notice).toMatch(/not double-counted/i);
+ });
 });
