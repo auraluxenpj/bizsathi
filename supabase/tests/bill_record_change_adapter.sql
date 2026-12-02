@@ -123,6 +123,8 @@ BEGIN
   ),'Authorized Bill Gallery inbox exposes the queued cleanup state';
   SET LOCAL ROLE service_role;
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','service_role')::text,true);
+  ASSERT EXISTS (SELECT 1 FROM public.business_bills WHERE id=v_bill_id AND deleted_at IS NOT NULL AND deleted_by=owner_id),
+    'Approved deletion retains the tombstone and original metadata row';
   ASSERT EXISTS (
     SELECT 1 FROM public.claim_bill_storage_cleanup(gen_random_uuid(),20) q
     WHERE q.storage_path=file_path
