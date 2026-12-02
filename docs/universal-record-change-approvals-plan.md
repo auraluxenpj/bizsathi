@@ -47,7 +47,7 @@ Before activating any handler, its typed API must be finalized against the exact
 - Evidence tables have RLS, least-privilege grants, append-only triggers, tenant-aware read policies, and database authority guards.
 - A scoped `decide_record_change_request` SECURITY DEFINER RPC is added in the branch. It requires an authenticated actor, serializes decisions by locking the request row, appends the decision, and leaves separation-of-duties/authority checks to the database trigger. Direct authenticated table inserts remain revoked.
 - SQL regression coverage now exercises the decision RPC, anonymous denial, self-approval rejection, single-final-decision behavior, and immutable request evidence.
-- No domain action is registered or active yet. There is no generic table mutator, request-submission adapter, execution adapter, approval UI, or production deployment. The feature is not complete.
+- No domain action is active. A first typed party adapter is implemented in migration 0147_parties_record_change_adapter.sql, but its four customer/supplier edit/deactivation registry entries remain inactive until the UI is connected. There is still no generic table mutator, central request/review/history UI, or full module coverage. The feature is not complete.
 
 ## Staging database validation (2026-12-02)
 
@@ -58,6 +58,15 @@ Before activating any handler, its typed API must be finalized against the exact
 - Supabase security advisors did not flag the new trigger guard functions. The decision RPC is surfaced as an authenticated SECURITY DEFINER RPC (expected for this privileged append-only insert endpoint, but it remains an explicit review item); the advisor also reports the registry as RLS-enabled with no policy, which is intentional while it is service-managed and not client-readable.
 - The isolated GitHub SQL security, application CI, and Cloudflare package-validation workflows passed for the current PR head.
 
+## Typed party adapter implementation (2026-12-02)
+
+- Added migration 0147_parties_record_change_adapter.sql with four inactive typed registry actions: customer edit, supplier edit, customer deactivation and supplier deactivation.
+- The request RPC captures its source snapshot from public.parties inside the database, binds the action and permission to the stored party kind, validates a strict allowlist of editable contact fields, and requires a reason and idempotency key.
+- The execution RPC requires an approved decision, requires the approving authority to execute, rechecks permission and authority, locks the source row, rejects stale updated_at versions, and records immutable execution evidence.
+- Delete is a soft deactivation (is_active=false), never a physical delete. Party kind, credit limit and WhatsApp marketing consent/timestamps are not writable through this adapter.
+- Approval review permits an independent reviewer with equal or higher authority rank (minimum rank 80) and the registered permission. This supports owner-to-owner review without allowing self-approval.
+- Applied migration 0147 to isolated BizSathi staging. The SQL regression test supabase/tests/party_record_change_adapter.sql passed for idempotent request replay, approved edit, consent-field preservation, stale-source rejection and approved soft deactivation. All fixtures and action activation were rolled back.
+- The adapter is not yet connected to saveParty or the UI; existing direct save behavior therefore remains an uncovered bypass until the UI is migrated and the old update path is guarded. No registry entry was activated after the test, and no production schema or data was changed.
 ## Deployment boundary (re-verified 2026-12-02)
 
 - The production browser configuration in `.env.production` points to Supabase project `efcxhbyaazfvpbaxyvpu`. The connected project is active and its schema contains BizSathi's `businesses`, `business_memberships`, `products`, `parties`, commerce, HR, rental and branch tables. This is the correct BizSathi production database; it is distinct from `auraluxe-production`, which is the Auraluxe storefront database.
