@@ -66,3 +66,29 @@ No HR data, policies, grants or triggers were modified during this follow-up.
 
 
 Production parity check: a read-only production policy inventory shows the same HR UPDATE policy set and the same shift-assignment DELETE policy as staging. This confirms the identified HR direct-mutation gaps are not staging-only. No production grants or policies were changed.
+
+
+
+## Staging schema and mutation-path revalidation
+
+Read-only staging revalidation on 2026-12-03 confirms the HR tables and direct manager mutation surfaces below. Authenticated table-level UPDATE/DELETE privileges are present across the HR tables (RLS still constrains row access); therefore UI-only approval wrappers are insufficient.
+
+| Table | Existing direct mutation surface | Required adapter boundary |
+|---|---|---|
+| `hr_employee_records` | Manager UPDATE; `updateHrmEmployee` changes branch, employee number, department/designation, employment type/dates/status, emergency contacts, address/notes, responsibilities and exit/final-settlement fields | Typed employee-profile edit; separate high-impact termination/final-settlement action; no physical delete; preserve composite business/user identity and downstream HR history |
+| `hr_attendance` | Manager UPDATE; `saveHrmAttendance` upserts check-in/out, status, notes and branch | Separate correction action; preserve `hr_clock_attendance` self-service flow; never rewrite immutable actor/time history without a correction event |
+| `hr_attendance_policies` | Manager ALL policy; `saveHrmAttendancePolicy` upserts workday, break, grace and overtime settings | Typed policy change with before/after snapshots; effective-date/version consideration; no generic row update |
+| `hr_leave_types` | Manager ALL policy; creation currently inserts, active state is read-filtered | Edit/deactivate as approval actions; preserve referenced leave type IDs and ledger/request history; no hard delete |
+| `hr_shifts` | Manager ALL policy; creation inserts shift definitions | Typed edit/deactivate; preserve assignments and historical shift interpretation |
+| `hr_shift_assignments` | Manager UPDATE and DELETE; `assignHrmShift` upserts employee/date assignment | Approved reassignment/cancel action; lock source row; preserve branch/user/shift linkage; no direct hard delete |
+| `hr_salary_structures` | Payroll-role UPDATE; `saveHrmSalaryStructure` upserts effective-dated salary components | Append-only effective-dated correction/replacement; never overwrite a salary snapshot already consumed by a payroll run |
+
+### Protected HR ledgers and specialized workflows
+
+- `hr_leave_balance_entries` is the leave-balance ledger. Its supported write path is `hr_adjust_leave_balance`; retain append-only posting and delegated branch-manager override authority. Do not add generic update/delete approval handlers to ledger rows.
+- `hr_leave_requests` has employee cancellation and manager review policies plus leave-balance triggers. Preserve `hr_review_leave_request`, `hr_enforce_leave_balance_on_approval`, `hr_record_approved_leave_balance`, and the delegated override path as the authoritative leave lifecycle. A separate correction/cancellation adapter must not bypass those state transitions.
+- `hr_payroll_runs` and `hr_payroll_items` have source-specific mutation guard triggers and RPCs for generation, approval and paid status. Approved payroll items are immutable snapshots; preserve `hr_generate_payroll`, `hr_approve_payroll`, and `hr_mark_payroll_paid`. Any approved payroll correction needs a new adjustment/replacement run, not generic edits.
+- FK relationships across employee, branch, shift, leave, balance and payroll tables use RESTRICT semantics. Hard deletion is not an acceptable default for these records.
+- `hr_is_manager` currently resolves to business authority rank >= 80; `hr_can_manage_payroll` resolves to rank >= 60. The special delegated branch-manager leave override remains narrower and must not be widened into general employee/attendance/payroll edit authority.
+
+No HR schema, grants, policies, records or payroll/leave balances were modified during this revalidation. Production remains unchanged.
