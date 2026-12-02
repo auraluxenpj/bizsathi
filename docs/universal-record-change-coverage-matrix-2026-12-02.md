@@ -24,6 +24,7 @@ This matrix tracks the whole-application requirement: every user-creatable recor
 | Quotations | Typed edit request, reviewer inbox, approve/reject and separate execution; conversion retains dedicated transition capability | Action inactive; isolated SQL replay and seeded end-to-end test must pass |
 | Commerce documents / invoices | Existing posting engine and immutable document protections audited | Corrections only via source-specific returns/reversal/compensating workflows; complete coverage of all document kinds |
 | Payments / receipts | Existing payment posting and reconciliation paths audited | No direct mutation; add typed correction adapters around domain posting rules |
+| Payment accounts / movements | Account creation, opening balance, balance adjustments and transfers audited; all balance effects use journal/voucher postings and movement ledger | Preserve append-only movements; corrections via voucher reversal/replacement; audit payment-tag reassignment semantics |
 | Accounting vouchers | Existing append-only voucher and reversal model retained | Extend approved reversal/replacement request UI and test all voucher kinds |
 | Stock / inventory | Existing stock posting, count, receipt and movement ledgers retained | Typed source-specific corrections only; preserve quantity/valuation integrity |
 | Rental workspace | Workspace-scoped audit completed; no actions active | Separate workspace_id handlers and membership guards; never infer access from business roles |
