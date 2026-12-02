@@ -53,3 +53,7 @@ This audit did not change application code, database schema, data, Storage objec
 - The product and party database triggers currently use the same `enforce_member_permission` function in both environments.
 - No CI workflow runs or commit statuses were returned for the current PR head; no successful CI result is claimed.
 - No migration has been applied to either database by this implementation slice. No production or staging data has been modified.
+
+
+- Quotation create/edit is already enforced by the deployed `perm_quotation` BEFORE INSERT/UPDATE trigger, which maps to `sales.create` / `sales.edit`; the same rows have an `audit_row()` AFTER INSERT/UPDATE trigger. Converted quotations are locked in `save_quotation`. The Quotations UI now uses `sales.create` for new quotations/conversion and `sales.edit` for editing. No quotation delete action exists, so none was added.
+- Staging additionally has a `quotations_approval_guard` trigger that is absent from production and the current main-branch migration baseline. This is part of the staging-only approval rollout and prevents staging from being a valid functional test of the simplified direct-edit path until that divergence is resolved.
