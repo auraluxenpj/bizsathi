@@ -22,7 +22,9 @@ vi.mock('@tanstack/react-start', () => ({ useServerFn: (f: unknown) => f, create
 vi.mock('@/lib/inventory-queries', () => ({ businessQuery: { queryKey: ['businesses'], queryFn: async () => [{ id: BIZ, name: 'Auraluxe', role: ctx.role }] } }));
 vi.mock('@/lib/workspace.functions', () => ({
   listNotes: async () => ({ notes, userId: ME }), saveNote: (a: unknown) => fns.saveNote(a), deleteNote: (a: unknown) => fns.deleteNote(a),
-  listBills: async () => ({ bills, userId: ME }), registerBill: (a: unknown) => fns.registerBill(a), saveBillMeta: (a: unknown) => fns.saveBillMeta(a), deleteBill: (a: unknown) => fns.deleteBill(a),
+  listBills: async () => ({ bills, userId: ME }), registerBill: (a: unknown) => fns.registerBill(a),
+  requestBillMetaChange: (a: unknown) => fns.requestBillMetaChange(a), listBillRecordChangeRequests: async () => [],
+  decideBillMetaChange: (a: unknown) => fns.decideBillMetaChange(a), executeBillMetaChange: (a: unknown) => fns.executeBillMetaChange(a),
   listItemCategories: async () => ({ categories: [{ name: '', count: 1 }, { name: 'Accessories', count: 3 }, { name: 'Clothes', count: 5 }] }), renameItemCategory: (a: unknown) => fns.rename(a),
 }));
 vi.mock('@/lib/image-compression', () => ({ compressImageToWebp: async (file: File) => new File([file], 'converted.webp', { type: 'image/webp' }) }));
