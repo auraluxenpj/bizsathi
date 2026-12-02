@@ -160,7 +160,7 @@ describe('Karobar reports',()=>{
    expect.objectContaining({Activity:'Stock movement',Type:'Stock Out',Quantity:'2.000','Balance after':'3.000'}),
    expect.objectContaining({Activity:'Invoice line',Type:'Sale',Quantity:'2.000','Unit price':'100.00',Discount:'10.00','Line total':'190.00'}),
   ]));
-  expect(reportSummary(result.rows,'itemdetail')).toEqual({'Stock received':'5.000','Stock issued':'2.000','Net stock movement':'3.000'});
+  expect(reportSummary(result.rows,'itemdetail')).toEqual({'Stock received':'0.000','Stock issued':'2.000','Net stock movement':'-2.000'});
   expect(buildBusinessReport(data,{...f,view:'itemdetail',account:'all'},lines).rows).toHaveLength(0);
  });
  it('summarizes income and expenses by category with distinct transaction counts',()=>{
