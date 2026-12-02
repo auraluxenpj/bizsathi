@@ -46,6 +46,7 @@ const groups: { title: string; description: string; items: Item[] }[] = [
     items: [
       { label: 'Stock In / Out', description: 'See each stock receipt, sale, return, adjustment and transfer.', icon: Package, view: 'stock' },
       { label: 'Available Stock', description: 'See how many units are available and which products need reordering.', icon: Package, view: 'lowstock' },
+      { label: 'Costing & Stock Cost Check', description: 'Review synced purchase prices, indicative stock cost and products needing a price check. Not an accounting valuation.', icon: Scale, view: 'costing' },
       { label: 'Stock Value', description: 'Stock value will appear after opening quantities and costs are reconciled.', icon: Scale, view: 'valuation' },
     ],
   },
