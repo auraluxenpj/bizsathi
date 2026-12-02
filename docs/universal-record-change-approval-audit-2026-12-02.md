@@ -51,7 +51,7 @@ Status: implementation not yet complete; no production changes made.
 ### Privileged control-plane records
 
 - `src/lib/team-access.functions.ts` additionally creates/revokes team invitations and grants/revokes branch delegations through dedicated RPCs. These changes alter authority boundaries and require a dedicated security-governance workflow, not the ordinary record-change adapter.
-Business registration, branch creation, invitations, member activation/removal, role templates, custom access-role definitions/assignments, member permission denials and branch grants are mutated through `src/lib/business.functions.ts` and security RPCs. These are not ordinary business data rows: they require a dedicated owner/admin governance policy with escalation protection, actor separation where appropriate, and immutable security audit. They must not be granted to the generic record adapter. Authentication profiles, security memberships/role assignment, branch access, platform-owner records and internal security controls remain separately governed.
+Business registration, branch creation, invitations, member activation/removal, role templates, custom access-role definitions/assignments, member permission denials and branch grants are mutated through `src/lib/business.functions.ts` and security RPCs. These are not ordinary business data rows: they require a dedicated owner/admin governance policy with escalation protection, actor separation where appropriate, and immutable security audit. They must not be granted to the generic record adapter. Authentication profiles, memberships, role assignments, branch access, platform-owner records and internal security controls remain separately governed.
 
 ## Scope distinctions
 
@@ -74,6 +74,16 @@ Business registration, branch creation, invitations, member activation/removal, 
 - Migration filenames cited in this checkpoint were verified against the repository tree and file contents. The repository contains multiple same-numbered historical migration files; follow the checked-in migration journal and deployment history rather than assuming numeric filename uniqueness. The audit remains incomplete overall; a verified filename does not establish that all mutation paths for that module have been found.
 - The paths above are confirmed examples, not an exhaustive mutation inventory. Search results are not sufficient to prove that all UI, API, RPC, trigger, storage, scheduled-job and service-role write paths have been found.
 
+## New staging investigation: party master-data adapter boundary
+
+The staging schema confirms that `public.parties` is a tenant-scoped master-data table with `kind` constrained to `customer` or `supplier`, mandatory business ownership, `is_active` soft-state, `updated_at` version candidate, and WhatsApp marketing consent fields (`whatsapp_marketing_opt_in`, `whatsapp_opt_in_at`, `whatsapp_opt_out_at`). The repository's base migration also defines a business-scoped unique key and the `parties_read` RLS policy.
+
+A separate migration installs `perm_party` on INSERT/UPDATE to enforce the existing `parties` permission family. The application currently uses an administrator-role gate for `saveParty`, and a separate credit-limit write path exists. Therefore a future adapter must preserve both existing role ceilings and explicit member permission denials; it must not substitute a broader role-only check or bypass the trigger.
+
+Quotations hold a composite foreign key to `parties(business_id,id)` with `ON DELETE RESTRICT`. This is direct evidence that party removal cannot be implemented as a physical delete. The safe candidate is an approved, version-checked deactivation (`is_active=false`) only after all downstream behaviors are traced. Customer/supplier permission selection must derive from the trusted source row's `kind`, not from a client-supplied kind. The adapter must preserve WhatsApp consent state and timestamps unless the approved proposal explicitly changes a consent field under its separate consent rules.
+
+This is still not enough to activate a party action: the complete reference graph, source-version strategy, credit-limit flow, audit trigger behavior, request-submission RPC, execution transaction, UI and cross-role regression tests remain outstanding. No party handler has been registered or activated.
+
 ## Coverage still required before implementation can be called universal
 
 Trace every feature from UI through server function/RPC to database enforcement and tests, including:
@@ -90,4 +100,4 @@ Trace every feature from UI through server function/RPC to database enforcement 
 
 Do not add a generic table-name/JSON mutation executor. First finish the mutation inventory and define typed domain adapters that call existing business posting functions. A central request and immutable decision ledger can coordinate these adapters, but must not bypass source-specific validation, branch access, financial-period locks, stock serialization, dependent-record restrictions or storage consistency. Business and rental-workspace scopes must remain isolated.
 
-No migration has been applied to Supabase. No business data, memberships, permissions, financial balances, stock balances or deployments have been changed.
+No production migration, business data, membership, permission, financial balance, stock balance or deployment has been changed. The three approval-foundation migrations have been applied and tested on the dedicated staging database only; the production database remains unchanged.
