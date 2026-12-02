@@ -6,7 +6,7 @@ DECLARE owner_id uuid:=gen_random_uuid();acc uuid:=gen_random_uuid();b uuid;br u
 BEGIN
  INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
  VALUES(owner_id,'other-income-owner+'||owner_id||'@example.invalid',now(),'{}',now(),now()),(acc,'other-income-accountant+'||acc||'@example.invalid',now(),'{}',now(),now());
- b:=gen_random_uuid();
+ b:='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01';
  INSERT INTO public.businesses(id,name,created_by)VALUES(b,'Other Income Test',owner_id);
  INSERT INTO public.business_settings(business_id)VALUES(b);
  PERFORM public.seed_business_access_roles(b);
