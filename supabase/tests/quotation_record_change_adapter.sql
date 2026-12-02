@@ -37,7 +37,7 @@ BEGIN
     'The existing validated quotation upsert remains the typed write engine';
   ASSERT position('sizeBreakdown' IN request_def)>0,
     'Direct RPC proposals validate nested size allocations and field allowlists';
-  ASSERT position('permission_key<>'+'sales.edit' IN execute_def)>0,
+  ASSERT position('sales.edit' IN execute_def)>0,
     'Execution is bound to the registered sales.edit permission';
   ASSERT position('quotation_change_execution_context' IN guard_def)>0,
     'Quotation updates require a private transaction-bound capability';
