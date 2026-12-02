@@ -62,7 +62,7 @@ BEGIN
     END LOOP;
   END IF;
 
-  IF v_publication_changed THEN
+  IF v_publication_changed AND NEW.auraluxe_product_id IS NOT NULL THEN
     FOR v IN
       SELECT id,sku,auraluxe_variant_id,is_active
         FROM public.product_variants
@@ -99,8 +99,9 @@ BEGIN
   IF current_setting('app.catalogue_sync_origin',true)='auraluxe' THEN RETURN NEW; END IF;
   IF NEW.business_id<>'c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01'::uuid THEN RETURN NEW; END IF;
 
-  IF TG_OP='INSERT'
-     OR NEW.name IS DISTINCT FROM OLD.name
+  IF TG_OP='INSERT' THEN
+    PERFORM public.enqueue_auraluxe_catalogue_variant(NEW.id);
+  ELSIF NEW.name IS DISTINCT FROM OLD.name
      OR NEW.sku IS DISTINCT FROM OLD.sku
      OR NEW.barcode IS DISTINCT FROM OLD.barcode
      OR NEW.unit IS DISTINCT FROM OLD.unit
