@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { BillRow, NoteRow } from './workspace-schemas';
-import { billChangeDecisionInput, billChangeExecutionInput, billChangeRequestInput, billRegisterInput, businessOnly, categoryRenameInput, idInput, noteInput } from './workspace-schemas';
+import { billChangeDecisionInput, billChangeExecutionInput, billChangeRequestInput, billDeleteRequestInput, billRegisterInput, businessOnly, categoryRenameInput, idInput, noteInput } from './workspace-schemas';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const loose = (client: unknown) => client as SupabaseClient<any, 'public', any>;
@@ -34,7 +34,7 @@ export const deleteNote = createServerFn({ method: 'POST' }).middleware([require
 });
 
 export const listBills = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator(businessOnly).handler(async ({ data, context }) => {
-  const { data: rows, error } = await loose(context.supabase).from('business_bills').select('id,storage_path,caption,bill_date,mime_type,size_bytes,created_by,created_at').eq('business_id', data.businessId).order('bill_date', { ascending: false }).order('created_at', { ascending: false }).limit(300);
+  const { data: rows, error } = await loose(context.supabase).from('business_bills').select('id,storage_path,caption,bill_date,mime_type,size_bytes,created_by,created_at').eq('business_id', data.businessId).is('deleted_at', null).order('bill_date', { ascending: false }).order('created_at', { ascending: false }).limit(300);
   if (error) { console.error('Bills query failed', error.code); throw new Error('Bills could not be loaded.'); }
   const bills = (rows ?? []) as Omit<BillRow, 'url'>[];
   const urls = new Map<string, string>();
@@ -63,12 +63,32 @@ export const requestBillMetaChange = createServerFn({ method: 'POST' }).middlewa
   return { requestId };
 });
 
+
+export const requestBillDelete = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(billDeleteRequestInput).handler(async ({ data, context }) => {
+  const rpc = context.supabase.rpc as unknown as BillApprovalRpc;
+  const { data: requestId, error } = await rpc('request_bill_delete', {
+    _business_id: data.businessId, _bill_id: data.billId,
+    _reason: data.reason, _idempotency_key: data.idempotencyKey,
+  });
+  if (error || typeof requestId !== 'string') throw new Error(error?.message ?? 'Bill deletion request could not be created.');
+  return { requestId };
+});
+
+export const executeBillDeleteChange = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(billChangeExecutionInput).handler(async ({ data, context }) => {
+  const rpc = context.supabase.rpc as unknown as BillApprovalRpc;
+  const { data: executionId, error } = await rpc('execute_bill_delete_change', {
+    _request_id: data.requestId, _idempotency_key: data.idempotencyKey,
+  });
+  if (error || typeof executionId !== 'string') throw new Error(error?.message ?? 'Approved bill deletion could not be executed.');
+  return { executionId };
+});
+
 export const listBillRecordChangeRequests = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator(businessOnly).handler(async ({ data, context }) => {
   const rpc = context.supabase.rpc as unknown as BillApprovalRpc;
   const { data: rows, error } = await rpc('list_bill_record_change_requests', { _business_id: data.businessId });
   if (error) throw new Error('Bill approval history could not be loaded.');
   return (rows ?? []) as {
-    request_id: string; source_record_id: string; operation: 'edit'; reason: string;
+    request_id: string; source_record_id: string; operation: 'edit' | 'delete'; reason: string;
     source_snapshot: Record<string, unknown>; proposed_snapshot: Record<string, unknown> | null;
     requested_by: string; requested_at: string; decision: 'pending' | 'approved' | 'rejected' | 'withdrawn';
     decision_reason: string | null; decided_by: string | null; decided_at: string | null;
