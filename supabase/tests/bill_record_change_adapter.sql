@@ -117,6 +117,10 @@ BEGIN
   ASSERT execution_id=repeated_execution_id,'Approved bill deletion execution is idempotent';
   ASSERT (SELECT deleted_at IS NOT NULL AND deleted_by=owner_id FROM public.business_bills WHERE id=v_bill_id),
     'Approved deletion writes a tombstone and retains the metadata row';
+  ASSERT EXISTS (
+    SELECT 1 FROM public.list_bill_record_change_requests_v2(business_id) inbox
+    WHERE inbox.request_id=v_request_id AND inbox.cleanup_state='pending'
+  ),'Authorized Bill Gallery inbox exposes the queued cleanup state';
   SET LOCAL ROLE service_role;
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','service_role')::text,true);
   ASSERT EXISTS (
