@@ -13,7 +13,7 @@ function json(body: unknown, status = 200) {
 
 export const Route = createFileRoute('/api/internal/bill-storage-cleanup')({
   server: { handlers: { POST: async ({ request }) => {
-    const denied = await authenticateCronRequest(request);
+    const denied = await authenticateCronRequest(request, 'WEBSITE_INVENTORY_SYNC_SECRET');
     if (denied) return denied;
     let body: unknown;
     try { body = await request.json(); } catch { return json({ error: 'Invalid request body' }, 400); }
