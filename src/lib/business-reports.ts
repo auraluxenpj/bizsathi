@@ -36,7 +36,7 @@ export function reportSummary(rows:ReportRow[],view:ReportInput['view']):Record<
    [closing.lte(0)?'Business owes supplier':'Supplier advance / credit']:closing.abs().toFixed(2),
   };
  }
- const columns:Partial<Record<ReportInput['view'],string[]>>={sales:['Net','Tax','Total'],purchases:['Net','Tax','Total'],discounts:['Discount amount'],purchase_tax:['Tax amount'],outstanding:['Outstanding / credit'],receivables:['Outstanding / credit'],payables:['Outstanding / credit'],expenses:['Net'],stock:['Quantity'],staff:['Invoices','Sales amount','Payments collected'],sizes:['Net Qty'],costing:['On hand','Reference amount at catalogue prices (not valuation)'],valuation:['Inventory value'],daybook:['Money in','Money out'],cash:['In','Out'],bank:['In','Out'],ledger:['Debit','Credit'],statement:['Debit','Credit'],customer:['Debit','Credit'],supplier:['Debit','Credit'],cashbook:['Debit','Credit'],cashflow:['Debit','Credit'],trial:['Debit','Credit'],accounts:['Debit','Credit'],vat:['Debit','Credit']};
+ const columns:Partial<Record<ReportInput['view'],string[]>>={sales:['Net','Tax','Total'],purchases:['Net','Tax','Total'],discounts:['Discount amount'],purchase_tax:['Tax'],outstanding:['Outstanding / credit'],receivables:['Outstanding / credit'],payables:['Outstanding / credit'],expenses:['Net'],stock:['Quantity'],staff:['Invoices','Sales amount','Payments collected'],sizes:['Net Qty'],costing:['On hand','Reference amount at catalogue prices (not valuation)'],valuation:['Inventory value'],daybook:['Money in','Money out'],cash:['In','Out'],bank:['In','Out'],ledger:['Debit','Credit'],statement:['Debit','Credit'],customer:['Debit','Credit'],supplier:['Debit','Credit'],cashbook:['Debit','Credit'],cashflow:['Debit','Credit'],trial:['Debit','Credit'],accounts:['Debit','Credit'],vat:['Debit','Credit']};
  if(view==='stock'){
   const total=(direction:string)=>rows.filter(r=>r['Direction']===direction).reduce((n,r)=>n.plus(r['Quantity']||0),new Decimal(0)).toFixed(3);
   return {'Stock In total':total('Stock In'),'Stock Out total':total('Stock Out')};
@@ -163,7 +163,7 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
  const net=(a:string,b:string)=>docsIn.filter(d=>d.kind===a).reduce((n,d)=>n.plus(d.total),new Decimal(0)).minus(docsIn.filter(d=>d.kind===b).reduce((n,d)=>n.plus(d.total),new Decimal(0)));
  if(f.view==='purchase_tax'){
   const suppliers=new Map(s.parties.map(p=>[p.id,p.name]));
-  const rows:ReportRow[]=docsIn.filter(d=>d.kind==='purchase'||d.kind==='purchase_return').map(d=>{
+  const rows:ReportRow[]=docsIn.filter(d=>(d.kind==='purchase'||d.kind==='purchase_return')&&(!f.userId||d.actor_id===f.userId)).map(d=>{
    const sign=d.kind==='purchase_return'?-1:1;
    return {Date:d.document_date,Reference:d.reference,Supplier:suppliers.get(d.party_id??'')??'Unassigned',Net:D(new Decimal(d.subtotal).times(sign)),Tax:D(new Decimal(d.tax).times(sign)),Total:D(new Decimal(d.total).times(sign)),'Source type':'document','Source ID':d.id,'Document ID':d.id};
   });
