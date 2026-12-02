@@ -94,3 +94,9 @@ These paths are not release-ready merely because a UI request workflow exists. T
 - Direct metadata DELETE remains revoked. Deletion now uses a typed approval action, independent decision, retained tombstone and append-only execution evidence; normal gallery reads hide tombstoned rows.
 - Approved deletion atomically queues a service-only cleanup outbox job. A cron-secret-protected server route claims leased jobs and removes objects through the Supabase Storage API, with retry/backoff and failure state. Authenticated clients cannot read or mutate the outbox.
 - Migrations 0159–0161 applied to staging only; expanded isolated staging SQL regression passed, including tombstone and service-role queue-claim tests. App CI and SQL replay/security workflow must still pass on the final head. Production unchanged.
+
+
+
+### HR employee lifecycle schema blocker
+- Production and staging both lack seven employee lifecycle columns used by the current update server function and generated types. Repository migration `0072_hrm_employee_lifecycle_roles.sql` adds those columns but also changes payroll-generation and paid-date semantics; it is absent from both applied migration histories.
+- Do not apply that migration as part of the generic approval work. Reconcile the schema/payroll contract and test the migration separately before building the HR employee adapter. Until then, avoid introducing an adapter that silently omits the lifecycle fields or writes nonexistent columns.
