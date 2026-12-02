@@ -96,7 +96,7 @@ BEGIN
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
   PERFORM public.decide_record_change_request(v_request_id,'approved','Verified bill metadata correction');
   execution_id:=public.execute_bill_meta_change(v_request_id,'bill-exec-key-0001');
-  repeated_execution_id:=public.execute_bill_meta_change(request_id,'bill-exec-key-0001');
+  repeated_execution_id:=public.execute_bill_meta_change(v_request_id,'bill-exec-key-0001');
   ASSERT execution_id=repeated_execution_id,'Execution idempotency returns the same evidence row';
   ASSERT (SELECT caption='Corrected caption' AND bill_date='2026-12-02'::date
           FROM public.business_bills WHERE id=bill_id),
