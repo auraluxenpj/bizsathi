@@ -18,6 +18,7 @@ function workbookWithProductRow() {
     cell('J2', '2500'),
     cell('K2', '3000'),
     cell('M2', '1500'),
+    cell('N2', '2'),
   ].join('');
   files['xl/worksheets/sheet1.xml'] = strToU8(
     xml.replace('</sheetData>', `<row r="2">${product}</row></sheetData>`),
