@@ -85,8 +85,9 @@ describe('Karobar reports',()=>{
   const data={...s,branches:[{id:'br',name:'Nepalgunj'}],movements:[movement('open','2026-01-01','3')]};
   const costs=new Map([['v',{purchasePrice:new Decimal(120),sellingPrice:new Decimal(100)}]]);
   const visible=buildBusinessReport(data,{...f,view:'costing'},[],costs,true);
-  expect(visible.rows[0]).toMatchObject({'Purchase cost (synced)':'120.00','Indicative stock cost':'360.00','Cost check':'Review: cost exceeds selling price'});
-  expect(visible.notice).toMatch(/Indicative stock cost: NPR 360.00/);
+  expect(visible.rows[0]).toMatchObject({'Catalogue purchase price (reference only)':'120.00','Reference amount at catalogue prices (not valuation)':'360.00','Reference check':'Review: catalogue price exceeds selling price','Cost status':'Catalogue price exists; opening cost unverified'});
+  expect(visible.notice).toMatch(/Reference amount at catalogue prices \(NOT inventory valuation\): NPR 360.00/);
+  expect(visible.notice).toMatch(/not an approved opening cost/i);
   const hidden=buildBusinessReport(data,{...f,view:'costing'},[],costs,false);
   expect(hidden.rows[0]).not.toHaveProperty('Purchase cost (synced)');
   expect(hidden.rows[0]?.['Cost status']).toBe('Cost details restricted');
