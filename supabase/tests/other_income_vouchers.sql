@@ -18,6 +18,7 @@ BEGIN
  INSERT INTO public.branch_memberships(business_id,branch_id,user_id,granted_by)VALUES(b,br,acc,owner_id),(b,br,owner_id,owner_id);
  SET LOCAL ROLE authenticated;
  PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
+ RAISE NOTICE 'OTHER_INCOME_SETUP auth=%, member=%, admin=%, accountant=%, branch=%, active=%',auth.uid(),public.is_business_member(b),public.has_business_role(b,'admin'),public.has_business_role(b,'accountant'),public.can_access_branch(b,br),(SELECT is_active FROM public.branches WHERE id=br);
  bank_id:=public.create_payment_account(b,br,per,gen_random_uuid(),'Income Bank','bank',0,'2026-10-27');
  wallet_id:=public.create_payment_account(b,br,per,gen_random_uuid(),'Income Wallet','wallet',0,'2026-10-27');
  -- Account setup is owner-authorized; voucher posting below is tested as the accountant.
