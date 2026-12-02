@@ -72,18 +72,33 @@ export const acceptWebsiteInventoryReturn = createServerFn({ method: 'POST' })
     });
     if (branchAccess.error || branchAccess.data !== true) throw new Error('Access to the selected fulfilment branch is required.');
 
-    const candidates = await userDb.rpc('list_website_inventory_return_candidates', {
-      _business_id: data.businessId,
-      _branch_id: data.branchId,
-    });
-    if (candidates.error) throw new Error('Website return eligibility could not be verified.');
-    const parsed = candidatesSchema.parse(candidates.data ?? []);
-    const sale = parsed.find(candidate => candidate.reservationId === data.reservationId);
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const adminDb = supabaseAdmin as unknown as AdminClient;
+    // Check the immutable return ID first. This preserves exact retries after a
+    // successful partial return has reduced the remaining quantity in the queue.
+    const existing = await adminDb.from('website_inventory_returns')
+      .select('branch_id,reservation_id')
+      .eq('business_id', data.businessId)
+      .eq('id', data.returnId)
+      .maybeSingle();
+    if (existing.error) throw new Error('Existing return identity could not be checked.');
 
-    if (sale) {
-      if (sale.branchId !== data.branchId) throw new Error('This website sale belongs to another fulfilment branch.');
+    if (existing.data) {
+      if (existing.data.branch_id !== data.branchId || existing.data.reservation_id !== data.reservationId) {
+        throw new Error('This return ID is already assigned to a different sale or branch.');
+      }
+      // The immutable RPC below compares the complete original payload and rejects edits.
+    } else {
+      const candidates = await userDb.rpc('list_website_inventory_return_candidates', {
+        _business_id: data.businessId,
+        _branch_id: data.branchId,
+      });
+      if (candidates.error) throw new Error('Website return eligibility could not be verified.');
+      const parsed = candidatesSchema.parse(candidates.data ?? []);
+      const sale = parsed.find(candidate => candidate.reservationId === data.reservationId);
+      if (!sale || sale.branchId !== data.branchId) {
+        throw new Error('This website sale is no longer eligible for a new return. Refresh the return list.');
+      }
       const seen = new Set<string>();
       for (const item of data.items) {
         const key = item.sku.toLocaleLowerCase();
@@ -93,18 +108,6 @@ export const acceptWebsiteInventoryReturn = createServerFn({ method: 'POST' })
         if (!soldLine || item.quantity > soldLine.remainingQuantity) {
           throw new Error(`Return quantity exceeds the remaining sold quantity for SKU ${item.sku}.`);
         }
-      }
-    } else {
-      // A retry after a lost response may no longer appear in the remaining-return queue.
-      // Permit only the exact existing return identity and branch to reach the database's
-      // immutable payload comparison; a changed payload is rejected by the idempotent RPC.
-      const existing = await adminDb.from('website_inventory_returns')
-        .select('branch_id,reservation_id')
-        .eq('business_id', data.businessId)
-        .eq('id', data.returnId)
-        .maybeSingle();
-      if (existing.error || !existing.data || existing.data.branch_id !== data.branchId || existing.data.reservation_id !== data.reservationId) {
-        throw new Error('This website sale is no longer eligible for a new return. Refresh the return list.');
       }
     }
 
