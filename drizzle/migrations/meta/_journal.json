@@ -638,6 +638,13 @@
       "when": 1796215000000,
       "tag": "0159_bill_gallery_metadata_record_change_adapter",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1796216000000,
+      "tag": "0160_bill_gallery_date_validation_fix",
+      "breakpoints": true
     }
   ]
 }
