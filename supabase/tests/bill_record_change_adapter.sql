@@ -50,8 +50,8 @@ BEGIN
   VALUES(business_id,file_path,'Original caption','2026-12-01','application/pdf',1024)
   RETURNING id INTO bill_id;
 
-  INSERT INTO storage.objects(bucket_id,name)
-  VALUES('bills',file_path);
+  INSERT INTO storage.objects(bucket_id,name,metadata)
+  VALUES('bills',file_path,jsonb_build_object('mimetype','application/pdf','size',1024));
 
   request_id:=public.request_bill_meta_change(
     business_id,bill_id,
