@@ -58,3 +58,10 @@ export const postVoucherTagged = createServerFn({ method: 'POST' }).middleware([
   if (r.error) throw fail(r.error.message, 'Expense not posted. Check permissions, branch, period, reference, amount and the chosen account.');
   return { id: r.data as string };
 });
+
+export const postOtherIncomeVoucherTagged = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(z.object({ request: voucherInput, accountId: z.string().uuid() })).handler(async ({ data, context }) => {
+  if (data.request.kind !== 'other_income') throw new Error('Only other-income vouchers can be assigned to a named account.');
+  const r = await db(context.supabase).rpc('post_other_income_voucher_with_account', { _request: data.request, _account: data.accountId });
+  if (r.error) throw fail(r.error.message, 'Other income not posted. Check permissions, branch, period, reference, amount and the chosen account.');
+  return { id: r.data as string };
+});
