@@ -103,6 +103,16 @@ Business registration, branch creation, invitations, member activation/removal, 
 - Deletion path: `delete_unused_product_skus` is a SECURITY DEFINER RPC. It rechecks zero stock, document references, reservations, returns, counts, sync outbox and foreign-key references; writes `product_cleanup_audit`; deletes the variant and may delete the parent product when it has no remaining variants. This specialized safety contract must be bridged into an approved compound operation, not bypassed with a generic delete.
 - `product_variants` has stable `catalogue_serial` assignment (updates preserve the serial), an Auraluxe catalogue outbox trigger, audit trigger, tenant guard and updated_at trigger. Approved execution must preserve all of them.
 - No product/product-variant action has been registered or activated. Do not revoke UPDATE or activate a partial adapter until the individual edit, bulk-import, publication, category, image, and safe-cleanup paths are covered. The next implementation unit is a typed catalogue coordinator that separates product master fields, variant commercial fields, Auraluxe-owned size data, stock postings, and the existing unused-SKU cleanup flow.
+## HR module adapter audit (2026-12-02)
+
+- HR is business-scoped with branch-linked employee, attendance and shift-assignment records. Existing authority includes business HR managers, payroll managers and a narrow delegated branch-manager leave override path.
+- Staging confirms `ON DELETE RESTRICT` dependencies from attendance, leave requests/balances, salary structures, payroll items and shift assignments to employees, branches, leave types, shifts and payroll runs. Employee hard deletion is unsafe.
+- Existing special workflows must remain authoritative: leave review plus leave-balance ledger triggers, delegated balance adjustment RPC, payroll generation/approval/payment RPCs, and immutable payroll item/run triggers.
+- Direct mutable paths remain for employee records, attendance/policy, leave types, shifts, shift assignments and salary structures. Shift assignments have a direct manager DELETE policy; this is an explicit approval gap. Attendance corrections and manager edits need source-punch/audit preservation.
+- Leave-balance entries are ledger evidence; payroll snapshots become immutable after approval. Corrections require ledger or payroll-domain compensating operations, not direct row edits.
+- Staging showed no general before/after audit trigger across several mutable HR master/operational tables; future adapters must append central execution evidence atomically while retaining existing leave/payroll guards.
+- Detailed boundaries are recorded in `docs/hr-record-change-adapter-findings-2026-12-02.md`. No HR action, table, policy, employee, leave balance, payroll run or payment was changed by this audit.
+
 ## Coverage still required before implementation can be called universal
 
 Trace every feature from UI through server function/RPC to database enforcement and tests, including:
