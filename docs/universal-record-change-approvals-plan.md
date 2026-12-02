@@ -49,6 +49,21 @@ Before activating any handler, its typed API must be finalized against the exact
 - SQL regression coverage now exercises the decision RPC, anonymous denial, self-approval rejection, single-final-decision behavior, and immutable request evidence.
 - No domain action is registered or active yet. There is no generic table mutator, request-submission adapter, execution adapter, approval UI, or production deployment. The feature is not complete.
 
+## Staging database validation (2026-12-02)
+
+- Applied migrations `universal_record_change_approval_foundation`, `record_change_decision_rpc`, and `record_change_action_permission_guards` to the dedicated `bizsathi-staging-auraluxe` Supabase project only.
+- Executed `supabase/tests/universal_record_change_approval_foundation.sql` against that staging database; the transaction completed and rolled back successfully.
+- Verified all four evidence tables exist with RLS enabled; authenticated direct INSERT on request/decision tables is denied; authenticated execution of the decision RPC is allowed; anonymous execution is denied; the action registry is empty (no module handlers enabled).
+- Function inspection confirmed the decision RPC uses an empty search path, is not executable by `anon`, and is executable by `authenticated`; trigger guard functions are not executable by either API role.
+- Supabase security advisors did not flag the new trigger guard functions. The decision RPC is surfaced as an authenticated SECURITY DEFINER RPC (expected for this privileged append-only insert endpoint, but it remains an explicit review item); the advisor also reports the registry as RLS-enabled with no policy, which is intentional while it is service-managed and not client-readable.
+- The isolated GitHub SQL security, application CI, and Cloudflare package-validation workflows passed for the current PR head.
+
+## Deployment boundary
+
+- The connected Supabase projects include `bizsathi-staging-auraluxe` and `auraluxe-production`. The latter contains the Auraluxe storefront schema and does not contain the BizSathi business, membership, rental, or commerce tables. It is therefore not a valid target for these BizSathi migrations.
+- The production Worker is named `bizsathi-migration`, but the Cloudflare deployment workflow reads the `SUPABASE_URL` secret value only inside GitHub Actions; the connected project listing does not establish which database the production Worker currently uses. Do not apply these migrations to `auraluxe-production` or deploy an app expecting these tables until the Worker database binding is confirmed against the correct BizSathi production database.
+- This checkpoint is still a foundation only: there are no active domain actions, request-submission adapters, execution adapters, approval inbox/history UI, or full module coverage. Do not merge or production-deploy this PR until those are implemented and tested.
+
 ## Implementation sequence
 1. Inventory every user-facing create/edit/delete path, backing server function/RPC, tenant table, immutable trigger, dependent record and existing approval workflow. Build a coverage matrix; do not claim a module covered until both UI and final database mutation path are enforced.
 2. Add an additive change-request/policy/audit model with mutually exclusive business or rental-workspace scope, optional branch scope for business records, least-privilege grants, RLS, immutable decision history, stale-snapshot checks, separation of duties, and idempotent execution state.
