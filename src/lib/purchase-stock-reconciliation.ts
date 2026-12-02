@@ -189,7 +189,6 @@ export function buildPurchaseStockReconciliation(input: {
       const returned = returnedByVariant.get(line.variantId) ?? new Decimal(0);
       const pending = line.quantity.minus(received);
       const netReceived = received.minus(returned);
-      const lineFindings = findings.filter(f => f.purchaseReference === purchase.reference && f.variantId === line.variantId);
       if (received.gt(line.quantity)) {
         findings.push({
           code: 'received_exceeds_billed',
@@ -212,6 +211,7 @@ export function buildPurchaseStockReconciliation(input: {
           message: 'Returned quantity exceeds the quantity received from this supplier bill.',
         });
       }
+      const lineFindings = findings.filter(f => f.purchaseReference === purchase.reference && f.variantId === line.variantId);
       const receiptStatus = received.isZero() ? 'Not received' : pending.gt(0) ? 'Partially received' : 'Fully received';
       const hasStockDocs = receivedDocs.some(d => readLines(d.lines).some(l => l.variantId === line.variantId)) ||
         returnedDocs.some(d => readLines(d.lines).some(l => l.variantId === line.variantId));
