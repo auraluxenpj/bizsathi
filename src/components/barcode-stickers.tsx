@@ -37,7 +37,7 @@ function fitPdfText(doc:jsPDF,text:string,maxWidth:number,fontSize:number,minFon
 function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
   const f=labelFormats[format];
   const doc=new jsPDF({orientation:'portrait',unit:'mm',format:[f.pageWidth,f.pageHeight],compress:true});
-  const drawLabel=(product:LabelProduct,x:number,y:number)=>{
+  const drawLabel=(product:LabelProduct,x:number,y:number,firstRow=false)=>{
     const inset=2;
     const barcodeCanvas=document.createElement('canvas');
     JsBarcode(barcodeCanvas,stickerValue(product),{format:'CODE128',displayValue:false,height:90,width:2,margin:0,background:'#FFF9F0'});
@@ -51,16 +51,20 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     const barcodeHeight=Math.min(10.5,Math.max(7.5,f.height*0.38));
     const barcodeWidth=Math.min(f.width-inset*2,barcodeHeight*(barcodeCanvas.width/barcodeCanvas.height));
     const barcodeX=x+(f.width-barcodeWidth)/2;
+    // The first row of full-page VCR sheets sits inside the printer's top
+    // non-printable zone. Lower only that row's title/barcode/meta content;
+    // keep sticker boundaries and the bottom-anchored price row unchanged.
+    const firstRowOffset=firstRow&&(format==='a4-40'||format==='a4-48')?1.4:0;
     const nameFont=f.width<55?7.5:8.2;
     doc.setTextColor(23,23,23);
     doc.setFont('helvetica','bold');
     const name=fitPdfText(doc,product.name,f.width-inset*2,nameFont,4.5);
-    doc.text(name,x+f.width/2,y+3.1,{align:'center'});
-    doc.addImage(barcodeCanvas.toDataURL('image/png'),'PNG',barcodeX,y+4.2,barcodeWidth,barcodeHeight,undefined,'FAST');
+    doc.text(name,x+f.width/2,y+3.1+firstRowOffset,{align:'center'});
+    doc.addImage(barcodeCanvas.toDataURL('image/png'),'PNG',barcodeX,y+4.2+firstRowOffset,barcodeWidth,barcodeHeight,undefined,'FAST');
 
     // Place the model/SKU line directly below the barcode and anchor the price row
     // to the bottom of each physical sticker so it cannot drift beyond short 48-up labels.
-    const barcodeBottom=y+4.2+barcodeHeight;
+    const barcodeBottom=y+4.2+firstRowOffset+barcodeHeight;
     const metaY=barcodeBottom+1.8;
     doc.setFont('helvetica','normal');
     const metaText=product.modelCode? `Model: ${product.modelCode}   SKU: ${product.sku}` : `SKU: ${product.sku}`;
@@ -129,7 +133,7 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
       const row=Math.floor(slot/f.columns);
       const x=f.left+column*(f.width+f.gap);
       const y=f.top+row*f.height;
-      drawLabel(product,x,y);
+      drawLabel(product,x,y,row===0);
     });
   });
   return doc;
