@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { BillRow, NoteRow } from './workspace-schemas';
-import { billMetaInput, billRegisterInput, businessOnly, categoryRenameInput, idInput, noteInput } from './workspace-schemas';
+import { billChangeDecisionInput, billChangeExecutionInput, billChangeRequestInput, billRegisterInput, businessOnly, categoryRenameInput, idInput, noteInput } from './workspace-schemas';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const loose = (client: unknown) => client as SupabaseClient<any, 'public', any>;
@@ -51,18 +51,47 @@ export const registerBill = createServerFn({ method: 'POST' }).middleware([requi
   return { id: row.id };
 });
 
-export const saveBillMeta = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(billMetaInput).handler(async ({ data, context }) => {
-  const { data: rows, error } = await loose(context.supabase).from('business_bills').update({ caption: data.caption, bill_date: data.billDate }).eq('id', data.id).eq('business_id', data.businessId).select('id');
-  if (error || !rows?.length) throw new Error('Bill could not be updated. You can only edit your own uploads unless you are an administrator.');
-  return { id: data.id };
+type BillApprovalRpc = (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
+
+export const requestBillMetaChange = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(billChangeRequestInput).handler(async ({ data, context }) => {
+  const rpc = context.supabase.rpc as unknown as BillApprovalRpc;
+  const { data: requestId, error } = await rpc('request_bill_meta_change', {
+    _business_id: data.businessId, _bill_id: data.billId, _proposed: data.proposed,
+    _reason: data.reason, _idempotency_key: data.idempotencyKey,
+  });
+  if (error || typeof requestId !== 'string') throw new Error(error?.message ?? 'Bill change request could not be created.');
+  return { requestId };
 });
 
-export const deleteBill = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(idInput).handler(async ({ data, context }) => {
-  const { data: bill } = await loose(context.supabase).from('business_bills').select('storage_path').eq('id', data.id).eq('business_id', data.businessId).maybeSingle();
-  const { data: rows, error } = await loose(context.supabase).from('business_bills').delete().eq('id', data.id).eq('business_id', data.businessId).select('id');
-  if (error || !rows?.length) throw new Error('Bill could not be deleted. You can only delete your own uploads unless you are an administrator.');
-  if (bill?.storage_path) await loose(context.supabase).storage.from('bills').remove([bill.storage_path]);
-  return { id: data.id };
+export const listBillRecordChangeRequests = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator(businessOnly).handler(async ({ data, context }) => {
+  const rpc = context.supabase.rpc as unknown as BillApprovalRpc;
+  const { data: rows, error } = await rpc('list_bill_record_change_requests', { _business_id: data.businessId });
+  if (error) throw new Error('Bill approval history could not be loaded.');
+  return (rows ?? []) as {
+    request_id: string; source_record_id: string; operation: 'edit'; reason: string;
+    source_snapshot: Record<string, unknown>; proposed_snapshot: Record<string, unknown> | null;
+    requested_by: string; requested_at: string; decision: 'pending' | 'approved' | 'rejected' | 'withdrawn';
+    decision_reason: string | null; decided_by: string | null; decided_at: string | null;
+    execution_id: string | null; execution_outcome: 'executed' | 'failed' | 'stale' | 'blocked' | null; executed_at: string | null;
+  }[];
+});
+
+export const decideBillMetaChange = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(billChangeDecisionInput).handler(async ({ data, context }) => {
+  const rpc = context.supabase.rpc as unknown as BillApprovalRpc;
+  const { data: decisionId, error } = await rpc('decide_record_change_request', {
+    _request_id: data.requestId, _decision: data.decision, _decision_reason: data.reason,
+  });
+  if (error || typeof decisionId !== 'string') throw new Error(error?.message ?? 'Bill approval decision could not be recorded.');
+  return { decisionId };
+});
+
+export const executeBillMetaChange = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(billChangeExecutionInput).handler(async ({ data, context }) => {
+  const rpc = context.supabase.rpc as unknown as BillApprovalRpc;
+  const { data: executionId, error } = await rpc('execute_bill_meta_change', {
+    _request_id: data.requestId, _idempotency_key: data.idempotencyKey,
+  });
+  if (error || typeof executionId !== 'string') throw new Error(error?.message ?? 'Approved bill change could not be executed.');
+  return { executionId };
 });
 
 export const listItemCategories = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator(businessOnly).handler(async ({ data, context }) => {
