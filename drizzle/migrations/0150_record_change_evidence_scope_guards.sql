@@ -129,7 +129,7 @@ DECLARE
   action_row public.record_change_action_registry%ROWTYPE;
   party_kind text;
 BEGIN
-  IF NEW.decision NOT IN ('approved','rejected') THEN RETURN NEW; END IF;
+  IF NEW.decision<>'approved' THEN RETURN NEW; END IF;
   SELECT * INTO req FROM public.record_change_requests WHERE id=NEW.request_id;
   IF NOT FOUND OR req.scope_kind<>'business' OR req.operation<>'delete' THEN RETURN NEW; END IF;
   SELECT * INTO action_row FROM public.record_change_action_registry WHERE id=req.action_id;
