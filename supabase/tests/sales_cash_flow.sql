@@ -16,7 +16,7 @@ BEGIN
  PERFORM public.post_stock_operation(b,gen_random_uuid(),v,br,NULL,'opening',10,'Opening','Test opening');
  req:=jsonb_build_object('businessId',b,'id',q,'revision',0,'branchId',br,'partyId',p,'date','2026-11-12','expiresOn',NULL,'reference','EST-1','status','accepted','mobile','9812345678','lines',jsonb_build_array(jsonb_build_object('variantId',v,'quantity',2,'price',123.45,'discount',6.78,'taxRate',0)));
  ASSERT public.save_quotation(req)=q;ASSERT public.save_quotation(req)=q;ASSERT (SELECT revision FROM public.quotations WHERE id=q)=1,'Quotation replay must not update revision';
- UPDATE public.parties SET name='Changed customer',phone='9811111111',address='Changed address' WHERE id=p;
+ denied:=false;BEGIN UPDATE public.parties SET name='Changed customer',phone='9811111111',address='Changed address' WHERE id=p;EXCEPTION WHEN OTHERS THEN denied:=true;END;ASSERT denied,'Direct party updates require an approved record-change request';
  sale:=public.convert_quotation(b,q,per,'2026-11-12');ASSERT public.convert_quotation(b,q,per,'2026-11-12')=sale,'Conversion must be unique';
  ASSERT (SELECT count(*) FROM public.commerce_documents WHERE quotation_id=q)=1;
  ASSERT (SELECT status FROM public.commerce_documents WHERE id=sale)='draft';ASSERT (SELECT sum(quantity) FROM public.stock_movements WHERE business_id=b AND branch_id=br AND variant_id=v)=10,'Estimate conversion must not move stock';
@@ -30,7 +30,7 @@ BEGIN
  denied:=false;BEGIN PERFORM public.post_commerce_document(doc||jsonb_build_object('id',gen_random_uuid(),'lines',jsonb_build_array(jsonb_build_object('variantId',v,'quantity',2,'price',999,'discount',0,'taxRate',0))));EXCEPTION WHEN OTHERS THEN denied:=true;END;ASSERT denied,'Repricing estimate must fail';
  PERFORM public.set_branch_access(b,br,staff,true);PERFORM set_config('request.jwt.claims',json_build_object('sub',staff)::text,true);
  denied:=false;BEGIN PERFORM public.save_quotation(req||jsonb_build_object('id',gen_random_uuid(),'branchId',hidden));EXCEPTION WHEN OTHERS THEN denied:=true;END;ASSERT denied,'Hidden branch quotation forbidden';
- UPDATE public.parties SET credit_limit=0 WHERE id=p;ASSERT NOT FOUND,'Staff must not edit credit limits';
+ denied:=false;BEGIN UPDATE public.parties SET credit_limit=0 WHERE id=p;EXCEPTION WHEN OTHERS THEN denied:=true;END;ASSERT denied,'Staff cannot bypass the approved credit-limit change workflow';
  PERFORM set_config('request.jwt.claims',json_build_object('sub',other)::text,true);ob:=public.create_business('Other business');ASSERT NOT EXISTS(SELECT 1 FROM public.quotations WHERE business_id=b),'Other tenant cannot read quotation';
  denied:=false;BEGIN PERFORM public.convert_quotation(b,q,per,'2026-11-12');EXCEPTION WHEN OTHERS THEN denied:=true;END;ASSERT denied,'Other tenant cannot convert quotation';
 END $$;
