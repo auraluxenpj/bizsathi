@@ -79,12 +79,9 @@ BEGIN
   END;
   ASSERT rejected,'Authenticated direct metadata DELETE is denied';
 
-  rejected:=false;
-  BEGIN
-    DELETE FROM storage.objects WHERE bucket_id='bills' AND name=file_path;
-  EXCEPTION WHEN insufficient_privilege THEN rejected:=true;
-  END;
-  ASSERT rejected,'Authenticated direct deletion of a referenced bill file is denied';
+  DELETE FROM storage.objects WHERE bucket_id='bills' AND name=file_path;
+  ASSERT EXISTS (SELECT 1 FROM storage.objects WHERE bucket_id='bills' AND name=file_path),
+    'Authenticated direct deletion of a referenced bill file is denied';
 
   rejected:=false;
   BEGIN
