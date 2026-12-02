@@ -171,14 +171,15 @@ describe('Karobar reports',()=>{
  });
  it('counts a split expense voucher once in the overall transaction total',()=>{const journals=[{...jr('rent-line','expense_rent','40','0'),source_id:'voucher-split',source_type:'voucher'},{...jr('salary-line','expense_salaries','60','0'),source_id:'voucher-split',source_type:'voucher'}];const documents=[doc('sale','u','sale',null,'100')];const result=buildBusinessReport({...s,journals,documents},{...f,view:'income_expense'});expect(reportSummary(result.rows,'income_expense')).toEqual({'Total income':'100.00','Total expenses':'100.00','Net operating result':'0.00','Transactions':'2'});expect(result.rows.every(row=>!Object.keys(row).includes('__transactionKeys'))).toBe(true);});
  it('summarizes income and expenses by category with distinct transaction counts',()=>{
-  const journals=[jr('rent-1','expense_rent','50','0'),jr('rent-2','expense_rent','25','0'),jr('salary-1','expense_salaries','100','0')];
+  const journals=[jr('rent-1','expense_rent','50','0'),jr('rent-2','expense_rent','25','0'),jr('salary-1','expense_salaries','100','0'),{...jr('commission','income_commission','0','30'),source_type:'voucher'}];
   const documents=[doc('sale-1','u','sale',null,'200'),doc('sale-return','u','sale_return','sale-1','20')];
   const result=buildBusinessReport({...s,journals,documents},{...f,view:'income_expense'});
   expect(result.rows).toEqual([
    {Category:'Rent expense',Type:'Expense',Amount:'75.00','Transaction count':'2'},
    {Category:'Salaries',Type:'Expense',Amount:'100.00','Transaction count':'1'},
+   {Category:'Commission income',Type:'Income',Amount:'30.00','Transaction count':'1'},
    {Category:'Sales',Type:'Income',Amount:'180.00','Transaction count':'2'},
   ]);
-  expect(reportSummary(result.rows,'income_expense')).toEqual({'Total income':'180.00','Total expenses':'175.00','Net operating result':'5.00','Transactions':'5'});
+  expect(reportSummary(result.rows,'income_expense')).toEqual({'Total income':'210.00','Total expenses':'175.00','Net operating result':'35.00','Transactions':'6'});
  });
 });
