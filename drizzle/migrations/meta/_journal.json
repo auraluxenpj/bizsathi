@@ -603,6 +603,13 @@
       "when": 1796210000000,
       "tag": "0154_fail_closed_record_change_evidence_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1796211000000,
+      "tag": "0155_product_variant_record_change_adapter",
+      "breakpoints": true
     }
   ]
 }
