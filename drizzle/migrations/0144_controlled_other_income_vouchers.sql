@@ -19,7 +19,7 @@ BEGIN
  IF NEW.source_type='voucher' THEN
   IF v.id IS NULL OR v.business_id<>NEW.business_id OR v.branch_id<>NEW.branch_id OR v.period_id<>NEW.period_id OR v.voucher_date<>NEW.entry_date OR v.actor_id<>NEW.actor_id
    OR NEW.account_code NOT IN ('cash','capital','bank','wallet','income_commission','income_interest','income_other','expense_rent','expense_utilities','expense_operating','expense_salaries','expense_transport','expense_marketing','expense_supplies','expense_repairs','expense_professional')
-   OR (NEW.account_code LIKE 'income_%' AND v.kind<>'other_income') THEN RAISE EXCEPTION 'Invalid voucher journal source';END IF;
+   OR (NEW.account_code LIKE 'income_%' AND v.kind NOT IN ('other_income','reversal')) THEN RAISE EXCEPTION 'Invalid voucher journal source';END IF;
  ELSIF v.id IS NOT NULL THEN RAISE EXCEPTION 'Reserved voucher source identifier';END IF;
  IF NEW.debit::text IN ('NaN','Infinity','-Infinity') OR NEW.credit::text IN ('NaN','Infinity','-Infinity') THEN RAISE EXCEPTION 'Finite amounts required';END IF;
  RETURN NEW;
