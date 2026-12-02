@@ -505,6 +505,13 @@
       "when": 1796200000000,
       "tag": "0141_inventory_costing_ledger",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1796201000000,
+      "tag": "0142_universal_record_change_approval_foundation",
+      "breakpoints": true
     }
   ]
 }
