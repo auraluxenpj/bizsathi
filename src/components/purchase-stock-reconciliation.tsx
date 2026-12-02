@@ -52,12 +52,12 @@ export function PurchaseStockReconciliation({
         <Summary label="Billed quantity" value={quantity(result.summary.billed)} />
         <Summary label="Received quantity" value={quantity(result.summary.received)} />
         <Summary label="Pending to receive" value={quantity(result.summary.pending)} />
-        <Summary label="Stock movement issues" value={result.summary.movementIssues} warning={result.summary.movementIssues > 0} />
+        <Summary label="Reconciliation issues" value={result.summary.movementIssues} warning={result.summary.movementIssues > 0} />
       </div>
 
       {result.findings.length > 0 && (
         <section className="mt-5 rounded-xl border border-amber-500/40 bg-amber-500/5 p-4">
-          <h3 className="text-sm font-semibold">Stock movement checks need review</h3>
+          <h3 className="text-sm font-semibold">Receiving / stock checks need review</h3>
           <ul className="mt-3 space-y-2">
             {result.findings.slice(0, 20).map((finding, index) => (
               <li key={`${finding.code}:${finding.documentReference}:${finding.variantId}:${index}`} className="text-xs leading-5">
