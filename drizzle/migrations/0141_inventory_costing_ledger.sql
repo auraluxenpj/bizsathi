@@ -322,6 +322,12 @@ BEGIN
   END IF;
   IF _quantity IS NULL OR _quantity<>round(_quantity,3) OR _quantity=0
      OR _quantity::text IN ('NaN','Infinity','-Infinity') THEN RAISE EXCEPTION 'Invalid quantity'; END IF;
+  IF _kind NOT IN ('opening','receive','adjustment','transfer')
+     OR (_kind IN ('opening','receive','transfer') AND _quantity<=0)
+     OR (_kind='transfer' AND (_destination_branch_id IS NULL OR _destination_branch_id=_branch_id))
+     OR (_kind<>'transfer' AND _destination_branch_id IS NOT NULL) THEN
+    RAISE EXCEPTION 'Invalid stock movement type or destination';
+  END IF;
   IF _approved_unit_cost IS NOT NULL AND (
        _approved_unit_cost<=0 OR _approved_unit_cost<>round(_approved_unit_cost,2)
        OR _approved_unit_cost::text IN ('NaN','Infinity','-Infinity')
