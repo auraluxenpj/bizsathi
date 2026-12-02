@@ -102,7 +102,7 @@ export const saveParty = createServerFn({method:'POST'}).middleware([requireSupa
 
 const partyChangeRequestInput=z.object({
  businessId:z.string().uuid(),partyId:z.string().uuid(),operation:z.enum(['edit','delete']),
- proposed:z.object({name:z.string().trim().min(1).max(200).optional(),phone:z.string().max(50).optional(),email:z.string().max(254).optional(),address:z.string().max(500).optional(),pan_vat_number:z.string().max(50).optional(),category:z.string().max(60).optional()}).strict().optional(),
+ proposed:z.object({name:z.string().trim().min(1).max(200).optional(),phone:z.string().max(50).optional(),email:z.string().max(254).optional(),address:z.string().max(500).optional(),pan_vat_number:z.string().max(50).optional(),category:z.string().max(60).optional(),credit_limit:z.number().finite().nonnegative().max(999999999).refine(n=>Math.abs(n*100-Math.round(n*100))<0.00001).nullable().optional()}).strict().optional(),
  reason:z.string().trim().min(3).max(1000),idempotencyKey:z.string().min(8).max(160),
 }).superRefine((v,c)=>{if(v.operation==='edit'&&!v.proposed)c.addIssue({code:'custom',path:['proposed'],message:'Enter the requested contact changes.'});if(v.operation==='delete'&&v.proposed)c.addIssue({code:'custom',path:['proposed'],message:'Deactivation does not accept edit fields.'});});
 const partyChangeDecisionInput=z.object({requestId:z.string().uuid(),decision:z.enum(['approved','rejected']),reason:z.string().trim().min(3).max(1000)});
