@@ -86,3 +86,11 @@ These paths are not release-ready merely because a UI request workflow exists. T
 ### Core accounting and commerce ledger verification
 - Read-only production and staging checks confirm RLS enabled, SELECT-only RLS policies, and no authenticated table-level UPDATE/DELETE grants for accounting vouchers, commerce documents, commerce payments, cash-counter events, loyalty point events, loyalty redemptions and payment accounts. These ledgers are protected from ordinary direct mutation in both environments.
 - Do not register generic edit/delete handlers for posted ledgers. Remaining coverage is domain correction-route testing (voucher reversal/replacement, sale return, payment refund/compensation, counter correction and loyalty compensation), idempotency/source linkage, branch/period authorization, and immutable history/reversal UI.
+
+
+
+### Bill Gallery adapter status (implementation slice)
+- Typed metadata edit approval is implemented: caption/date allowlist, before snapshot, optimistic source version, private execution capability, direct UPDATE revoked, independent decision, execution evidence and source-scoped inbox/UI.
+- Direct metadata DELETE is now revoked and the uploader/admin DELETE policy removed. Referenced storage objects cannot be deleted through the authenticated storage policy; only unregistered orphan uploads remain eligible for uploader/admin cleanup.
+- Delete is deliberately unavailable in the UI until the approved tombstone + durable cleanup outbox, retries and failure visibility are implemented. Do not deploy the final Bill Gallery feature as complete until that next slice is finished and tested.
+- Migrations 0159 and 0160 applied to staging only; direct staging SQL regression passed. Latest app CI and isolated SQL migration/security workflow are running. Production unchanged.
