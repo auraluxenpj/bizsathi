@@ -608,7 +608,7 @@ BEGIN
     'system_quantity, physical_quantity, delta, current_quantity_at_prepare, approved_unit_cost');
   changed:=replace(changed,
     '_line.physical_quantity - _line.system_quantity, _current',
-    '_line.physical_quantity - _line.system_quantity, _current, nullif(_line.cost_price,0)');
+    '_line.physical_quantity - _line.system_quantity, _current, CASE WHEN _line.physical_quantity>_line.system_quantity THEN nullif(_line.cost_price,0) ELSE NULL END');
   IF changed=body OR position('l.cost_price' in changed)=0 OR position('approved_unit_cost' in changed)=0 THEN
     RAISE EXCEPTION 'Could not carry physical-count cost into adjustment preparation';
   END IF;
