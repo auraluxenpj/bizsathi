@@ -24,7 +24,7 @@ Every user-creatable record and entry in every BizSathi module must support an a
 - Commerce documents, payments, stock movements, journal entries and several other event tables are immutable by design. These must remain append-only and be corrected via domain posting functions.
 - Existing audit_logs are immutable, but ordinary row audit triggers alone do not implement a request/approval/execution lifecycle.
 
-## Proposed central model contract (design only; not yet migrated)
+## Central model contract (database foundation in PR #294; domain handlers remain pending)
 
 The common layer is an approval coordinator and immutable evidence ledger, not a generic row mutator.
 
@@ -38,7 +38,16 @@ The common layer is an approval coordinator and immutable evidence ledger, not a
 - **Default lifecycle:** request → pending → approved/rejected → executing → executed/failed. Only the database transaction that performs the domain action can move an approved request to executed. Retry is permitted only with the same idempotency key and a verified no-duplicate posting outcome.
 - **No self-approval:** requester cannot approve their own sensitive request. Privileged exceptions require an explicit policy, higher authority, reason and immutable exception event. Role ceilings and existing denials remain effective.
 
-The schema and adapter APIs must be finalized against the complete mutation inventory before writing the first migration. In particular, business and rental scope constraints, the existing `audit_logs` / `rental_audit_events` append-only contracts, storage cleanup, and posting engines must be reconciled first.
+Before activating any handler, its typed API must be finalized against the exact source table, permission catalogue, RLS policies, dependencies, and posting engine. The existing `audit_logs` / `rental_audit_events` append-only contracts, storage cleanup, and specialized approval workflows must be reconciled per domain.
+
+## Implemented checkpoint in PR #294
+
+- Additive immutable evidence tables exist in the branch migration: action registry, request envelopes, decision events, and execution events.
+- Business and rental scope are mutually exclusive; rental remains isolated to rental workspace roles. Business requests retain optional branch scope.
+- Evidence tables have RLS, least-privilege grants, append-only triggers, tenant-aware read policies, and database authority guards.
+- A scoped `decide_record_change_request` SECURITY DEFINER RPC is added in the branch. It requires an authenticated actor, serializes decisions by locking the request row, appends the decision, and leaves separation-of-duties/authority checks to the database trigger. Direct authenticated table inserts remain revoked.
+- SQL regression coverage now exercises the decision RPC, anonymous denial, self-approval rejection, single-final-decision behavior, and immutable request evidence.
+- No domain action is registered or active yet. There is no generic table mutator, request-submission adapter, execution adapter, approval UI, or production deployment. The feature is not complete.
 
 ## Implementation sequence
 1. Inventory every user-facing create/edit/delete path, backing server function/RPC, tenant table, immutable trigger, dependent record and existing approval workflow. Build a coverage matrix; do not claim a module covered until both UI and final database mutation path are enforced.
