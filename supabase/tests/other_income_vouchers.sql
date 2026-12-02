@@ -20,7 +20,7 @@ BEGIN
  PERFORM set_config('request.jwt.claims',json_build_object('sub',acc,'role','authenticated')::text,true);
  bank_id:=public.create_payment_account(b,br,per,gen_random_uuid(),'Income Bank','bank',0,'2026-10-27');
  wallet_id:=public.create_payment_account(b,br,per,gen_random_uuid(),'Income Wallet','wallet',0,'2026-10-27');
- -- Account setup is owner-authorized; voucher posting below is tested as the accountant.
+ -- The accountant has explicit branch access for both account setup and voucher posting.
  PERFORM set_config('request.jwt.claims',json_build_object('sub',acc,'role','authenticated')::text,true);
  req:=jsonb_build_object('businessId',b,'branchId',br,'periodId',per,'id',gen_random_uuid(),'date','2026-10-27','reference','INC-1','reason','Commission received into bank','kind','other_income','lines',jsonb_build_array(jsonb_build_object('account','bank','debit','250.50','credit','0'),jsonb_build_object('account','income_commission','debit','0','credit','250.50')));
  denied:=false;BEGIN PERFORM public.post_accounting_voucher(req);EXCEPTION WHEN OTHERS THEN denied:=true;END;
