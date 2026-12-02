@@ -1,9 +1,10 @@
 // Authenticate scheduled requests using the BizSathi-only bearer secret.
 export async function authenticateCronRequest(
   request: Request,
+  secretName = 'BIZSATHI_CRON_SECRET',
 ): Promise<Response | null> {
-  const currentSecret = process.env['BIZSATHI_CRON_SECRET']
-  const previousSecret = process.env['BIZSATHI_CRON_SECRET_PREVIOUS']
+  const currentSecret = process.env[secretName]
+  const previousSecret = process.env[`${secretName}_PREVIOUS`]
 
   if (!currentSecret) {
     return new Response('Server configuration error', { status: 500 })
