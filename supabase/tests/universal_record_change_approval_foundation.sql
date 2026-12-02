@@ -19,6 +19,11 @@ BEGIN
   VALUES (business_id,'Synthetic record-change approval test',owner_id);
   INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
   VALUES (business_id,owner_id,'owner','active'),(business_id,admin_id,'admin','active');
+  -- Match the repository's multi-role test fixtures: seed each business's
+  -- legacy access-role mappings before relying on the authority-rank resolver.
+  PERFORM public.seed_business_access_roles(business_id);
+  ASSERT public.business_role_rank(business_id,admin_id)>=80,
+    'Synthetic admin membership resolves to administrator authority';
 
   INSERT INTO public.record_change_action_registry(
     id,scope_kind,domain_code,action_code,operation,handler_key,payload_version,permission_key,is_active,created_by
