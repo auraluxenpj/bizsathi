@@ -41,6 +41,10 @@ BEGIN
     'Authenticated users cannot insert decisions directly';
   ASSERT NOT has_table_privilege('authenticated','public.record_change_executions','INSERT'),
     'Authenticated users cannot insert execution evidence directly';
+  ASSERT has_function_privilege('authenticated','public.decide_record_change_request(uuid,text,text)','EXECUTE'),
+    'Authenticated users can use the scoped decision RPC';
+  ASSERT NOT has_function_privilege('anon','public.decide_record_change_request(uuid,text,text)','EXECUTE'),
+    'Anonymous users cannot use the decision RPC';
 
   -- Seed a request as the isolated database owner while preserving the JWT actor
   -- observed by the same trigger used by future SECURITY DEFINER adapters.
@@ -57,22 +61,18 @@ BEGIN
   -- Requester cannot approve their own request.
   denied := false;
   BEGIN
-    INSERT INTO public.record_change_decisions(request_id,decision,decision_reason,actor_id)
-    VALUES (request_id,'approved','I approve my own request',admin_id);
+    PERFORM public.decide_record_change_request(request_id,'approved','I approve my own request');
   EXCEPTION WHEN insufficient_privilege THEN denied := true;
   END;
   ASSERT denied,'Self-approval is rejected by the database guard';
 
   -- Higher-authority owner can decide; the immutable event records the actor.
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
-  INSERT INTO public.record_change_decisions(request_id,decision,decision_reason,actor_id)
-  VALUES (request_id,'approved','Verified against source documents',owner_id)
-  RETURNING id INTO decision_id;
+  decision_id := public.decide_record_change_request(request_id,'approved','Verified against source documents');
 
   denied := false;
   BEGIN
-    INSERT INTO public.record_change_decisions(request_id,decision,decision_reason,actor_id)
-    VALUES (request_id,'rejected','Conflicting second decision',owner_id);
+    PERFORM public.decide_record_change_request(request_id,'rejected','Conflicting second decision');
   EXCEPTION WHEN raise_exception OR unique_violation THEN denied := true;
   END;
   ASSERT denied,'Only one final decision can win, including concurrent attempts';
