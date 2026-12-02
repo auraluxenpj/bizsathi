@@ -24,7 +24,9 @@ const groups: { title: string; description: string; items: Item[] }[] = [
     description: 'See what was sold, bought, returned and collected each day.',
     items: [
       { label: 'Sales Summary', description: 'Total billed, discounts, returns and net sales.', icon: Tag, view: 'sales' },
-      { label: 'Purchase Summary', description: 'Supplier purchases, purchase returns and purchase totals.', icon: ShoppingBag, view: 'purchases' },\n      { label: 'Discount Report', description: 'Sales and purchase discounts by item, party and staff member.', icon: Tag, view: 'discounts' },\n      { label: 'Tax Purchase Report', description: 'Supplier bills, purchase returns and recorded input tax.', icon: Receipt, view: 'purchase_tax' },
+      { label: 'Purchase Summary', description: 'Supplier purchases, purchase returns and purchase totals.', icon: ShoppingBag, view: 'purchases' },
+      { label: 'Discount Report', description: 'Sales and purchase discounts by item, party and staff member.', icon: Tag, view: 'discounts' },
+      { label: 'Tax Purchase Report', description: 'Supplier bills, purchase returns and recorded input tax.', icon: Receipt, view: 'purchase_tax' },
       { label: 'Day Book · Daily Activity', description: 'A day-by-day list of bills, money received, money paid and expenses.', icon: CalendarDays, view: 'daybook' },
       { label: 'All Transactions', description: 'Browse the complete transaction register.', icon: Banknote, to: '/transactions' },
       { label: 'Business Profit', description: 'Shows profit only after stock costs and expenses are verified. No estimated profit is shown.', icon: BarChart3, view: 'profit' },
