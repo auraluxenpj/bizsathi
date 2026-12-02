@@ -196,10 +196,12 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
   const grouped=new Map<string,{type:'Income'|'Expense';amount:Decimal;ids:Set<string>}>();
   const add=(key:string,type:'Income'|'Expense',amount:Decimal,id:string)=>{const current=grouped.get(key)??{type,amount:new Decimal(0),ids:new Set<string>()};current.amount=current.amount.plus(amount);current.ids.add(id);grouped.set(key,current);};
   for(const d of docsIn.filter(d=>(d.kind==='sale'||d.kind==='sale_return')&&(!f.userId||d.actor_id===f.userId))){const sign=d.kind==='sale_return'?-1:1;add('Sales', 'Income',new Decimal(d.subtotal).times(sign),'document:'+d.id);}
+  const incomeLabels=new Map(accounts.filter(([code])=>code.startsWith('income_')).map(([code,label])=>[code,label]));
+  for(const j of J.filter(j=>j.entry_date>=f.from&&j.entry_date<=f.to&&j.account_code.startsWith('income_')&&(!f.userId||j.actor_id===f.userId))){const label=incomeLabels.get(j.account_code)??j.account_code;add(label,'Income',new Decimal(j.credit).minus(j.debit),j.source_type+':'+j.source_id);}
   const expenseLabels=new Map(accounts.filter(([code])=>code.startsWith('expense_')).map(([code,label])=>[code,label]));
   for(const j of J.filter(j=>j.entry_date>=f.from&&j.entry_date<=f.to&&j.account_code.startsWith('expense_')&&(!f.userId||j.actor_id===f.userId))){const label=expenseLabels.get(j.account_code)??j.account_code;add(label,'Expense',new Decimal(j.debit).minus(j.credit),j.source_type+':'+j.source_id);}
   const rows:ReportRow[]=[...grouped.entries()].map(([category,v])=>{const row:ReportRow={Category:category,Type:v.type,Amount:D(v.amount),'Transaction count':String(v.ids.size)};Object.defineProperty(row,'__transactionKeys',{value:[...v.ids],enumerable:false});return row;}).sort((a,b)=>a.Type.localeCompare(b.Type)||a.Category.localeCompare(b.Category));
-  return done(rows,'Income is confirmed sales net of sales returns, excluding VAT. Expenses are posted expense-account journal entries net of reversals. Transaction counts use distinct source documents / vouchers; unposted expenses and unrecorded income are excluded.');
+  return done(rows,'Income includes confirmed sales net of returns (excluding VAT) and explicitly classified other-income vouchers. Expenses are posted expense-account journal entries net of reversals. Transaction counts use distinct source documents / vouchers; ordinary customer receipts and transfers are not treated as income.');
  }
  const net=(a:string,b:string)=>docsIn.filter(d=>d.kind===a).reduce((n,d)=>n.plus(d.total),new Decimal(0)).minus(docsIn.filter(d=>d.kind===b).reduce((n,d)=>n.plus(d.total),new Decimal(0)));
  if(f.view==='purchase_tax'){
@@ -243,14 +245,19 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
   const expenseAccounts=accounts.filter(([code])=>code.startsWith('expense_'));
   const expenseCodes=new Set(expenseAccounts.map(([code])=>code));
   const unknownExpense=J.some(j=>j.entry_date>=f.from&&j.entry_date<=f.to&&j.account_code.startsWith('expense_')&&!expenseCodes.has(j.account_code));
+  const incomeAccounts=accounts.filter(([code])=>code.startsWith('income_'));
+  const incomeCodes=new Set(incomeAccounts.map(([code])=>code));
+  const unknownIncome=J.some(j=>j.entry_date>=f.from&&j.entry_date<=f.to&&j.account_code.startsWith('income_')&&!incomeCodes.has(j.account_code));
   const missingVoucher=s.vouchers.some(v=>!J.some(j=>j.source_type==='voucher'&&j.source_id===v.id));
-  if(unknownExpense||missingVoucher)return done([], 'Profit and loss is withheld because one or more expense vouchers are not mapped to a recognised expense account.');
+  if(unknownExpense||unknownIncome||missingVoucher)return done([], 'Profit and loss is withheld because one or more income/expense vouchers are not mapped to a recognised account.');
   const unclassifiedStockCost=costEvents.some(e=>e.business_id===f.businessId&&(!f.branchId||e.branch_id===f.branchId)&&e.event_date>=f.from&&e.event_date<=f.to&&['positive_adjustment','negative_adjustment','website_sale','website_return'].includes(e.event_type));
   if(unclassifiedStockCost)return done([], 'Profit and loss is withheld because stock adjustments or website stock movements in this period do not yet have a validated income/expense classification.');
   const revenue=docsIn.filter(d=>d.kind==='sale').reduce((n,d)=>n.plus(d.subtotal),new Decimal(0))
     .minus(docsIn.filter(d=>d.kind==='sale_return').reduce((n,d)=>n.plus(d.subtotal),new Decimal(0)));
   const cogs=costEvents.filter(e=>e.business_id===f.businessId&&(!f.branchId||e.branch_id===f.branchId)&&e.event_date>=f.from&&e.event_date<=f.to&&['sale','sales_return'].includes(e.event_type))
     .reduce((n,e)=>n.minus(e.value_delta),new Decimal(0));
+  const otherIncomeRows=incomeAccounts.map(([code,label])=>({Line:label,Amount:D(J.filter(j=>j.entry_date>=f.from&&j.entry_date<=f.to&&j.account_code===code).reduce((n,j)=>n.plus(j.credit).minus(j.debit),new Decimal(0)))})).filter(row=>!new Decimal(row.Amount).isZero());
+  const otherIncome=otherIncomeRows.reduce((n,row)=>n.plus(row.Amount),new Decimal(0));
   const expenses=expenseAccounts.map(([code,label])=>{
     const amount=J.filter(j=>j.entry_date>=f.from&&j.entry_date<=f.to&&j.account_code===code)
       .reduce((n,j)=>n.plus(j.debit).minus(j.credit),new Decimal(0));
@@ -258,16 +265,18 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
   }).filter(row=>!new Decimal(row.Amount).isZero());
   const gross=revenue.minus(cogs);
   const totalExpenses=expenses.reduce((n,row)=>n.plus(row.Amount),new Decimal(0));
-  const netProfit=gross.minus(totalExpenses);
+  const netProfit=gross.plus(otherIncome).minus(totalExpenses);
   const rows:ReportRow[]=[
     {Line:'Net sales (excluding VAT)',Amount:D(revenue)},
     {Line:'Cost of goods sold',Amount:D(cogs)},
     {Line:'Gross profit',Amount:D(gross)},
+    ...otherIncomeRows,
+    ...(otherIncomeRows.length?[{Line:'Total other income',Amount:D(otherIncome)}]:[]),
     ...expenses,
     {Line:'Total operating expenses',Amount:D(totalExpenses)},
     {Line:'Net profit',Amount:D(netProfit)},
   ];
-  return done(rows,`Profit and loss for ${f.from} to ${f.to}, based on confirmed sales net of returns, approved moving weighted-average COGS, and classified expense journal postings. Only recorded transactions are included; unposted expenses are not estimated.`);
+  return done(rows,`Profit and loss for ${f.from} to ${f.to}, based on confirmed sales net of returns, approved moving weighted-average COGS, explicitly classified other-income vouchers, and classified expense journal postings. Ordinary customer receipts and transfers are excluded from income. Only recorded transactions are included; unposted items are not estimated.`);
  }
  if(f.view==='balance'){const st=stockRows();const r=(Item:string,Value:string)=>({Item,Value});return done([r('Cash in hand',D(accBal(c=>c==='cash'))),r('Bank & digital wallets',D(accBal(c=>c==='bank'||c==='wallet'))),r('Receivables (customers owe you)',D(accBal(c=>c==='receivable'))),r('Payables (you owe suppliers)',D(accBal(c=>c==='payable').neg())),r('Active items',String(st.length)),r('Low stock items',String(st.filter(x=>x['Status']==='LOW STOCK').length)),r(`Sales ${f.from} to ${f.to}`,D(net('sale','sale_return'))),r(`Purchases ${f.from} to ${f.to}`,D(net('purchase','purchase_return')))],`Balances as at ${f.to} from recorded postings; opening balances not established.`);}
  if(f.view==='staff'){
