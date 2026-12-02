@@ -23,8 +23,13 @@ Status: implementation not yet complete; no production changes made.
 | Manual accounting vouchers | `src/lib/vouchers.functions.ts` — `postVoucher` | Calls `post_accounting_voucher`; existing voucher reversal path | Preserve existing reversal engine and add approval/history orchestration |
 | Financial periods/settings | `src/lib/commerce.functions.ts` — `createTradingPeriod`, `saveTradingSettings`, `saveInvoiceBranding` | Direct INSERT/UPDATE after accountant/admin checks | Not integrated; period close/open and tax-setting changes require distinct high-authority policy |
 | Payment QR settings | `src/lib/sales-cash-flow.functions.ts` — `savePaymentQr` | Validates business-owned image then updates business settings | Not integrated; storage upload/delete consistency needs explicit treatment |
-| HR employee records | `src/lib/hrm.functions.ts` — `updateHrmEmployee` | Direct UPDATE to employee record after server-side access checks | Not integrated; employee/payroll dependencies and privacy scopes must be preserved |
-| Rental agreements/units | `src/lib/rental.functions.ts` | Creates/updates rental agreements and updates linked unit occupancy | Not integrated; agreement and occupancy must be corrected atomically |
+| HR employee records | `src/lib/hrm.functions.ts` — `createHrmEmployee`, `updateHrmEmployee` | Direct INSERT/UPDATE of employment details, including termination and settlement fields | Not integrated; employment status changes and payroll dependencies need distinct policy |
+| HR attendance | `src/lib/hrm.functions.ts` — `clockHrmAttendance`, `saveHrmAttendance`, attendance policy upsert | RPC clock-in/out plus direct attendance UPSERT and policy UPSERT | Not integrated; clock events and retrospective corrections must be distinguished |
+| HR leave | `src/lib/hrm.functions.ts` — leave-type creation, leave-balance adjustment RPC, leave requests and review RPC | Direct creation plus append-style balance ledger and specialised leave review | Preserve existing leave approval and ledger; corrections should append balance entries |
+| HR shifts/payroll | `src/lib/hrm.functions.ts` — shift creation/assignment, salary structure upsert, payroll generation/review | Direct create/upsert and specialized payroll processing | Not integrated; payroll-run finalization must use a compensating/correction workflow |
+| Rental workspace records | `src/lib/rental.functions.ts` — properties, units, tenants, agreements, charge types, expenses and other income | Direct INSERT/UPDATE across independent rental tables | Not integrated; rental workspace has its own membership roles and workspace scope, not business_id |
+| Rental agreement dependencies | `src/lib/rental.functions.ts` — `saveRentalAgreement` | Saves agreement then separately updates linked unit occupancy | Not integrated; currently two-step behavior needs a single transactional approved adapter |
+| Rental invoices/payments | `src/lib/rental.functions.ts` — rental billing and payment workflows | Financial rental records with status/payment dependencies | Requires domain-specific void/reversal and linked-payment validation |
 | Quotations | `src/lib/sales-cash-flow.functions.ts` — `saveQuotation`, `convertQuotation` | Calls `save_quotation` and `convert_quotation` RPCs; converted quotations are locked in the posting function | Existing revision/lock controls; add approval orchestration without weakening conversion guards |
 | Sale returns | `drizzle/migrations/0069_sale_return_approval_queue.sql` | Existing branch-scoped request/review flow; different reviewer, locked request, quantity revalidation and existing posting engine | Existing specialized workflow; preserve and map to central history |
 | Inventory counts | Migrations 0050, 0055, 0059, 0078 | Review and separate stock-adjustment confirmation | Existing specialized workflow; preserve and map to central history |
@@ -34,6 +39,7 @@ Status: implementation not yet complete; no production changes made.
 ## Scope distinctions
 
 - User-created business records and business configuration are in scope.
+- Rental workspaces use a separate `workspace_id` and `rental_memberships` role model. They cannot safely be treated as ordinary `business_id` rows; central orchestration needs a scope adapter and must not mix these tenant domains.
 - Authentication profiles, security memberships/role assignment, branch access, platform-owner records and internal security controls need their own privileged administration policies; they must not be routed through a generic business-record executor.
 - Service-role integrations and scheduled syncs are not user approval requests, but must be separately inventoried, authenticated, idempotent and audited. Example: the public Auraluxe product-image sync updates product image references using a service-role client.
 - System cleanup (for example, login-throttle retention) is not a user-created record change and should remain a narrowly scoped maintenance function.
@@ -46,6 +52,7 @@ Status: implementation not yet complete; no production changes made.
 - Financial/posted records must use `ON DELETE RESTRICT`, not cascading deletion.
 - Existing commerce posting uses authenticated database RPCs, shared business locks and open-period row locks. Generic dynamic SQL mutation is not an acceptable substitute.
 - Existing audit logs are append-only, but they do not by themselves provide a universal request → independent approval → domain execution lifecycle.
+- Rental management is a separate tenant scope and needs a workspace-aware approval policy rather than an assumption that every record belongs to a BizSathi business.
 - The migration number/name references above are provisional where the repository file path could not be re-fetched; do not treat a migration number as verified solely from a previous search excerpt.
 - The paths above are confirmed examples, not an exhaustive mutation inventory. Search results are not sufficient to prove that all UI, API, RPC, trigger, storage, scheduled-job and service-role write paths have been found.
 
@@ -53,16 +60,16 @@ Status: implementation not yet complete; no production changes made.
 
 Trace every feature from UI through server function/RPC to database enforcement and tests, including:
 
-- Sales, POS, quotations, purchases, purchase orders, bills and supplier credits.
+- Sales, POS, purchases, purchase orders, bills and supplier credits.
 - Receipts, payments, refunds, expenses, income, cash/bank events, manual vouchers and account adjustments.
 - Stock adjustments, transfers, disposals, opening stock, count corrections and website inventory events.
 - Employees, roles, attendance, leave, payroll, loans, rentals and business settings.
 - Every remaining user-creatable note, document, attachment, party, product, category, variant and module-specific record.
 - Direct table grants, triggers, SECURITY DEFINER functions, storage operations, background jobs and service-role mutation paths.
-- Future-module registration enforcement and end-to-end requester/approver/branch/business/stale/duplicate/concurrency/closed-period tests.
+- Future-module registration enforcement and end-to-end requester/approver/branch/business/workspace/stale/duplicate/concurrency/closed-period tests.
 
 ## Next safe implementation boundary
 
-Do not add a generic table-name/JSON mutation executor. First finish the mutation inventory and define typed domain adapters that call existing business posting functions. A central request and immutable decision ledger can coordinate these adapters, but must not bypass source-specific validation, branch access, financial-period locks, stock serialization, dependent-record restrictions or storage consistency.
+Do not add a generic table-name/JSON mutation executor. First finish the mutation inventory and define typed domain adapters that call existing business posting functions. A central request and immutable decision ledger can coordinate these adapters, but must not bypass source-specific validation, branch access, financial-period locks, stock serialization, dependent-record restrictions or storage consistency. Business and rental-workspace scopes must remain isolated.
 
 No migration has been applied to Supabase. No business data, memberships, permissions, financial balances, stock balances or deployments have been changed.
