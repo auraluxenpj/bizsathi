@@ -152,6 +152,12 @@ describe('Karobar reports',()=>{
   expect(result.notice).toMatch(/not double-counted/i);
  });
 
+ it('orders same-day opening balances before stock movements and invoice lines',()=>{
+  const data={...s,documents:[doc('sale','u','sale',null,'200')],movements:[movement('opening','2026-01-20','5'),movement('same-day-stock','2026-02-02','1')]};
+  const lines=[{id:'sale',kind:'sale',document_date:'2026-02-02',branch_id:'br',lines:[{variantId:'v',quantity:1,price:100,discount:0}]}];
+  const result=buildBusinessReport(data,{...f,view:'itemdetail',account:'v'},lines);
+  expect(result.rows.map(r=>r.Activity)).toEqual(['Opening balance','Stock movement','Invoice line']);
+ });
  it('provides SKU-level item detail with stock movement and confirmed invoice lines',()=>{
   const data={...s,documents:[doc('sale','u','sale',null,'200')],movements:[movement('opening','2026-01-20','5'),movement('sold','2026-02-02','-2')]};
   const lines=[{id:'sale',kind:'sale',document_date:'2026-02-02',branch_id:'br',lines:[{variantId:'v',quantity:2,price:100,discount:10}]}];
