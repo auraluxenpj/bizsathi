@@ -17,6 +17,7 @@ export const workspaceGroups: WorkspaceGroup[] = [
   { name: 'Barcode POS', to: '/pos', icon: ScanBarcode }, { name: 'Sale Invoices', to: '/sales', icon: Receipt },
   { name: 'Sale Returns', to: '/sales', search: { kind: 'sale_return' }, icon: RotateCcw },
   { name: 'Quotations & Estimates', to: '/quotations', icon: FileText },
+  { name: 'Transaction Book', to: '/transactions', icon: ClipboardList, note: 'Search confirmed bills, payments and returns in one chronological register' },
  ] },
  { name: 'Purchases', icon: ShoppingCart, items: [
   { name: 'Purchase Invoices', to: '/purchases', icon: ShoppingCart },
@@ -35,15 +36,20 @@ export const workspaceGroups: WorkspaceGroup[] = [
  { name: 'Customers & Loyalty', icon: Users, items: [
   { name: 'Customers', to: '/parties', icon: Users }, { name: 'Customer Contacts', to: '/contacts', search: { kind: 'customer' }, icon: Users }, { name: 'Membership & Loyalty', to: '/membership', icon: Award },
  ] },
- { name: 'Finance', icon: Wallet, items: [
-  { name: 'Cash Drawer', to: '/cash-counters', icon: Banknote }, { name: 'Financial Accounts', to: '/cash-bank', icon: Building2 },
+ { name: 'Money Centre', icon: Wallet, items: [
+  { name: 'Cash Drawer', to: '/cash-counters', icon: Banknote }, { name: 'Cash & Bank Accounts', to: '/cash-bank', icon: Building2 },
   { name: 'Operating Expenses', to: '/expenses', icon: Wallet }, report('Payment Vouchers', 'ledger', FileText, 'vouchers'),
   report('Double-Entry & GL', 'ledger', Calculator),
+  report('Cash & Bank Statement', 'cashbook', Banknote),
  ] },
  { name: 'Reporting', icon: BarChart3, items: [
   report('Customer Ledger', 'customer', Users), report('Supplier Ledger', 'supplier', Truck),
   report('Net Profit P&L', 'profit', TrendingUp), report('Cost of Sale', 'sales', Calculator, 'cost'), report('Sale Detail', 'sales', Receipt),
   report('Purchase Detail', 'purchases', ShoppingCart), report('Current Stock', 'valuation', Boxes), report('Low Stock & Reorder', 'lowstock', ListFilter), report('Stock Adjustment', 'stock', SlidersHorizontal),
+  report('Day Book', 'daybook', ClipboardList),
+  report('Cash in Hand Statement', 'cash', Banknote),
+  report('Bank & Wallet Statement', 'bank', Building2),
+  report('Staff Activity', 'staff', UserCog),
  ] },
  { name: 'HR & People Management', icon: UserCog, items: [
   { name: 'HR & People Management', to: '/hrm', icon: UserCog, note: 'Employee records, attendance, leave, shifts and payroll' },
