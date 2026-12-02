@@ -1,0 +1,110 @@
+-- Isolated SQL regression. All fixtures are rolled back.
+BEGIN;
+DO $test$
+DECLARE
+  owner_id uuid:=gen_random_uuid();
+  admin_id uuid:=gen_random_uuid();
+  business_id uuid:='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01';
+  owner_role_id uuid:=gen_random_uuid();
+  admin_role_id uuid:=gen_random_uuid();
+  bill_id uuid;
+  request_id uuid;
+  repeated_request_id uuid;
+  execution_id uuid;
+  repeated_execution_id uuid;
+  rejected boolean;
+  file_path text;
+BEGIN
+  INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
+  VALUES
+    (owner_id,'bill-test-owner+'||owner_id||'@example.invalid',now(),'{}',now(),now()),
+    (admin_id,'bill-test-admin+'||admin_id||'@example.invalid',now(),'{}',now(),now());
+
+  INSERT INTO public.businesses(id,name,created_by)
+  VALUES(business_id,'Bill approval isolated test',owner_id)
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
+  VALUES (business_id,owner_id,'owner','active'),(business_id,admin_id,'admin','active');
+
+  INSERT INTO public.business_access_roles(id,business_id,code,name,authority_rank,is_system,is_active,created_by)
+  VALUES
+    (owner_role_id,business_id,'test_bill_owner_'||left(owner_id::text,8),'Test bill owner',100,true,true,owner_id),
+    (admin_role_id,business_id,'test_bill_admin_'||left(admin_id::text,8),'Test bill admin',80,true,true,owner_id);
+
+  INSERT INTO public.business_access_role_permissions(business_id,role_id,permission)
+  VALUES
+    (business_id,owner_role_id,'features.business_cards'),
+    (business_id,admin_role_id,'features.business_cards');
+
+  INSERT INTO public.business_member_access_roles(business_id,user_id,role_id,assigned_by,is_default)
+  VALUES
+    (business_id,owner_id,owner_role_id,owner_id,true),
+    (business_id,admin_id,admin_role_id,owner_id,true);
+
+  file_path:=business_id::text||'/'||gen_random_uuid()||'.pdf';
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',admin_id,'role','authenticated')::text,true);
+
+  INSERT INTO public.business_bills(business_id,storage_path,caption,bill_date,mime_type,size_bytes)
+  VALUES(business_id,file_path,'Original caption','2026-12-01','application/pdf',1024)
+  RETURNING id INTO bill_id;
+
+  INSERT INTO storage.objects(bucket_id,name)
+  VALUES('bills',file_path);
+
+  request_id:=public.request_bill_meta_change(
+    business_id,bill_id,
+    jsonb_build_object('caption','Corrected caption','bill_date','2026-12-02'),
+    'Correct the scanned bill metadata','bill-edit-key-0001'
+  );
+  repeated_request_id:=public.request_bill_meta_change(
+    business_id,bill_id,
+    jsonb_build_object('caption','Corrected caption','bill_date','2026-12-02'),
+    'Correct the scanned bill metadata','bill-edit-key-0001'
+  );
+  ASSERT request_id=repeated_request_id,'Same request idempotency key returns the same request';
+
+  rejected:=false;
+  BEGIN
+    UPDATE public.business_bills SET caption='Direct bypass' WHERE id=bill_id;
+  EXCEPTION WHEN insufficient_privilege THEN rejected:=true;
+  END;
+  ASSERT rejected,'Authenticated direct metadata UPDATE is denied';
+
+  rejected:=false;
+  BEGIN
+    DELETE FROM public.business_bills WHERE id=bill_id;
+  EXCEPTION WHEN insufficient_privilege THEN rejected:=true;
+  END;
+  ASSERT rejected,'Authenticated direct metadata DELETE is denied';
+
+  rejected:=false;
+  BEGIN
+    DELETE FROM storage.objects WHERE bucket_id='bills' AND name=file_path;
+  EXCEPTION WHEN insufficient_privilege THEN rejected:=true;
+  END;
+  ASSERT rejected,'Authenticated direct deletion of a referenced bill file is denied';
+
+  rejected:=false;
+  BEGIN
+    PERFORM public.decide_record_change_request(request_id,'approved','Self approval must fail');
+  EXCEPTION WHEN insufficient_privilege THEN rejected:=true;
+  END;
+  ASSERT rejected,'Requester cannot approve own bill change';
+
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
+  PERFORM public.decide_record_change_request(request_id,'approved','Verified bill metadata correction');
+  execution_id:=public.execute_bill_meta_change(request_id,'bill-exec-key-0001');
+  repeated_execution_id:=public.execute_bill_meta_change(request_id,'bill-exec-key-0001');
+  ASSERT execution_id=repeated_execution_id,'Execution idempotency returns the same evidence row';
+  ASSERT (SELECT caption='Corrected caption' AND bill_date='2026-12-02'::date
+          FROM public.business_bills WHERE id=bill_id),
+    'Approved bill metadata edit is applied';
+  ASSERT (SELECT outcome='executed' FROM public.record_change_executions WHERE id=execution_id),
+    'Successful execution evidence is appended';
+
+  RESET ROLE;
+END
+$test$;
+ROLLBACK;
