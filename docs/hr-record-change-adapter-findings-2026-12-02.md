@@ -63,3 +63,6 @@ A read-only staging inspection reconfirmed RLS is enabled on employee, attendanc
 The employee, attendance, policy, shift-assignment and salary-structure UPDATE policies still permit direct manager mutation, so a UI-only approval workflow would be bypassable. The next HR database change must install typed source guards/capabilities and route the existing handlers through the adapter before any action is activated. Keep hr_clock_attendance, leave review/adjustment and payroll RPCs as distinct domain transitions.
 
 No HR data, policies, grants or triggers were modified during this follow-up.
+
+
+Production parity check: a read-only production policy inventory shows the same HR UPDATE policy set and the same shift-assignment DELETE policy as staging. This confirms the identified HR direct-mutation gaps are not staging-only. No production grants or policies were changed.
