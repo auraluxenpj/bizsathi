@@ -69,7 +69,7 @@ BEGIN
   INSERT INTO public.parties(id,business_id,kind,name,phone,email,address,pan_vat_number,category,is_active)
   VALUES (credit_party_id,business_id,'customer','Credit Candidate','9800000002','','','','Retail',true);
 
-  v_v_request_id := public.request_party_record_change(
+  v_request_id := public.request_party_record_change(
     business_id,party_id,'edit',
     '{"name":"After Name","phone":"9811111111","address":"New address"}'::jsonb,
     'Correct contact details against verified customer information',
