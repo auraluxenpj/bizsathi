@@ -47,6 +47,7 @@ Before activating any handler, its typed API must be finalized against the exact
 - The first typed domain adapter is the Contacts/parties module. It includes customer/supplier contact edits, soft deactivation and a separate customer credit-limit change action.
 - The Contacts UI provides request submission, scoped history/inbox, independent approve/reject, execution and retry. The server `saveParty` path is create-only; the credit-limit editor submits a request.
 - The party final-mutation bypass is closed in staging: authenticated UPDATE on `public.parties` is revoked, the old UPDATE policy is removed, and a transaction-bound private capability plus BEFORE UPDATE guard permits only the typed execution RPC.
+- Evidence reads fail closed for any business domain without a domain-specific snapshot-read resolver; rental evidence reads additionally require active workspace membership.
 - All five party registry actions remain inactive in staging. The UI has not been enabled for live users and no production migration has been applied.
 - No generic table-name/JSON mutator exists. The first adapter is not universal coverage; other modules remain pending.
 
@@ -57,7 +58,7 @@ Before activating any handler, its typed API must be finalized against the exact
 - The party regression covers kind-specific permission checks, snapshot/evidence read isolation, request idempotency, approved edit, consent preservation, stale-source rejection, deactivation permission requirements, soft deactivation and approved credit-limit change.
 - Live inspection confirms the party request/list/execute/read-gate functions are SECURITY DEFINER with empty search paths, not executable by `anon`, and executable by `authenticated`. Authenticated direct UPDATE on `public.parties` is false; RLS remains enabled; the five party registry actions are inactive.
 - Existing party tenant, permission, touch and audit triggers remain installed.
-- Latest GitHub workflow runs have been repeatedly cancelled during rapid branch updates; the current PR head still needs a clean successful CI, isolated SQL security and Cloudflare migration-validation run before merge.
+- The latest tested code commit `18ef99f` passed all three GitHub checks: application CI (unit/component tests, lint and production build), Cloudflare migration/package validation, and isolated SQL migration replay plus the Stage 1/2 security regression suite. The foundation and party SQL scripts were also rerun directly on staging after the fail-closed read-gate migration.
 
 ## Typed party adapter implementation (2026-12-02)
 
