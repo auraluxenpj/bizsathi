@@ -10,7 +10,7 @@ ON CONFLICT (scope_kind,domain_code,action_code) DO NOTHING;
 
 CREATE SCHEMA IF NOT EXISTS record_change_private;
 REVOKE ALL ON SCHEMA record_change_private FROM PUBLIC,anon,authenticated,service_role;
-CREATE TABLE IF NOT EXISTS record_change_record_change_private.party_change_execution_context (
+CREATE TABLE IF NOT EXISTS record_change_private.party_change_execution_context (
   backend_pid integer NOT NULL,
   transaction_id bigint NOT NULL,
   party_id uuid NOT NULL,
