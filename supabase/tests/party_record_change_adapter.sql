@@ -9,6 +9,7 @@ DECLARE
   business_id uuid := 'c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01';
   party_id uuid := gen_random_uuid();
   stale_party_id uuid := gen_random_uuid();
+  credit_party_id uuid := gen_random_uuid();
   request_id uuid;
   duplicate_request_id uuid;
   stale_request_id uuid;
@@ -54,6 +55,7 @@ BEGIN
   PERFORM set_config('request.jwt.claims',json_build_object('sub',admin_id,'role','authenticated')::text,true);
   ASSERT public.has_permission(business_id,'customers.edit'),'Admin has customer edit permission';
   ASSERT public.has_permission(business_id,'customers.delete'),'Admin has customer delete permission';
+  ASSERT NOT has_table_privilege('authenticated','public.parties','UPDATE'),'Authenticated clients cannot directly update party rows';
 
   INSERT INTO public.parties(
     id,business_id,kind,name,phone,email,address,pan_vat_number,category,is_active,
@@ -64,6 +66,8 @@ BEGIN
   );
   INSERT INTO public.parties(id,business_id,kind,name,phone,email,address,pan_vat_number,category,is_active)
   VALUES (stale_party_id,business_id,'customer','Stale Candidate','9800000001','','','','Retail',true);
+  INSERT INTO public.parties(id,business_id,kind,name,phone,email,address,pan_vat_number,category,is_active)
+  VALUES (credit_party_id,business_id,'customer','Credit Candidate','9800000002','','','','Retail',true);
 
   request_id := public.request_party_record_change(
     business_id,party_id,'edit',
@@ -110,7 +114,9 @@ BEGIN
   -- Simulate a committed concurrent edit in this single-transaction regression harness.
   -- The normal touch trigger uses transaction_timestamp(), so disable it briefly for this fixture only.
   ALTER TABLE public.parties DISABLE TRIGGER parties_touch;
+  ALTER TABLE public.parties DISABLE TRIGGER parties_approval_guard;
   UPDATE public.parties SET address='Changed after request',updated_at=updated_at+interval '1 second' WHERE id=stale_party_id;
+  ALTER TABLE public.parties ENABLE TRIGGER parties_approval_guard;
   ALTER TABLE public.parties ENABLE TRIGGER parties_touch;
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
@@ -184,6 +190,19 @@ BEGIN
     SELECT 1 FROM public.record_change_executions e
     WHERE e.id=execution_id AND e.outcome='executed' AND e.decision_id=v_decision_id
   ),'Deactivation execution is recorded against its approval';
+
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',admin_id,'role','authenticated')::text,true);
+  request_id := public.request_party_record_change(
+    business_id,credit_party_id,'edit','{"credit_limit":5000.00}'::jsonb,
+    'Set a verified credit limit for this customer account','party-credit-limit-test-0001'
+  );
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
+  v_decision_id := public.decide_record_change_request(request_id,'approved','Credit terms checked against signed approval');
+  execution_id := public.execute_party_record_change(request_id,'party-credit-limit-exec-0001');
+  ASSERT (SELECT credit_limit=5000.00 FROM public.parties WHERE id=credit_party_id),
+    'Approved credit-limit edit is executed through the same typed approval ledger';
+  ASSERT EXISTS(SELECT 1 FROM public.record_change_executions e WHERE e.id=execution_id AND e.outcome='executed' AND e.decision_id=v_decision_id),
+    'Credit-limit execution is linked to its approval';
 
   RAISE NOTICE 'PARTY_RECORD_CHANGE_ADAPTER_TESTS_PASSED';
 END;
