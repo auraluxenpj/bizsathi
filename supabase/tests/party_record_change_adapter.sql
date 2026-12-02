@@ -44,8 +44,8 @@ BEGIN
   SELECT business_id,limited_role_id,permission
   FROM public.business_permission_catalog
   WHERE permission<>'customers.view';
-  DELETE FROM public.business_member_access_roles
-  WHERE business_id='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01'::uuid AND user_id=limited_id;
+  DELETE FROM public.business_member_access_roles a
+  WHERE a.business_id='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01'::uuid AND a.user_id=limited_id;
   INSERT INTO public.business_member_access_roles(business_id,user_id,role_id,assigned_by,is_default)
   VALUES (business_id,limited_id,limited_role_id,owner_id,true);
 
@@ -152,8 +152,8 @@ BEGIN
   INSERT INTO public.business_access_role_permissions(business_id,role_id,permission)
   VALUES (business_id,limited_role_id,'customers.view')
   ON CONFLICT DO NOTHING;
-  DELETE FROM public.business_access_role_permissions
-  WHERE business_id='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01'::uuid AND role_id=limited_role_id AND permission='customers.edit';
+  DELETE FROM public.business_access_role_permissions rp
+  WHERE rp.business_id='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01'::uuid AND rp.role_id=limited_role_id AND rp.permission='customers.edit';
   PERFORM set_config('request.jwt.claims',json_build_object('sub',admin_id,'role','authenticated')::text,true);
   deactivation_guard_request_id := public.request_party_record_change(
     business_id,stale_party_id,'delete',NULL,
