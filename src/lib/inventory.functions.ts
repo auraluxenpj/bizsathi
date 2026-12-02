@@ -39,8 +39,19 @@ export const getInventory = createServerFn({method:'GET'}).middleware([requireSu
  const loyalty=[];
  for(let offset=0;;offset+=1000){const page=await context.supabase.rpc('read_customer_loyalty',{_business_id:data.businessId}).order('mobile').range(offset,offset+999);if(page.error)throw new Error('Customer loyalty could not be loaded.');loyalty.push(...(page.data ?? []));if((page.data?.length ?? 0)<1000)break;}
  const {data:seesCost,error:costError}=await context.supabase.rpc('has_permission',{_business:data.businessId,_perm:'other.purchase_price'});
- const safeVariants=costError||seesCost!==true?variants.map(v=>({...v,purchase_price:0})):variants; // fail closed: cost never leaves the server without permission
- return {variants:safeVariants,parties,loyalty,canViewPurchasePrice:!costError&&seesCost===true,movements:movements.sort((a,b)=>b.created_at.localeCompare(a.created_at))};
+ const canViewCosts=!costError&&seesCost===true;
+ const safeVariants=canViewCosts?variants:variants.map(v=>({...v,purchase_price:0})); // fail closed: cost never leaves the server without permission
+ const costPositions:Record<string,{quantity:number;value:number;status:'verified'|'unverified'}>={};
+ if(canViewCosts){
+  const events=[];
+  for(let offset=0;;offset+=1000){const page=await context.supabase.from('inventory_cost_events').select('branch_id,variant_id,quantity_delta,value_delta,valuation_status').eq('business_id',data.businessId).order('event_date').order('event_at').range(offset,offset+999);if(page.error)throw new Error('Verified inventory cost data could not be loaded.');events.push(...(page.data??[]));if((page.data?.length??0)<1000)break;}
+  const balances=new Map<string,{quantity:number;value:number;status:boolean}>();
+  for(const event of events){const key=event.branch_id+':'+event.variant_id;const current=balances.get(key)??{quantity:0,value:0,status:true};current.quantity+=Number(event.quantity_delta);current.value+=Number(event.value_delta);if(event.valuation_status!=='valued')current.status=false;balances.set(key,current);}
+  const stock=new Map<string,number>();for(const movement of movements){const key=movement.branch_id+':'+movement.variant_id;stock.set(key,(stock.get(key)??0)+Number(movement.quantity));}
+  for(const [key,balance] of balances){const qty=stock.get(key)??0;const valid=balance.status&&Math.abs(balance.quantity-qty)<0.000001&&balance.value>=-0.005&&(qty>0||Math.abs(balance.value)<0.005);costPositions[key]={quantity:balance.quantity,value:balance.value,status:valid?'verified':'unverified'};}
+  for(const [key,qty] of stock)if(qty>0&&!costPositions[key])costPositions[key]={quantity:qty,value:0,status:'unverified'};
+ }
+ return {variants:safeVariants,parties,loyalty,canViewPurchasePrice:canViewCosts,costPositions,movements:movements.sort((a,b)=>b.created_at.localeCompare(a.created_at))};
 });
 export const saveCatalogue = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(catalogueInput).handler(async ({data,context})=>{
  const {data:count,error}=await context.supabase.rpc('save_catalogue_variant',{_business_id:data.businessId,_rows:data.rows.map(({opening_stock:_o,...row})=>row)});
