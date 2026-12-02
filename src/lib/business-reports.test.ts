@@ -1,4 +1,5 @@
 import {describe,it,expect} from 'vitest';
+import Decimal from 'decimal.js';
 import {buildBusinessReport,paginateRows,supportsUser,exportReportRows,reportContext,reportSummary,reportViews,type BusinessSnapshot} from './business-reports';
 import type {ReportInput} from './accounting';
 import {makeCsv} from './inventory-csv';
@@ -30,9 +31,19 @@ describe('Karobar reports',()=>{
   const docs=[{id:'p',kind:'purchase',branch_id:'br',document_date:'2026-01-01',lines:[{variantId:'v',quantity:5,price:100,discount:0}]},{id:'g',kind:'goods_receipt',branch_id:'br',document_date:'2026-01-02',lines:[{variantId:'v',quantity:5,price:100,discount:0}]},{id:'s',kind:'sale',branch_id:'br',document_date:'2026-02-01',lines:[{variantId:'v',quantity:2,price:200,discount:0}]}];
   const r=buildBusinessReport(data,{...f,view:'costing'},docs);
   expect(r.rows).toHaveLength(1);
-  expect(r.rows[0]).toMatchObject({Branch:'Nepalgunj',SKU:'SKU','On hand':'3.000','Stock movements':'2','Purchase lines':'1','Goods receipt lines':'1','Sale lines':'1','Cost status':'Unvalued · no cost ledger'});
+  expect(r.rows[0]).toMatchObject({Branch:'Nepalgunj',SKU:'SKU','On hand':'3.000','Stock movements':'2','Purchase lines':'1','Goods receipt lines':'1','Sale lines':'1','Cost status':'Cost details restricted'});
   expect(r.notice).toMatch(/Catalogue purchase prices are deliberately not used/);
   expect(supportsUser('costing')).toBe(false);
+ });
+ it('shows indicative synced stock cost only to members with purchase-price permission and flags cost above selling price',()=>{
+  const data={...s,branches:[{id:'br',name:'Nepalgunj'}],movements:[movement('open','2026-01-01','3')]};
+  const costs=new Map([['v',{purchasePrice:new Decimal(120),sellingPrice:new Decimal(100)}]]);
+  const visible=buildBusinessReport(data,{...f,view:'costing'},[],costs,true);
+  expect(visible.rows[0]).toMatchObject({'Purchase cost (synced)':'120.00','Indicative stock cost':'360.00','Cost check':'Review: cost exceeds selling price'});
+  expect(visible.notice).toMatch(/Indicative stock cost: NPR 360.00/);
+  const hidden=buildBusinessReport(data,{...f,view:'costing'},[],costs,false);
+  expect(hidden.rows[0]).not.toHaveProperty('Purchase cost (synced)');
+  expect(hidden.rows[0]?.['Cost status']).toBe('Cost details restricted');
  });
  it('keeps profit and loss unavailable until costing and expense classifications are validated',()=>{const data={...s,documents:[doc('sale','u','sale',null,'500')],journals:[jr('e','expense_rent','100','0')]};const lines=[{id:'p',kind:'purchase',document_date:'2026-01-10',lines:[{variantId:'v',quantity:2,price:150,discount:0}]},{id:'sale',kind:'sale',document_date:'2026-02-01',lines:[{variantId:'v',quantity:2,price:250,discount:0}]}];const r=buildBusinessReport(data,{...f,view:'profit'},lines);expect(r.rows).toEqual([]);expect(r.hasRecords).toBe(false);expect(r.notice).toMatch(/reliable cost-of-goods-sold method/i);});
  it('does not present quantity-on-hand as inventory valuation without approved costs',()=>{const r=buildBusinessReport({...s,movements:[movement('m','2026-02-01','3')]},{...f,view:'valuation'});expect(r.rows).toEqual([]);expect(r.hasRecords).toBe(false);expect(r.notice).toMatch(/approved opening stock costs/i);});
