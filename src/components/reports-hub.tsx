@@ -26,6 +26,7 @@ const groups: { title: string; description: string; items: Item[] }[] = [
       { label: 'Sales Summary', description: 'Total billed, discounts, returns and net sales.', icon: Tag, view: 'sales' },
       { label: 'Purchase Summary', description: 'Supplier purchases, purchase returns and purchase totals.', icon: ShoppingBag, view: 'purchases' },
       { label: 'Discount Report', description: 'Sales and purchase discounts by item, party and staff member.', icon: Tag, view: 'discounts' },
+      { label: 'Income & Expense Summary', description: 'Category-wise income and expenses with transaction counts.', icon: Wallet, view: 'income_expense' },
       { label: 'Tax Purchase Report', description: 'Supplier bills, purchase returns and recorded input tax.', icon: Receipt, view: 'purchase_tax' },
       { label: 'Day Book · Daily Activity', description: 'A day-by-day list of bills, money received, money paid and expenses.', icon: CalendarDays, view: 'daybook' },
       { label: 'All Transactions', description: 'Browse the complete transaction register.', icon: Banknote, to: '/transactions' },
@@ -47,6 +48,7 @@ const groups: { title: string; description: string; items: Item[] }[] = [
     description: 'Understand stock coming in, stock going out and what is available.',
     items: [
       { label: 'Stock In / Out', description: 'See each stock receipt, sale, return, adjustment and transfer.', icon: Package, view: 'stock' },
+      { label: 'Item Detail', description: 'Review one SKU’s stock movement and confirmed invoice-line history.', icon: Package, view: 'itemdetail' },
       { label: 'Available Stock & Low Stock', description: 'See current quantities, reorder levels and products needing replenishment.', icon: Package, view: 'lowstock' },
       { label: 'Size-wise Sales', description: 'Compare quantities sold and returned by product size.', icon: Package, view: 'sizes' },
       { label: 'Costing & Stock Cost Check', description: 'Review synced purchase prices, indicative stock cost and products needing a price check. Not an accounting valuation.', icon: Scale, view: 'costing' },
