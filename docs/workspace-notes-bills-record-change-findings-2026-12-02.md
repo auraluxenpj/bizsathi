@@ -8,7 +8,7 @@ Status: source and staging read-only audit; no workspace action registered or ac
 
 - The application still exposes saveNote (create/update) and deleteNote. Existing-note edits directly UPDATE title/body/pinned; deleteNote directly DELETEs by note ID and business ID. The UI offers direct delete after a browser confirmation.
 - The historical migration 0021_notebook_and_bill_gallery.sql is fully commented out because business_notes pre-existed that migration in the original environment. It is not a reliable schema definition for current deployments.
-- Read-only inspection of BizSathi staging confirms public.business_notes does not exist there. Therefore do not create an adapter based on the commented 0021 schema, do not apply a guessed table migration, and do not silently disable the notebook feature.
+- Read-only inspection of both BizSathi staging and BizSathi production confirms public.business_notes does not exist in either environment. Therefore do not create an adapter based on the commented 0021 schema, do not apply a guessed table migration, and do not silently disable the notebook feature. The current server functions reference a relation that is absent in both inspected environments; notebook availability is therefore a separate schema/application defect to reconcile, not an approval-adapter target yet.
 - Before adapter work, reconcile the authoritative production schema, current notebook table definition, grants, RLS policies, triggers, indexes, and any existing audit history. Compare against staging and add a reviewed forward migration only after schema parity is understood.
 - Once reconciled, use a typed note edit and soft-delete/deactivation workflow with source version checks and before/after evidence. Preserve the existing author-or-admin restriction and tenant scope. A note's body must be treated as potentially sensitive and reviewer snapshots should be permission-scoped.
 
@@ -37,6 +37,6 @@ Status: source and staging read-only audit; no workspace action registered or ac
 ## Release posture
 
 - No notebook or bill data, object, policy, grant or schema was modified in this audit.
-- The notes adapter is blocked on production/staging schema reconciliation.
+- The notes adapter is blocked because the referenced table is absent in both inspected BizSathi environments; reconcile the application contract before adapter work.
 - The bill adapter remains pending; no direct DELETE path has been disabled yet.
 - Both domains remain release blockers for universal approval coverage.
