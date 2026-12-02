@@ -54,7 +54,7 @@ BEGIN
     'Correct contact details against verified customer information',
     'party-edit-test-0001'
   );
-  SELECT count(*) INTO inbox_count FROM public.list_party_record_change_requests(business_id) q WHERE q.request_id=request_id AND q.decision='pending';
+  SELECT count(*) INTO inbox_count FROM public.list_party_record_change_requests(business_id) q WHERE q.source_record_id=party_id AND q.decision='pending';
   ASSERT inbox_count=1,'Requester can read their own pending party request through the scoped inbox';
   duplicate_request_id := public.request_party_record_change(
     business_id,party_id,'edit',
