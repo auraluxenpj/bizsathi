@@ -6,12 +6,17 @@ DECLARE owner_id uuid:=gen_random_uuid();acc uuid:=gen_random_uuid();b uuid;br u
 BEGIN
  INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
  VALUES(owner_id,'other-income-owner+'||owner_id||'@example.invalid',now(),'{}',now(),now()),(acc,'other-income-accountant+'||acc||'@example.invalid',now(),'{}',now(),now());
- SET LOCAL ROLE authenticated;
+ b:=gen_random_uuid();
+ INSERT INTO public.businesses(id,name,created_by)VALUES(b,'Other Income Test',owner_id);
+ INSERT INTO public.business_settings(business_id)VALUES(b);
+ PERFORM public.seed_business_access_roles(b);
+ INSERT INTO public.business_memberships(business_id,user_id,role_code,status)VALUES
+  (b,owner_id,'admin','active'),(b,acc,'accountant','active');
  PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
- b:=public.create_business('Other Income Test');PERFORM public.add_business_member(b,acc,'accountant');
  INSERT INTO public.branches(business_id,code,name)VALUES(b,'MAIN','Main')RETURNING id INTO br;
  INSERT INTO public.financial_periods(business_id,name,start_date,end_date)VALUES(b,'Open','2026-01-01','2026-12-31')RETURNING id INTO per;
- PERFORM public.set_branch_access(b,br,acc,true);
+ INSERT INTO public.branch_memberships(business_id,branch_id,user_id,granted_by)VALUES(b,br,acc,owner_id);
+ SET LOCAL ROLE authenticated;
  PERFORM set_config('request.jwt.claims',json_build_object('sub',acc,'role','authenticated')::text,true);
  bank_id:=public.create_payment_account(b,br,per,gen_random_uuid(),'Income Bank','bank',0,'2026-10-27');
  wallet_id:=public.create_payment_account(b,br,per,gen_random_uuid(),'Income Wallet','wallet',0,'2026-10-27');
