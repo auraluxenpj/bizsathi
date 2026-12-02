@@ -50,7 +50,7 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     const barcodeHeight=Math.min(10.5,Math.max(7.5,f.height*0.38));
     const barcodeWidth=Math.min(f.width-inset*2,barcodeHeight*(barcodeCanvas.width/barcodeCanvas.height));
     const barcodeX=x+(f.width-barcodeWidth)/2;
-    const nameFont=f.width<45?6.5:7;
+    const nameFont=f.width<45?7.5:8.2;
     doc.setTextColor(23,23,23);
     doc.setFont('helvetica','bold');
     const name=fitPdfText(doc,product.name,f.width-inset*2,nameFont,4.5);
@@ -62,17 +62,17 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     const metaY=barcodeBottom+1.8;
     doc.setFont('helvetica','normal');
     const metaText=product.modelCode? `Model: ${product.modelCode}   SKU: ${product.sku}` : `SKU: ${product.sku}`;
-    doc.setFontSize(5.5);
-    doc.text(fitPdfText(doc,metaText,f.width-inset*2,5.5,4),x+f.width/2,metaY,{align:'center'});
-    const priceY=metaY+3.2;
+    doc.setFontSize(6.2);
+    doc.text(fitPdfText(doc,metaText,f.width-inset*2,6.2,4.5),x+f.width/2,metaY,{align:'center'});
+    const priceY=Math.min(metaY+6.5,f.height-4.6);
     const mrpText=Number(product.mrp)>0? `MRP ${stickerMoney.format(Number(product.mrp))}` : '';
     const sellingText=`NPR ${stickerMoney.format(product.price)}`;
     const availablePriceWidth=f.width-inset*2;
-    let mrpFontSize=6.2;
-    let sellingFontSize=f.width<45?8:8.5;
+    let mrpFontSize=7;
+    let sellingFontSize=f.width<45?9.5:10;
     const gap=mrpText?1.2:0;
     const chipPadding=1.8;
-    const chipHeight=4.1;
+    const chipHeight=4.8;
     doc.setFont('helvetica','normal');
     doc.setFontSize(mrpFontSize);
     let mrpWidth=mrpText?doc.getTextWidth(mrpText):0;
@@ -102,11 +102,11 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     }
     const chipX=priceStart+mrpWidth+gap;
     doc.setFillColor(112,31,53);
-    doc.roundedRect(chipX,priceY-2.9,sellingWidth+chipPadding,chipHeight,0.8,0.8,'F');
+    doc.roundedRect(chipX,priceY-3.25,sellingWidth+chipPadding,chipHeight,0.8,0.8,'F');
     doc.setFont('helvetica','bold');
     doc.setFontSize(sellingFontSize);
     doc.setTextColor(255,255,255);
-    doc.text(sellingText,chipX+chipPadding/2,priceY-0.15);
+    doc.text(sellingText,chipX+chipPadding/2,priceY-0.2);
   };
   pages.forEach((page,pageIndex)=>{
     if(pageIndex>0)doc.addPage([f.pageWidth,f.pageHeight],'portrait');
