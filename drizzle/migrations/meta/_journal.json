@@ -582,6 +582,13 @@
       "when": 1796209000000,
       "tag": "0152_allow_credit_limit_party_action",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1796208000000,
+      "tag": "0151_party_credit_limit_action_guard",
+      "breakpoints": true
     }
   ]
 }
