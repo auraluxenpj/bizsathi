@@ -9,8 +9,8 @@ import { DualDateInput } from './dual-date-input';
 import { WorkspacePage, type WorkspaceContext } from './workspace-page';
 import { supabase } from '@/integrations/supabase/client';
 import {
-  executeBillMetaChange, listBillRecordChangeRequests, registerBill,
-  requestBillMetaChange, decideBillMetaChange, listBills,
+  executeBillDeleteChange, executeBillMetaChange, listBillRecordChangeRequests, registerBill,
+  requestBillDelete, requestBillMetaChange, decideBillMetaChange, listBills,
 } from '@/lib/workspace.functions';
 import { billPath, checkBillFile, type BillRow, type BillType } from '@/lib/workspace-schemas';
 import { formatBsAd, todayAd } from '@/lib/format';
@@ -23,9 +23,18 @@ function Viewer({ ctx, bill, mine, onClose, onSubmitted }: {
   const [caption, setCaption] = useState(bill.caption);
   const [date, setDate] = useState(bill.bill_date);
   const [reason, setReason] = useState('');
+  const [deleteReason, setDeleteReason] = useState('');
   const [error, setError] = useState('');
   const editable = ctx.canWrite && (mine || ctx.canAdmin);
   const changed = caption !== bill.caption || date !== bill.bill_date;
+  const deleting = useMutation({
+    mutationFn: () => requestBillDelete({ data: {
+      businessId: ctx.businessId, billId: bill.id, reason: deleteReason,
+      idempotencyKey: crypto.randomUUID(),
+    } }),
+    onSuccess: () => { onSubmitted(); onClose(); },
+    onError: e => setError(e instanceof Error ? e.message : 'Could not submit the deletion request.'),
+  });
   const saving = useMutation({
     mutationFn: () => request({ data: {
       businessId: ctx.businessId, billId: bill.id,
@@ -56,7 +65,15 @@ function Viewer({ ctx, bill, mine, onClose, onSubmitted }: {
           <Pencil />{saving.isPending ? 'Submitting…' : 'Submit metadata change for approval'}
         </Button>}
         {!editable && <p className="text-xs text-muted-foreground">Only the uploader or an administrator can request metadata changes.</p>}
-        <p className="text-xs text-muted-foreground">Bill deletion is temporarily unavailable while the approved file-cleanup workflow is being completed. Existing files remain intact.</p>
+        {editable && <div className="space-y-2 rounded-lg border border-destructive/30 p-3">
+          <label className="block text-sm">Reason to remove this bill
+            <Input aria-label="Reason for bill deletion" className="mt-1 h-11" maxLength={1000} value={deleteReason} onChange={e => setDeleteReason(e.target.value)} placeholder="Explain why this bill should be removed" />
+          </label>
+          <Button variant="destructive" className="h-11 w-full" disabled={deleting.isPending || deleteReason.trim().length < 3} onClick={() => { setError(''); deleting.mutate(); }}>
+            <Trash2 />{deleting.isPending ? 'Submitting…' : 'Request deletion approval'}
+          </Button>
+          <p className="text-xs text-muted-foreground">The bill stays available until an independent authority approves. Approved deletion hides the bill immediately and queues file removal with retryable cleanup.</p>
+        </div>}
       </div>
     </DialogContent>
   </Dialog>;
@@ -69,6 +86,7 @@ function Body({ ctx }: { ctx: WorkspaceContext }) {
   const listChanges = useServerFn(listBillRecordChangeRequests);
   const decide = useServerFn(decideBillMetaChange);
   const execute = useServerFn(executeBillMetaChange);
+  const executeDelete = useServerFn(executeBillDeleteChange);
   const bills = useQuery({ queryKey: ['bills', ctx.businessId], queryFn: () => load({ data: { businessId: ctx.businessId } }) });
   const approvals = useQuery({
     queryKey: ['bill-change-requests', ctx.businessId],
@@ -82,12 +100,15 @@ function Body({ ctx }: { ctx: WorkspaceContext }) {
   const [reviewReasons, setReviewReasons] = useState<Record<string, string>>({});
 
   const reviewMutation = useMutation({
-    mutationFn: async (v: { requestId: string; decision: 'approved' | 'rejected'; reason: string }) => {
+    mutationFn: async (v: { requestId: string; operation: 'edit' | 'delete'; decision: 'approved' | 'rejected'; reason: string }) => {
       await decide({ data: v });
-      if (v.decision === 'approved') await execute({ data: { requestId: v.requestId, idempotencyKey: crypto.randomUUID() } });
+      if (v.decision === 'approved') {
+        if (v.operation === 'delete') await executeDelete({ data: { requestId: v.requestId, idempotencyKey: crypto.randomUUID() } });
+        else await execute({ data: { requestId: v.requestId, idempotencyKey: crypto.randomUUID() } });
+      }
     },
     onSuccess: () => {
-      setMessage('Bill approval decision recorded.');
+      setMessage('Bill approval decision recorded. If approved for deletion, file cleanup has been queued.');
       void approvals.refetch();
       void bills.refetch();
     },
@@ -133,7 +154,7 @@ function Body({ ctx }: { ctx: WorkspaceContext }) {
         const afterDate = String(r.proposed_snapshot?.bill_date ?? beforeDate);
         return <article key={r.request_id} className="py-3">
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <div><p className="text-sm font-medium">{beforeCaption} · Metadata edit</p><p className="mt-1 text-xs text-muted-foreground">{r.reason}</p>
+            <div><p className="text-sm font-medium">{beforeCaption} · {r.operation === 'delete' ? 'Deletion request' : 'Metadata edit'}</p><p className="mt-1 text-xs text-muted-foreground">{r.reason}</p>
               <p className="mt-1 text-xs">Caption: {beforeCaption} → {afterCaption}</p>
               <p className="text-xs">Bill date: {beforeDate} → {afterDate}</p>
               {r.decision_reason && <p className="mt-1 text-xs text-muted-foreground">Review: {r.decision_reason}</p>}
@@ -142,8 +163,8 @@ function Body({ ctx }: { ctx: WorkspaceContext }) {
           </div>
           {canReview && <div className="mt-3 flex flex-wrap gap-2">
             <Input aria-label="Bill approval or rejection reason" className="min-w-[220px] flex-1" placeholder="Review reason (required)" value={reviewReasons[r.request_id] ?? ''} onChange={e => setReviewReasons({ ...reviewReasons, [r.request_id]: e.target.value })} />
-            <Button size="sm" disabled={reviewMutation.isPending || (reviewReasons[r.request_id] ?? '').trim().length < 3} onClick={() => reviewMutation.mutate({ requestId: r.request_id, decision: 'approved', reason: reviewReasons[r.request_id] })}>Approve & execute</Button>
-            <Button size="sm" variant="outline" disabled={reviewMutation.isPending || (reviewReasons[r.request_id] ?? '').trim().length < 3} onClick={() => reviewMutation.mutate({ requestId: r.request_id, decision: 'rejected', reason: reviewReasons[r.request_id] })}>Reject</Button>
+            <Button size="sm" disabled={reviewMutation.isPending || (reviewReasons[r.request_id] ?? '').trim().length < 3} onClick={() => reviewMutation.mutate({ requestId: r.request_id, operation: r.operation, decision: 'approved', reason: reviewReasons[r.request_id] })}>Approve & execute</Button>
+            <Button size="sm" variant="outline" disabled={reviewMutation.isPending || (reviewReasons[r.request_id] ?? '').trim().length < 3} onClick={() => reviewMutation.mutate({ requestId: r.request_id, operation: r.operation, decision: 'rejected', reason: reviewReasons[r.request_id] })}>Reject</Button>
           </div>}
           {canRetry && <div className="mt-3"><Button size="sm" onClick={() => retryMutation.mutate(r.request_id)} disabled={retryMutation.isPending}>Retry approved change</Button></div>}
           {r.execution_outcome === 'stale' && <p className="mt-2 text-xs text-destructive">The bill changed after this request. Submit a new request against the current record.</p>}
