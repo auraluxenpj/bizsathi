@@ -44,7 +44,7 @@ describe('Business report filters and exports',()=>{
    {Line:'Net profit',Amount:'250.00'},
   ]);
   expect(reportSummary(result.rows,'profit')).toEqual({'Net profit':'250.00'});
-  const blocked=buildBusinessReport({...s,documents:[sale],journals:[journal],movements},{...f,view:'profit'},[],new Map(),false,[...events,{...events[1]!,event_type:'positive_adjustment',quantity_delta:'1',value_delta:'100',source_id:'adjustment'}]);
+  const blocked=buildBusinessReport({...s,documents:[sale],journals:[journal],movements:[...movements,movement('adjustment','2026-02-03','1')]},{...f,view:'profit'},[],new Map(),false,[...events,{...events[1]!,event_type:'positive_adjustment',quantity_delta:'1',value_delta:'100',source_id:'adjustment'}]);
   expect(blocked.rows).toHaveLength(0);
   expect(blocked.notice).toMatch(/stock adjustments or website stock movements/i);
  });
