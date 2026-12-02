@@ -8,7 +8,7 @@ DECLARE
   owner_role_id uuid:=gen_random_uuid();
   admin_role_id uuid:=gen_random_uuid();
   bill_id uuid;
-  request_id uuid;
+  v_request_id uuid;
   repeated_request_id uuid;
   execution_id uuid;
   repeated_execution_id uuid;
@@ -53,7 +53,7 @@ BEGIN
   INSERT INTO storage.objects(bucket_id,name,metadata)
   VALUES('bills',file_path,jsonb_build_object('mimetype','application/pdf','size',1024));
 
-  request_id:=public.request_bill_meta_change(
+  v_request_id:=public.request_bill_meta_change(
     business_id,bill_id,
     jsonb_build_object('caption','Corrected caption','bill_date','2026-12-02'),
     'Correct the scanned bill metadata','bill-edit-key-0001'
@@ -63,7 +63,7 @@ BEGIN
     jsonb_build_object('caption','Corrected caption','bill_date','2026-12-02'),
     'Correct the scanned bill metadata','bill-edit-key-0001'
   );
-  ASSERT request_id=repeated_request_id,'Same request idempotency key returns the same request';
+  ASSERT v_request_id=repeated_request_id,'Same request idempotency key returns the same request';
 
   rejected:=false;
   BEGIN
@@ -88,22 +88,22 @@ BEGIN
 
   rejected:=false;
   BEGIN
-    PERFORM public.decide_record_change_request(request_id,'approved','Self approval must fail');
+    PERFORM public.decide_record_change_request(v_request_id,'approved','Self approval must fail');
   EXCEPTION WHEN insufficient_privilege THEN rejected:=true;
   END;
   ASSERT rejected,'Requester cannot approve own bill change';
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
-  PERFORM public.decide_record_change_request(request_id,'approved','Verified bill metadata correction');
-  execution_id:=public.execute_bill_meta_change(request_id,'bill-exec-key-0001');
+  PERFORM public.decide_record_change_request(v_request_id,'approved','Verified bill metadata correction');
+  execution_id:=public.execute_bill_meta_change(v_request_id,'bill-exec-key-0001');
   repeated_execution_id:=public.execute_bill_meta_change(request_id,'bill-exec-key-0001');
   ASSERT execution_id=repeated_execution_id,'Execution idempotency returns the same evidence row';
   ASSERT (SELECT caption='Corrected caption' AND bill_date='2026-12-02'::date
           FROM public.business_bills WHERE id=bill_id),
     'Approved bill metadata edit is applied';
   ASSERT EXISTS (
-    SELECT 1 FROM public.list_bill_record_change_requests(business_id)
-    WHERE request_id=request_id AND execution_outcome='executed'
+    SELECT 1 FROM public.list_bill_record_change_requests(business_id) inbox
+    WHERE inbox.request_id=v_request_id AND execution_outcome='executed'
   ),'Successful execution evidence is visible through the source-scoped inbox';
 
   RESET ROLE;
