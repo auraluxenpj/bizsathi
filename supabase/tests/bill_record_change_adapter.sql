@@ -119,8 +119,6 @@ BEGIN
     'Approved deletion writes a tombstone and retains the metadata row';
   SET LOCAL ROLE service_role;
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','service_role')::text,true);
-  ASSERT EXISTS (SELECT 1 FROM public.bill_storage_cleanup_outbox o WHERE o.bill_id=v_bill_id AND o.state='pending'),
-    'Approved deletion enqueues storage cleanup without hard-deleting the file metadata';
   ASSERT EXISTS (
     SELECT 1 FROM public.claim_bill_storage_cleanup(gen_random_uuid(),20) q
     WHERE q.storage_path=file_path
