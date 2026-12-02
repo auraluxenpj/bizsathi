@@ -132,6 +132,48 @@ export const executePartyRecordChange=createServerFn({method:'POST'}).middleware
  if(error||typeof executionId!=='string')throw new Error(error?.message??'Approved contact change could not be executed.');
  return {executionId};
 });
+
+const productVariantChangeInput=z.object({
+ businessId:z.string().uuid(),variantId:z.string().uuid(),
+ proposed:z.object({
+  name:z.string().trim().min(1).max(100).optional(),
+  barcode:z.string().max(100).nullable().optional(),
+  unit:z.string().trim().min(1).max(30).optional(),
+  selling_price:z.number().finite().nonnegative().max(999999999).refine(n=>Math.abs(n*100-Math.round(n*100))<0.00001).optional(),
+  purchase_price:z.number().finite().nonnegative().max(999999999).refine(n=>Math.abs(n*100-Math.round(n*100))<0.00001).optional(),
+  mrp:z.number().finite().nonnegative().max(999999999).refine(n=>Math.abs(n*100-Math.round(n*100))<0.00001).optional(),
+  wholesale_price:z.number().finite().nonnegative().max(999999999).refine(n=>Math.abs(n*100-Math.round(n*100))<0.00001).optional(),
+  reorder_level:z.number().finite().nonnegative().max(999999999).refine(n=>Math.abs(n*1000-Math.round(n*1000))<0.00001).optional(),
+  model_code:z.string().max(64).nullable().optional(),
+  catalogue_notes:z.string().max(2000).nullable().optional(),
+ }).strict().refine(v=>Object.keys(v).length>0,'Enter at least one change.'),
+ reason:z.string().trim().min(3).max(1000),idempotencyKey:z.string().min(8).max(160),
+});
+export const requestProductVariantChange=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(productVariantChangeInput).handler(async({data,context})=>{
+ const rpc=context.supabase.rpc as unknown as ApprovalRpc;
+ const {data:requestId,error}=await rpc('request_product_variant_change',{_business_id:data.businessId,_variant_id:data.variantId,_proposed:data.proposed as Json,_reason:data.reason,_idempotency_key:data.idempotencyKey});
+ if(error||typeof requestId!=='string')throw new Error(error?.message??'Variant approval request could not be created.');
+ return {requestId};
+});
+export const listProductVariantRecordChangeRequests=createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).inputValidator(tenantInput).handler(async({data,context})=>{
+ const rpc=context.supabase.rpc as unknown as ApprovalRpc;
+ const {data:rows,error}=await rpc('list_product_variant_record_change_requests',{_business_id:data.businessId});
+ if(error)throw new Error('Product approval history could not be loaded.');
+ return (rows??[]) as {request_id:string;source_record_id:string;operation:'edit';reason:string;source_snapshot:Record<string,unknown>;proposed_snapshot:Record<string,unknown>|null;requested_by:string;requested_at:string;decision:'pending'|'approved'|'rejected'|'withdrawn';decision_reason:string|null;decided_by:string|null;decided_at:string|null;execution_id:string|null;execution_outcome:'executed'|'failed'|'stale'|'blocked'|null;executed_at:string|null}[];
+});
+const productVariantDecisionInput=z.object({requestId:z.string().uuid(),decision:z.enum(['approved','rejected']),reason:z.string().trim().min(3).max(1000)});
+export const decideProductVariantChange=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(productVariantDecisionInput).handler(async({data,context})=>{
+ const rpc=context.supabase.rpc as unknown as ApprovalRpc;
+ const {data:decisionId,error}=await rpc('decide_record_change_request',{_request_id:data.requestId,_decision:data.decision,_decision_reason:data.reason});
+ if(error||typeof decisionId!=='string')throw new Error(error?.message??'Variant approval decision could not be recorded.');
+ return {decisionId};
+});
+export const executeProductVariantChange=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({requestId:z.string().uuid(),idempotencyKey:z.string().min(8).max(160)})).handler(async({data,context})=>{
+ const rpc=context.supabase.rpc as unknown as ApprovalRpc;
+ const {data:executionId,error}=await rpc('execute_product_variant_change',{_request_id:data.requestId,_idempotency_key:data.idempotencyKey});
+ if(error||typeof executionId!=='string')throw new Error(error?.message??'Approved variant change could not be executed.');
+ return {executionId};
+});
 export const postStock = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(stockInput).handler(async ({data,context})=>{
  const {unitCost,...request}=data; const {data:id,error}=await context.supabase.rpc('post_stock_request',{_request:{...request,approvedUnitCost:unitCost}});
  if(error) throw new Error('Stock was not confirmed. Check access, available stock, active branches, and whether opening stock was already recorded. Retry unchanged input if the connection was interrupted.');return {id};
