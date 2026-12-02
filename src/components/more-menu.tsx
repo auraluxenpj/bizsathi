@@ -11,7 +11,7 @@ type Item = { to: string; label: string; icon: LucideIcon; badge?: string };
 const main: Item[] = [
   { to: '/businesses', label: 'Branches & Staff', icon: Building2 },
   { to: '/credit-reminder', label: 'Credit Reminder', icon: MessageSquareText, badge: 'New' },
-  { to: '/cash-bank', label: 'Cash & Bank Accounts', icon: Banknote },
+  { to: '/cash-bank', label: 'Money Centre', icon: Banknote },
   { to: '/categories', label: 'Item Categories', icon: Shapes },
   { to: '/reports', label: 'View Reports', icon: BarChart3 },
   { to: '/profile', label: 'Account Settings', icon: UserCog },
