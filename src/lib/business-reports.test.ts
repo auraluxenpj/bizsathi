@@ -18,6 +18,52 @@ describe('Business report filters and exports',()=>{
  it('uses local stock dates and inclusive boundaries, not UTC timestamps',()=>{const local={...movement('boundary','2026-02-01','2'),created_at:'2026-01-31T19:00:00Z'};const result=buildBusinessReport({...s,movements:[local,movement('end','2026-02-28','1'),movement('late','2026-03-01','999'),movement('other','2026-02-01','10','other')]},{...f,view:'stock',userId:'u'});expect(result.rows.map(r=>r['Reference'])).toEqual(['boundary','end']);expect(result.rows[0]).toMatchObject({Direction:'Stock In',Quantity:'2.000','Balance after':'2.000'});expect(result.rows[1]).toMatchObject({Direction:'Stock In',Quantity:'1.000','Balance after':'13.000'});expect(reportSummary(result.rows,'stock')).toEqual({'Stock In total':'3.000','Stock Out total':'0.000'});});
  it('low stock includes pre-range and all-user movements but excludes future/other-branch movements',()=>{const data={...s,movements:[movement('open','2026-01-01','5'),movement('sale','2026-02-01','-3','other'),movement('future','2026-03-01','100'),{...movement('other','2026-02-01','100'),branch_id:'other'}]};const result=buildBusinessReport(data,{...f,view:'lowstock',userId:'u'});expect(result.rows[0]?.['On hand']).toBe('2.000');expect(supportsUser('lowstock')).toBe(false);});
  it('dedicated customer and supplier ledgers reject wrong party kind',()=>{const journal={id:'j',business_id:'b',branch_id:'br',entry_date:'2026-02-01',created_at:'2026-02-01',account_code:'receivable',source_id:'one',source_type:'document',debit:'100',credit:'0',actor_id:'u'};const data={...s,documents:[doc('one','u')],journals:[journal]};expect(buildBusinessReport(data,{...f,view:'customer',partyId:'c'}).rows).toHaveLength(2);expect(buildBusinessReport(data,{...f,view:'supplier',partyId:'c'}).rows).toHaveLength(0);});
+
+ it('summarizes customer statements as opening due, bills, receipts and closing due',()=>{
+  const rows=[
+   {'Source type':'opening','Running signed':'100.00',Debit:'',Credit:''},
+   {'Source type':'document','Running signed':'150.00',Debit:'50.00',Credit:'0.00'},
+   {'Source type':'payment','Running signed':'120.00',Debit:'0.00',Credit:'30.00'},
+   {'Source type':'document','Running signed':'110.00',Debit:'0.00',Credit:'10.00'},
+  ];
+  expect(reportSummary(rows,'customer')).toEqual({
+   'Opening customer due':'100.00',
+   'Customer bills & adjustments':'50.00',
+   'Receipts & credits':'40.00',
+   'Customer owes business':'110.00',
+  });
+ });
+ it('summarizes supplier statements in the direction of money owed to suppliers',()=>{
+  const rows=[
+   {'Source type':'opening','Running signed':'-200.00',Debit:'',Credit:''},
+   {'Source type':'document','Running signed':'-280.00',Debit:'0.00',Credit:'80.00'},
+   {'Source type':'payment','Running signed':'-230.00',Debit:'50.00',Credit:'0.00'},
+   {'Source type':'document','Running signed':'-220.00',Debit:'10.00',Credit:'0.00'},
+  ];
+  expect(reportSummary(rows,'supplier')).toEqual({
+   'Opening payable to supplier':'200.00',
+   'Supplier bills & credits':'80.00',
+   'Payments & returns':'60.00',
+   'Business owes supplier':'220.00',
+  });
+ });
+ it('labels customer credits and supplier advances instead of presenting negative balances',()=>{
+  const customer=[{'Source type':'opening','Running signed':'-25.00',Debit:'',Credit:''}];
+  const supplier=[{'Source type':'opening','Running signed':'35.00',Debit:'',Credit:''}];
+  expect(reportSummary(customer,'customer')).toEqual({
+   'Opening customer credit':'25.00',
+   'Customer bills & adjustments':'0.00',
+   'Receipts & credits':'0.00',
+   'Business owes customer':'25.00',
+  });
+  expect(reportSummary(supplier,'supplier')).toEqual({
+   'Opening supplier advance':'35.00',
+   'Supplier bills & credits':'0.00',
+   'Payments & returns':'0.00',
+   'Supplier advance / credit':'35.00',
+  });
+ });
+
  it('whole trial balance cannot omit other users balanced entries',()=>{const journals=[{id:'d',business_id:'b',branch_id:'br',entry_date:'2026-02-01',created_at:'2026-02-01',account_code:'bank',source_id:'x',source_type:'document',debit:'10.01',credit:'0',actor_id:'other'},{id:'c',business_id:'b',branch_id:'br',entry_date:'2026-02-01',created_at:'2026-02-01',account_code:'sales',source_id:'x',source_type:'document',debit:'0',credit:'10.01',actor_id:'other'}];expect(buildBusinessReport({...s,journals},{...f,view:'trial',userId:'u'}).totals).toEqual({debit:'10.01',credit:'10.01',difference:'0.00'});});
  it('keeps complete export rows independently of screen pagination',()=>{const rows=Array.from({length:65},(_,i)=>({Reference:String(i)}));expect(paginateRows(rows,1,false).rows).toHaveLength(50);expect(paginateRows(rows,2,false).rows).toHaveLength(15);expect(paginateRows(rows,2,true).rows).toHaveLength(65);expect(paginateRows(rows,2,true).total).toBe(65);});
  it('formula-safe exports retain context and identifiers',()=>{const csv=makeCsv([{Report:'Sales',From:f.from,Reference:'=SUM(1,1)','Source ID':'id'}]);expect(csv).toContain("'=SUM");expect(csv).toContain('2026-02-01');expect(csv).toContain('Source ID');});
