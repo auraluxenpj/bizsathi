@@ -22,6 +22,22 @@ Every user-creatable record and entry in every BizSathi module must support an a
 - Commerce documents, payments, stock movements, journal entries and several other event tables are immutable by design. These must remain append-only and be corrected via domain posting functions.
 - Existing audit_logs are immutable, but ordinary row audit triggers alone do not implement a request/approval/execution lifecycle.
 
+## Proposed central model contract (design only; not yet migrated)
+
+The common layer is an approval coordinator and immutable evidence ledger, not a generic row mutator.
+
+- **Request envelope:** UUID, scope kind (`business` or `rental_workspace`), exactly one of `business_id` / `workspace_id`, optional `branch_id`, registered domain/action code, source record UUID, source version token, requested operation, reason, requester, status and idempotency key.
+- **Immutable request evidence:** server-captured source snapshot and proposed change snapshot, each tagged with schema/version metadata. Snapshot access must be limited to authorized members of the same tenant scope; avoid exposing secrets, payment credentials or unrelated personal data.
+- **Decision evidence:** append-only decision event with approve/reject/withdraw outcome, reviewer, timestamp, reason and request version. A mutable queue projection may cache current status, but it is not the audit source of truth.
+- **Execution evidence:** append-only execution event with adapter code, source version before/after, result, linked reversal/replacement IDs, failure classification and idempotency token. A request is not complete until the domain adapter commits its source mutation and execution evidence in one database transaction.
+- **Scope adapters:** business authorization uses existing membership/role/permission/branch functions; rental authorization uses `rental_private.is_member` / `rental_private.has_role` and `rental_memberships`. Never infer rental access from BizSathi business membership or platform-owner status.
+- **Typed adapter registry:** each registered `(domain_code, action_code)` maps to a reviewed server/database function with a fixed typed payload schema, permission requirement, branch behavior, stale-version check and execution strategy. No client-supplied table name, column list, SQL fragment or generic JSON-to-row update.
+- **Existing workflow bridge:** sale returns, inventory counts, HR leave/payroll and business archive retain their current execution authority. Central history references their native request IDs and decisions; do not create a second approval that can conflict with the original workflow.
+- **Default lifecycle:** request → pending → approved/rejected → executing → executed/failed. Only the database transaction that performs the domain action can move an approved request to executed. Retry is permitted only with the same idempotency key and a verified no-duplicate posting outcome.
+- **No self-approval:** requester cannot approve their own sensitive request. Privileged exceptions require an explicit policy, higher authority, reason and immutable exception event. Role ceilings and existing denials remain effective.
+
+The schema and adapter APIs must be finalized against the complete mutation inventory before writing the first migration. In particular, business and rental scope constraints, the existing `audit_logs` / `rental_audit_events` append-only contracts, storage cleanup, and posting engines must be reconciled first.
+
 ## Implementation sequence
 1. Inventory every user-facing create/edit/delete path, backing server function/RPC, tenant table, immutable trigger, dependent record and existing approval workflow. Build a coverage matrix; do not claim a module covered until both UI and final database mutation path are enforced.
 2. Add an additive, business-scoped change-request/policy/audit model with least-privilege grants, RLS, immutable decision history, stale-snapshot checks, separation of duties, and idempotent execution state.
