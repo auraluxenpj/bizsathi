@@ -16,6 +16,8 @@ Every user-creatable record and entry in every BizSathi module must support an a
 - Preserve existing RLS, role ceilings, member denials, branch memberships, closed-period protections and module-specific workflows.
 
 ## Existing foundation found
+- Rental workspaces are separately owned and authorized through `rental_memberships` (`owner`, `accountant`, `viewer`) and `rental_private` role helpers. Platform-owner developer access alone does not grant rental data access.
+
 - Permission catalogue already defines create/edit/delete/view keys for sales, purchases, expenses, inventory, stock, customers, suppliers, staff, accounts and notebook.
 - Business-scoped multi-role access is present in migrations 0074–0089 and the application has useCan() permission checks.
 - Existing approvals are specialized (sale returns, inventory counts, HR leave/payroll, business archive), not a universal change workflow.
@@ -40,7 +42,7 @@ The schema and adapter APIs must be finalized against the complete mutation inve
 
 ## Implementation sequence
 1. Inventory every user-facing create/edit/delete path, backing server function/RPC, tenant table, immutable trigger, dependent record and existing approval workflow. Build a coverage matrix; do not claim a module covered until both UI and final database mutation path are enforced.
-2. Add an additive, business-scoped change-request/policy/audit model with least-privilege grants, RLS, immutable decision history, stale-snapshot checks, separation of duties, and idempotent execution state.
+2. Add an additive change-request/policy/audit model with mutually exclusive business or rental-workspace scope, optional branch scope for business records, least-privilege grants, RLS, immutable decision history, stale-snapshot checks, separation of duties, and idempotent execution state.
 3. Implement domain-specific execution adapters for each module. Financial/stock/payroll source entries use compensating records and existing posting engines; mutable master data uses approved before/after updates; dependent records use RESTRICT/explicit dependency handling.
 4. Add a central approval inbox and request/review/history UI. Keep existing role and branch assignments unchanged; use explicit new permission keys and configurable authority thresholds.
 5. Test every module with requester, approver, unauthorized user, cross-business user, cross-branch user, self-approval, stale request, duplicate approval, concurrent approval, closed period and rollback cases.
@@ -52,6 +54,6 @@ The schema and adapter APIs must be finalized against the complete mutation inve
 - Direct RPC/table/API bypass is rejected.
 - Posted event/ledger records are never hard-deleted or mutated.
 - The original and all subsequent versions/actions remain queryable in an immutable history view.
-- No change can cross business or branch boundaries.
+- No change can cross business, branch or rental-workspace boundaries.
 - Existing records, permissions, reports, stock, cash, bank and accounting balances remain unchanged until a valid approved correction is executed.
 - New modules must register their mutation handlers and permission keys before their record type is exposed to users.
