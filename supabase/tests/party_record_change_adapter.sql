@@ -6,6 +6,7 @@ DECLARE
   owner_id uuid := gen_random_uuid();
   admin_id uuid := gen_random_uuid();
   limited_id uuid := gen_random_uuid();
+  platform_reviewer_id uuid := gen_random_uuid();
   limited_role_id uuid;
   business_id uuid := 'c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01';
   party_id uuid := gen_random_uuid();
@@ -33,7 +34,9 @@ BEGIN
   VALUES
     (owner_id,'party-adapter-owner+'||owner_id||'@example.invalid',now(),'{}'::jsonb,now(),now()),
     (admin_id,'party-adapter-admin+'||admin_id||'@example.invalid',now(),'{}'::jsonb,now(),now()),
-    (limited_id,'party-adapter-limited+'||limited_id||'@example.invalid',now(),'{}'::jsonb,now(),now());
+    (limited_id,'party-adapter-limited+'||limited_id||'@example.invalid',now(),'{}'::jsonb,now(),now()),
+    (platform_reviewer_id,'party-adapter-platform-reviewer+'||platform_reviewer_id||'@example.invalid',now(),'{}'::jsonb,now(),now());
+  INSERT INTO public.platform_owners(user_id,note) VALUES (platform_reviewer_id,'Synthetic independent reviewer fixture');
   INSERT INTO public.businesses(id,name,created_by)
   VALUES (business_id,'Synthetic party adapter test',owner_id);
   INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
@@ -208,6 +211,27 @@ BEGIN
     'Approved credit-limit edit is executed through the same typed approval ledger';
   ASSERT EXISTS(SELECT 1 FROM public.record_change_executions e WHERE e.id=execution_id AND e.outcome='executed' AND e.decision_id=v_decision_id),
     'Credit-limit execution is linked to its approval';
+
+  -- Production has a single business owner and independent platform owners.
+  -- Verify an equal-rank platform owner can review and execute without becoming
+  -- a business member or weakening the no-self-approval rule.
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
+  v_request_id := public.request_party_record_change(
+    business_id,credit_party_id,'edit','{"phone":"platform-reviewed"}'::jsonb,
+    'Correct customer contact after independent platform-owner review',
+    'party-platform-reviewer-test-0001'
+  );
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',platform_reviewer_id,'role','authenticated')::text,true);
+  ASSERT public.business_role_rank(business_id,platform_reviewer_id)=100,
+    'Independent platform owner receives the configured authority rank without business membership';
+  ASSERT public.has_permission(business_id,'customers.edit'),
+    'Independent platform owner passes the source action permission check';
+  v_decision_id := public.decide_record_change_request(v_request_id,'approved','Independent review completed');
+  execution_id := public.execute_party_record_change(v_request_id,'party-platform-review-exec-0001');
+  ASSERT (SELECT phone='platform-reviewed' FROM public.parties WHERE id=credit_party_id),
+    'Equal-rank independent platform owner can approve and execute an owner request';
+  ASSERT EXISTS(SELECT 1 FROM public.record_change_executions e WHERE e.id=execution_id AND e.outcome='executed' AND e.decision_id=v_decision_id),
+    'Platform-owner execution remains linked to the immutable approval event';
 
   RAISE NOTICE 'PARTY_RECORD_CHANGE_ADAPTER_TESTS_PASSED';
 END;
