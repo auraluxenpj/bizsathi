@@ -300,6 +300,10 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
    rows.push({Date:p.payment_date,Type:type,Reference:p.reference,'Staff member':actor(p.actor_id),Party:partyName(doc?.party_id),Amount:D(p.amount),'Money in':p.direction==='in'?D(p.amount):'','Money out':p.direction==='out'?D(p.amount):'',Quantity:'',Branch:branchName(p.branch_id),Reason:p.method,'Source type':'payment','Source ID':p.id,'Transaction key':p.id});
   }
   const voucherById=new Map(s.vouchers.map(v=>[v.id,v]));
+  for(const j of J.filter(j=>j.entry_date>=f.from&&j.entry_date<=f.to&&j.account_code.startsWith('income_')&&new Decimal(j.credit).gt(0)&&staffSelected(j.actor_id??voucherById.get(j.source_id)?.actor_id))){
+   if(!selected('other_income'))continue;const voucher=voucherById.get(j.source_id);const amount=new Decimal(j.credit).minus(j.debit);
+   rows.push({Date:j.entry_date,Type:'Other income received',Reference:voucher?.reference??j.source_id,'Staff member':actor(j.actor_id??voucher?.actor_id),Party:'',Amount:D(amount),'Money in':D(amount),'Money out':'',Quantity:'',Branch:branchName(j.branch_id),Reason:voucher?.reason??j.account_code.replace('income_','').replaceAll('_',' '),'Source type':'journal','Source ID':j.source_id,'Transaction key':j.source_id});
+  }
   for(const j of J.filter(j=>j.entry_date>=f.from&&j.entry_date<=f.to&&j.account_code.startsWith('expense_')&&staffSelected(j.actor_id??voucherById.get(j.source_id)?.actor_id))){
    if(!selected('expense'))continue;
    const voucher=voucherById.get(j.source_id);const amount=new Decimal(j.debit).minus(j.credit);
@@ -316,8 +320,9 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
   const label:Record<string,string>={sale:'Sale bill',sale_return:'Sales return',purchase:'Purchase bill',purchase_return:'Purchase return'};
   const documents:ReportRow[]=docsIn.filter(d=>label[d.kind]).map(d=>{const value=D(d.kind.endsWith('_return')?new Decimal(d.total).neg():d.total);return {Date:d.document_date,Type:label[d.kind]!,Reference:d.reference,'Sales / return value':d.kind==='sale'||d.kind==='sale_return'?value:'','Purchase / return value':d.kind==='purchase'||d.kind==='purchase_return'?value:'','Money in':'','Money out':'','Expense amount':'','Posted by':actor(d.actor_id)};});
   const payments:ReportRow[]=s.payments.filter(p=>inScope(p)&&p.payment_date>=f.from&&p.payment_date<=f.to).map(p=>({Date:p.payment_date,Type:p.direction==='in'?'Payment received':'Payment paid',Reference:p.reference,'Sales / return value':'','Purchase / return value':'','Money in':p.direction==='in'?D(p.amount):'','Money out':p.direction==='in'?'':D(p.amount),'Expense amount':'','Posted by':actor(p.actor_id)}));
+  const otherIncome:ReportRow[]=J.filter(j=>j.account_code.startsWith('income_')&&j.entry_date>=f.from&&j.entry_date<=f.to&&new Decimal(j.credit).gt(0)).map(j=>({Date:j.entry_date,Type:'Other income posted',Reference:s.vouchers.find(v=>v.id===j.source_id)?.reference??j.source_id,'Sales / return value':'','Purchase / return value':'','Money in':D(new Decimal(j.credit).minus(j.debit)),'Money out':'','Expense amount':'','Posted by':actor(j.actor_id)}));
   const expenses:ReportRow[]=J.filter(j=>j.account_code.startsWith('expense_')&&j.entry_date>=f.from&&j.entry_date<=f.to).map(j=>({Date:j.entry_date,Type:'Expense posted',Reference:j.account_code.replace('expense_','').replaceAll('_',' '),'Sales / return value':'','Purchase / return value':'','Money in':'','Money out':'','Expense amount':D(new Decimal(j.debit).minus(j.credit)),'Posted by':actor(j.actor_id)}));
-  const rows=[...documents,...payments,...expenses].sort((a,b)=>String(a.Date).localeCompare(String(b.Date))||String(a.Type).localeCompare(String(b.Type))||String(a.Reference).localeCompare(String(b.Reference)));
+  const rows=[...documents,...payments,...otherIncome,...expenses].sort((a,b)=>String(a.Date).localeCompare(String(b.Date))||String(a.Type).localeCompare(String(b.Type))||String(a.Reference).localeCompare(String(b.Reference)));
   const salesValue=rows.reduce((n,r)=>n.plus(r['Sales / return value']||0),new Decimal(0));
   const purchaseValue=rows.reduce((n,r)=>n.plus(r['Purchase / return value']||0),new Decimal(0));
   const tin=rows.reduce((n,r)=>n.plus(r['Money in']||0),new Decimal(0));
