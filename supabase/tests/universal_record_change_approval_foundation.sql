@@ -65,9 +65,15 @@ BEGIN
   BEGIN
     INSERT INTO public.record_change_decisions(request_id,decision,decision_reason,actor_id)
     VALUES (request_id,'rejected','Conflicting second decision',owner_id);
-  EXCEPTION WHEN unique_violation THEN denied := true;
+  EXCEPTION WHEN raise_exception OR unique_violation THEN denied := true;
   END;
   ASSERT denied,'Only one final decision can win, including concurrent attempts';
+
+  INSERT INTO public.record_change_executions(
+    request_id,decision_id,handler_key,outcome,source_version_before,source_version_after,
+    idempotency_key,executed_by
+  ) SELECT request_id,id,'test_records.edit','executed','v1','v2','test-exec-0001',owner_id
+    FROM public.record_change_decisions d WHERE d.request_id=record_change_approval_test.request_id;
 
   denied := false;
   BEGIN
