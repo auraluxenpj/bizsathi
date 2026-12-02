@@ -115,7 +115,9 @@ function Body({ ctx }: { ctx: WorkspaceContext }) {
     onError: e => { setMessage(e instanceof Error ? e.message : 'Approval could not be completed.'); void approvals.refetch(); },
   });
   const retryMutation = useMutation({
-    mutationFn: (requestId: string) => execute({ data: { requestId, idempotencyKey: crypto.randomUUID() } }),
+    mutationFn: (v: { requestId: string; operation: 'edit' | 'delete' }) => v.operation === 'delete'
+      ? executeDelete({ data: { requestId: v.requestId, idempotencyKey: crypto.randomUUID() } })
+      : execute({ data: { requestId: v.requestId, idempotencyKey: crypto.randomUUID() } }),
     onSuccess: () => { setMessage('Approved bill change executed.'); void approvals.refetch(); void bills.refetch(); },
     onError: e => { setMessage(e instanceof Error ? e.message : 'Approved change could not be executed.'); void approvals.refetch(); },
   });
@@ -166,7 +168,7 @@ function Body({ ctx }: { ctx: WorkspaceContext }) {
             <Button size="sm" disabled={reviewMutation.isPending || (reviewReasons[r.request_id] ?? '').trim().length < 3} onClick={() => reviewMutation.mutate({ requestId: r.request_id, operation: r.operation, decision: 'approved', reason: reviewReasons[r.request_id] })}>Approve & execute</Button>
             <Button size="sm" variant="outline" disabled={reviewMutation.isPending || (reviewReasons[r.request_id] ?? '').trim().length < 3} onClick={() => reviewMutation.mutate({ requestId: r.request_id, operation: r.operation, decision: 'rejected', reason: reviewReasons[r.request_id] })}>Reject</Button>
           </div>}
-          {canRetry && <div className="mt-3"><Button size="sm" onClick={() => retryMutation.mutate(r.request_id)} disabled={retryMutation.isPending}>Retry approved change</Button></div>}
+          {canRetry && <div className="mt-3"><Button size="sm" onClick={() => retryMutation.mutate({ requestId: r.request_id, operation: r.operation })} disabled={retryMutation.isPending}>Retry approved change</Button></div>}
           {r.execution_outcome === 'stale' && <p className="mt-2 text-xs text-destructive">The bill changed after this request. Submit a new request against the current record.</p>}
         </article>;
       })}</div>
