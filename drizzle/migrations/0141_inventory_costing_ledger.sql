@@ -574,3 +574,51 @@ CREATE TRIGGER website_stock_return_cost_event
   AFTER INSERT ON public.website_inventory_return_movements
   FOR EACH ROW EXECUTE FUNCTION public.record_inventory_cost_event();
 
+
+-- Carry the already-captured physical-count cost price into approved positive adjustments.
+ALTER TABLE public.inventory_count_adjustment_lines
+  ADD COLUMN IF NOT EXISTS approved_unit_cost numeric(18,2)
+  CHECK (approved_unit_cost IS NULL OR (approved_unit_cost > 0 AND approved_unit_cost::text NOT IN ('NaN','Infinity','-Infinity')));
+
+DO $inventory_count_cost_handoff$
+DECLARE
+  body text;
+  changed text;
+BEGIN
+  SELECT pg_get_functiondef('public.read_inventory_count_adjustment(uuid)'::regprocedure) INTO body;
+  changed:=replace(body,
+    '''current_quantity_at_prepare'', l.current_quantity_at_prepare',
+    '''current_quantity_at_prepare'', l.current_quantity_at_prepare,
+      ''approved_unit_cost'', l.approved_unit_cost');
+  IF changed=body THEN RAISE EXCEPTION 'Could not add approved unit cost to inventory count review'; END IF;
+  EXECUTE changed;
+
+  SELECT pg_get_functiondef('public.prepare_inventory_count_adjustment(uuid)'::regprocedure) INTO body;
+  changed:=replace(body,
+    'l.system_quantity, l.physical_quantity',
+    'l.system_quantity, l.physical_quantity, l.cost_price');
+  changed:=replace(changed,
+    'system_quantity, physical_quantity, delta, current_quantity_at_prepare',
+    'system_quantity, physical_quantity, delta, current_quantity_at_prepare, approved_unit_cost');
+  changed:=replace(changed,
+    '_line.physical_quantity - _line.system_quantity, _current',
+    '_line.physical_quantity - _line.system_quantity, _current, nullif(_line.cost_price,0)');
+  IF changed=body OR position('l.cost_price' in changed)=0 OR position('approved_unit_cost' in changed)=0 THEN
+    RAISE EXCEPTION 'Could not carry physical-count cost into adjustment preparation';
+  END IF;
+  EXECUTE changed;
+
+  SELECT pg_get_functiondef('public.confirm_inventory_count_adjustment(uuid,text)'::regprocedure) INTO body;
+  changed:=replace(body,
+    'SELECT l.id, l.variant_id, l.delta',
+    'SELECT l.id, l.variant_id, l.delta, l.approved_unit_cost');
+  changed:=replace(changed,
+    "      btrim(_reason)\n    );",
+    "      btrim(_reason),\n      _line.approved_unit_cost\n    );");
+  IF changed=body OR position('_line.approved_unit_cost' in changed)=0 THEN
+    RAISE EXCEPTION 'Could not pass approved physical-count cost to stock posting';
+  END IF;
+  EXECUTE changed;
+END
+$inventory_count_cost_handoff$;
+
