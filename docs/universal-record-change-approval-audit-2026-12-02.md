@@ -74,6 +74,8 @@ Business registration, branch creation, invitations, member activation/removal, 
 - Migration filenames cited in this checkpoint were verified against the repository tree and file contents. The repository contains multiple same-numbered historical migration files; follow the checked-in migration journal and deployment history rather than assuming numeric filename uniqueness. The audit remains incomplete overall; a verified filename does not establish that all mutation paths for that module have been found.
 - The paths above are confirmed examples, not an exhaustive mutation inventory. Search results are not sufficient to prove that all UI, API, RPC, trigger, storage, scheduled-job and service-role write paths have been found.
 
+
+- The existing migration `0099_auraluxe_workspace_only_guard.sql` intentionally restricts `business_role_rank` and `has_permission` to the canonical Auraluxe business ID. Non-Auraluxe business IDs resolve to rank 0. This approval work preserves that established boundary and does not widen business access. Rental remains a separate workspace scope. Any future multi-business expansion needs a separate authorization review and cross-business regression before changing this guard.
 ## Evidence snapshot read-gate hardening (2026-12-02)
 
 - The shared evidence read resolver now fails closed for every business domain except parties until that domain registers an explicit snapshot-read policy. This prevents a future adapter from exposing PII or confidential payloads merely because a user is a high-rank reviewer.
