@@ -180,4 +180,38 @@ describe('Karobar reports',()=>{
   ]);
   expect(reportSummary(result.rows,'income_expense')).toEqual({'Total income':'180.00','Total expenses':'175.00','Net operating result':'5.00','Transactions':'5'});
  });
+ it('includes non-invoice other income and counts each voucher once across expense categories',()=>{
+  const journals=[
+   {id:'rent',business_id:'b',branch_id:'br',entry_date:'2026-02-02',created_at:'2026-02-02',account_code:'expense_rent',source_id:'expense-voucher',source_type:'voucher',debit:'50',credit:'0',actor_id:'u'},
+   {id:'utilities',business_id:'b',branch_id:'br',entry_date:'2026-02-02',created_at:'2026-02-02',account_code:'expense_utilities',source_id:'expense-voucher',source_type:'voucher',debit:'25',credit:'0',actor_id:'u'},
+   {id:'expense-bank',business_id:'b',branch_id:'br',entry_date:'2026-02-02',created_at:'2026-02-02',account_code:'bank',source_id:'expense-voucher',source_type:'voucher',debit:'0',credit:'75',actor_id:'u'},
+   {id:'other-income',business_id:'b',branch_id:'br',entry_date:'2026-02-03',created_at:'2026-02-03',account_code:'income_other',source_id:'income-voucher',source_type:'voucher',debit:'0',credit:'30',actor_id:'u'},
+   {id:'income-bank',business_id:'b',branch_id:'br',entry_date:'2026-02-03',created_at:'2026-02-03',account_code:'bank',source_id:'income-voucher',source_type:'voucher',debit:'30',credit:'0',actor_id:'u'},
+  ];
+  const result=buildBusinessReport({...s,documents:[doc('sale','u','sale',null,'100')],journals},{...f,view:'income_expense'});
+  expect(result.rows).toContainEqual({Category:'Other income (non-invoice)',Type:'Income',Amount:'30.00','Transaction count':'1'});
+  expect(result.rows.find(r=>r.Category==='Rent expense')?.['Transaction count']).toBe('1');
+  expect(result.rows.find(r=>r.Category==='Utilities expense')?.['Transaction count']).toBe('1');
+  expect(result.transactionCount).toBe(3);
+  expect(reportSummary(result.rows,'income_expense',result.transactionCount)).toMatchObject({'Total income':'130.00','Total expenses':'75.00','Net operating result':'55.00','Transactions':'3'});
+ });
+ it('includes posted non-invoice other income in profit and loss without changing gross profit',()=>{
+  const sale=doc('sale','u','sale',null,'500');
+  const journals=[
+   {id:'rent',business_id:'b',branch_id:'br',entry_date:'2026-02-02',created_at:'2026-02-02',account_code:'expense_rent',source_id:'expense-voucher',source_type:'voucher',debit:'50',credit:'0',actor_id:'u'},
+   {id:'income',business_id:'b',branch_id:'br',entry_date:'2026-02-03',created_at:'2026-02-03',account_code:'income_other',source_id:'income-voucher',source_type:'voucher',debit:'0',credit:'25',actor_id:'u'},
+   {id:'income-bank',business_id:'b',branch_id:'br',entry_date:'2026-02-03',created_at:'2026-02-03',account_code:'bank',source_id:'income-voucher',source_type:'voucher',debit:'25',credit:'0',actor_id:'u'},
+  ];
+  const voucher={id:'income-voucher',business_id:'b',branch_id:'br',kind:'other_income',voucher_date:'2026-02-03',reference:'INC-1',reason:'Non-invoice receipt',reverses_id:null,actor_id:'u'};
+  const movements=[movement('opening','2026-02-01','10'),{...movement('sale-move','2026-02-02','-2'),source_type:'commerce',source_id:'sale'}];
+  const events=[
+   {business_id:'b',branch_id:'br',variant_id:'v',event_type:'opening',quantity_delta:'10',value_delta:'1000',unit_cost:'100',valuation_status:'valued' as const,event_date:'2026-02-01',event_at:'2026-02-01T00:00:00Z',source_id:'opening'},
+   {business_id:'b',branch_id:'br',variant_id:'v',event_type:'sale',quantity_delta:'-2',value_delta:'-200',unit_cost:'100',valuation_status:'valued' as const,event_date:'2026-02-02',event_at:'2026-02-02T00:00:00Z',source_id:'sale-move'},
+  ];
+  const result=buildBusinessReport({...s,documents:[sale],journals,vouchers:[voucher],movements},{...f,view:'profit'},[],new Map(),false,events);
+  expect(result.rows).toContainEqual({Line:'Gross profit',Amount:'300.00'});
+  expect(result.rows).toContainEqual({Line:'Other income (non-invoice)',Amount:'25.00'});
+  expect(result.rows.find(r=>r.Line==='Net profit')?.Amount).toBe('275.00');
+ });
+
 });
