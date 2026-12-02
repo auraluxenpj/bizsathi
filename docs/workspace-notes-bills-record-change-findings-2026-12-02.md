@@ -40,3 +40,6 @@ Status: source and staging read-only audit; no workspace action registered or ac
 - The notes adapter is blocked because the referenced table is absent in both inspected BizSathi environments; reconcile the application contract before adapter work.
 - The bill adapter remains pending; no direct DELETE path has been disabled yet.
 - Both domains remain release blockers for universal approval coverage.
+
+
+Production parity check: read-only inspection shows the same bill-gallery RLS policy set in production and staging, including the uploader/admin DELETE policy. The same direct-delete and cleanup-order risk therefore exists in production. No bill metadata, storage object, grant or policy was changed.
