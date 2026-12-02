@@ -210,6 +210,40 @@ CREATE TRIGGER record_change_decisions_authority
   BEFORE INSERT ON public.record_change_decisions
   FOR EACH ROW EXECUTE FUNCTION public.guard_record_change_decision_insert();
 
+CREATE OR REPLACE FUNCTION public.guard_record_change_execution_insert()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $fn$
+DECLARE
+  req public.record_change_requests%ROWTYPE;
+  decision_row public.record_change_decisions%ROWTYPE;
+  registry public.record_change_action_registry%ROWTYPE;
+BEGIN
+  IF auth.uid() IS NULL OR NEW.executed_by IS DISTINCT FROM auth.uid() THEN
+    RAISE EXCEPTION 'Authenticated execution actor identity is required' USING ERRCODE='42501';
+  END IF;
+  SELECT * INTO req FROM public.record_change_requests WHERE id=NEW.request_id;
+  SELECT * INTO decision_row FROM public.record_change_decisions WHERE id=NEW.decision_id;
+  IF NOT FOUND OR decision_row.request_id IS DISTINCT FROM NEW.request_id OR decision_row.decision<>'approved' THEN
+    RAISE EXCEPTION 'An approved decision for this request is required' USING ERRCODE='42501';
+  END IF;
+  SELECT * INTO registry FROM public.record_change_action_registry WHERE id=req.action_id;
+  IF NOT FOUND OR registry.is_active IS DISTINCT FROM true OR registry.handler_key IS DISTINCT FROM NEW.handler_key THEN
+    RAISE EXCEPTION 'Execution handler is not the registered active domain adapter' USING ERRCODE='42501';
+  END IF;
+  IF NEW.outcome='executed' AND NEW.source_version_after IS NULL THEN
+    RAISE EXCEPTION 'Successful execution must record the resulting source version';
+  END IF;
+  RETURN NEW;
+END;
+$fn$;
+
+CREATE TRIGGER record_change_executions_authority
+  BEFORE INSERT ON public.record_change_executions
+  FOR EACH ROW EXECUTE FUNCTION public.guard_record_change_execution_insert();
+
 ALTER TABLE public.record_change_action_registry ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.record_change_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.record_change_decisions ENABLE ROW LEVEL SECURITY;
@@ -229,7 +263,8 @@ CREATE POLICY record_change_requests_read ON public.record_change_requests
   USING (
     (scope_kind='business' AND (
       requested_by=auth.uid()
-      OR COALESCE(public.business_role_rank(business_id,auth.uid()),0)>=50
+      OR (COALESCE(public.business_role_rank(business_id,auth.uid()),0)>=50
+        AND (branch_id IS NULL OR public.can_access_branch(business_id,branch_id)))
     ))
     OR
     (scope_kind='rental_workspace' AND (
@@ -244,7 +279,8 @@ CREATE POLICY record_change_decisions_read ON public.record_change_decisions
     WHERE r.id=request_id AND (
       (r.scope_kind='business' AND (
         r.requested_by=auth.uid()
-        OR COALESCE(public.business_role_rank(r.business_id,auth.uid()),0)>=50
+        OR (COALESCE(public.business_role_rank(r.business_id,auth.uid()),0)>=50
+          AND (r.branch_id IS NULL OR public.can_access_branch(r.business_id,r.branch_id)))
       ))
       OR (r.scope_kind='rental_workspace' AND (
         r.requested_by=auth.uid()
@@ -271,6 +307,7 @@ CREATE POLICY record_change_executions_read ON public.record_change_executions
 REVOKE ALL ON FUNCTION public.guard_record_change_append_only() FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.guard_record_change_request_insert() FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.guard_record_change_decision_insert() FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.guard_record_change_execution_insert() FROM PUBLIC,anon,authenticated;
 
 COMMENT ON TABLE public.record_change_requests IS
   'Immutable request envelope and source/proposed snapshots. Source-specific typed adapters must capture snapshots from trusted database reads.';
