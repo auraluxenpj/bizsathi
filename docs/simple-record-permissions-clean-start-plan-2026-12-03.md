@@ -1,0 +1,80 @@
+# BizSathi simplified record permissions and clean-start plan
+
+Status: implementation plan; no production changes authorised by this document.
+Target: BizSathi only (production project ref `efcxhbyaazfvpbaxyvpu`). Never apply these changes to the separate Auraluxe storefront project.
+
+## Product direction
+
+Use the existing business-scoped role and permission system. Do not extend the universal approval workflow as the default path. Users with the relevant permission can edit or delete eligible records directly; keep the existing role ceiling, business/branch scope and audit evidence.
+
+## Existing permission catalogue
+
+`src/lib/permissions.ts` already defines independent `create`, `edit`, `delete` and `view` permission keys for sales, purchases, expenses, inventory, stock adjustments, customers, suppliers, staff, accounts and notebook, with separate HR and settings permissions. The database permission-denial constraint and role presets also include most of these CRUD keys.
+
+This is a permission catalogue, not proof that every UI and final mutation path enforces it. Implementation must trace and test each screen -> server action -> RPC/trigger -> table/storage mutation.
+
+## Mutation rules
+
+1. **Draft/unposted operational records:** allow direct edit/delete only when the actor has the corresponding module permission and business/branch access. Validate the permission again at the final server/database mutation boundary, not only by hiding buttons.
+2. **Posted or ledger-impacting records:** do not hard-delete or rewrite posted accounting vouchers, sales/payment ledger entries, cash-counter events, loyalty events, stock movements, stock operations or cost history. Use the existing source-specific return, reversal, void, adjustment or replacement workflow.
+3. **Inventory master data:** preserve product, variant, size, SKU, barcode and existing Auraluxe size authority. Product edits must not silently alter stock or size mappings. Stock changes remain through existing posting/adjustment functions.
+4. **Audit trail:** record actor, business, branch where relevant, operation, entity/table, entity ID, timestamp, reason where appropriate, and before/after values. Audit evidence is append-only and must survive operational reset. Avoid logging secrets or unnecessary sensitive payloads.
+5. **Multi-role access:** effective permission is the union/role resolution already defined by the database resolver, constrained by explicit member denials and branch scope. Do not create a parallel role system.
+6. **Rental and HR:** retain their separate workspace/role scopes and specialized lifecycle workflows. Do not force their records through generic commerce CRUD.
+7. **Storage:** delete an object only after the corresponding metadata lifecycle is safely completed; make cleanup retryable and observable. Never remove product images during the clean start.
+
+## Production clean-start preservation boundary
+
+### Preserve
+- Products, variants, sizes, SKUs, barcodes and product metadata.
+- Stock balances as derived from the existing stock event history; stock operations, stock movements, inventory-count evidence and costing history.
+- Auraluxe catalogue/stock sync identifiers, outboxes, cursors and sync evidence needed for correct future synchronization.
+- Product image metadata and every object in the private `product-images` bucket.
+- Auth users, business/workspace setup, branches, memberships, role assignments, member denials and permission catalogues.
+- General audit logs, security/access evidence and dependency records required to interpret retained inventory history.
+- Commerce source documents referenced by retained stock movements or other preserved records. Preserve their IDs and source links even if they are hidden from ordinary transaction lists.
+
+### Reset candidates (only after dependency and backup verification)
+- Unposted/draft sales and purchase documents that have no retained inventory or other protected dependencies.
+- Non-ledger operational records expressly included in the clean-start scope.
+- Rental operational data only after its full FK graph, workspace governance, audit retention and tenant/property/unit relationships are mapped. Preserve rental memberships and audit evidence unless a separate reviewed plan proves safe handling.
+- Bill/receipt/expense attachments only when the corresponding metadata and business records are in the approved reset scope and an object-level recovery copy exists.
+
+### Never truncate blindly
+Do not use broad TRUNCATE/CASCADE or delete whole tables based on module names. Discover FK dependencies, triggers, storage references, sync references and audit relationships first. Produce a dry-run manifest with exact table counts and candidate row IDs, then recheck immediately before a transaction.
+
+## Mandatory recovery gate
+
+Before any production delete:
+1. Establish a database backup or independently restorable clone and verify its project identity and restore path.
+2. Export/copy Storage objects separately. Supabase database backups do not include Storage object bytes; a database backup alone is insufficient to recover product images or attachments.
+3. Verify the backup contains the protected catalogue, inventory history, user/business configuration and the relevant object files.
+4. Record a pre-reset baseline and obtain a successful restore/read-back check in a separate environment.
+5. If any of these checks cannot be completed, stop before production mutation.
+
+## Known constraints from read-only inspection (2026-12-02)
+- Production catalogue baseline: 399 products and 399 variants.
+- Stock operations and stock movements: 398 each.
+- Inventory cost events: 400; cost positions and opening-cost approvals: 398 each.
+- Auraluxe catalogue sync history: 7,746 rows.
+- Product image bucket: 6 objects at inspection time.
+- Commerce documents have child references from stock movements and other commerce/loyalty/quotation/return records. Source documents required by stock history must remain.
+- Rental records have a broad restrictive-FK dependency graph.
+- Four legacy tables in `bizsathi_prelaunch_archive` were observed with RLS disabled. Treat as a separate security remediation; do not blindly enable RLS without a policy/access design.
+
+Counts are a dated baseline, not constants. Recompute before any reset.
+
+## Delivery sequence
+
+1. Map current permission enforcement for each mutable record family; identify UI-only controls and missing final mutation checks.
+2. Implement direct edit/delete for eligible unposted records using existing permission keys and immutable audit logging.
+3. Add tests for allowed/denied role, member denial, cross-business access, cross-branch access, stale IDs, and audit before/after evidence.
+4. Preserve specialized reversal/return/stock workflows and ensure posted ledgers reject generic edit/delete.
+5. Build and test a dry-run reset manifest; do not execute production deletes until the recovery gate passes.
+6. Deploy the permission changes only after CI, SQL replay/security tests, staging functional tests and production configuration identity checks pass.
+7. Re-run production read-only checks after deployment and confirm inventory, images, sync state and audit history remain unchanged.
+
+## Out of scope
+- Universal approval inboxes for routine edits/deletes.
+- Any reset of product, variant, size, SKU, barcode, stock, costing, Auraluxe sync, account, business, branch, role, membership, or audit history.
+- Any change to the separate Auraluxe storefront database.
