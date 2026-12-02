@@ -60,6 +60,17 @@ Adapter requirement: add typed create/edit/status-transition handling. Keep crea
 - Payment QR uploads are stored under a business-prefixed private path; the current save path validates the file and updates the settings reference. Any approved replacement/deletion must account for storage cleanup and must not remove an object still referenced by the active setting.
 - Fiscal-year close/reopen/lock controls are separate from ordinary period creation and require their own audited, privileged state-transition handling.
 
+
+### Quotations — typed edit approval now implemented on the branch
+Migrations `0157_quotation_record_change_approval_adapter.sql` and `0158_quotation_proposal_payload_hardening.sql` add an inactive typed `quotation_edit` action:
+- The request RPC captures a database-owned before snapshot, revision, branch and proposed quotation request; it enforces the existing `sales.edit` permission and branch scope.
+- Top-level and nested line fields are allowlisted, including size-breakdown validation and loyalty-discount bounds. The existing `save_quotation` validation remains the write engine.
+- A transaction-bound private capability is required by a BEFORE UPDATE trigger. Direct authenticated UPDATE remains revoked, and the existing SECURITY DEFINER upsert can no longer update an existing quotation without the capability.
+- Approved execution requires the approving authority, current `sales.edit` permission, branch access, active typed registry entry and unchanged revision. It invokes the existing `save_quotation` RPC and appends execution evidence.
+- The existing quotation-to-sale conversion remains separate and uses a narrowly scoped conversion capability; it still creates one linked sale draft and locks the quotation.
+- The Quotations screen now submits edits as reasoned approval requests and displays a reviewer inbox with before/after comparison, approve/reject reasons and a separate execute step. New quotation creation remains unchanged.
+- The action is deliberately inactive. Staging has migration 0157 and 0158 applied; the rollback-only SQL definition/privilege regression passed. Full local migration-replay CI and end-to-end tests with seeded quotation fixtures remain required before activation.
+
 ## Coverage gaps and next work
 1. Build a typed quotation adapter with revision-checked request snapshots, independent approval, stale checks, and an execution guard around the existing `save_quotation` RPC.
 2. Bridge the sale-return approval queue and expense-receipt review into the universal ledger without weakening their existing source-specific rules.
