@@ -60,11 +60,11 @@ BEGIN
     OR NOT ((d>0 AND c=0) OR (c>0 AND d=0)) THEN RAISE EXCEPTION 'Invalid voucher line';END IF;
    IF k='journal' AND ac LIKE 'income_%' THEN RAISE EXCEPTION 'Use a classified Other Income voucher';END IF;
    IF k='expense' AND NOT ((ac LIKE 'expense_%' AND d>0) OR (ac IN ('bank','wallet','cash') AND c>0)) THEN RAISE EXCEPTION 'Expense must debit an expense account and credit a payment account';END IF;
-   IF k='other_income' AND NOT ((ac IN ('bank','wallet') AND d>0) OR (ac LIKE 'income_%' AND c>0)) THEN RAISE EXCEPTION 'Other income must debit bank or wallet and credit an income category';END IF;
+   IF k='other_income' AND NOT ((ac IN ('bank','wallet','cash') AND d>0) OR (ac LIKE 'income_%' AND c>0)) THEN RAISE EXCEPTION 'Other income must debit cash, bank or wallet and credit an income category';END IF;
    td:=td+d;tc:=tc+c;
   END LOOP;
   IF td<=0 OR td<>tc THEN RAISE EXCEPTION 'Voucher does not balance';END IF;
-  IF k='other_income' AND (SELECT count(*) FROM jsonb_array_elements(_request->'lines') x WHERE x->>'account' IN ('bank','wallet') AND (x->>'debit')::numeric>0)<>1 THEN RAISE EXCEPTION 'Other income requires exactly one bank or wallet receipt line';END IF;
+  IF k='other_income' AND (SELECT count(*) FROM jsonb_array_elements(_request->'lines') x WHERE x->>'account' IN ('bank','wallet','cash') AND (x->>'debit')::numeric>0)<>1 THEN RAISE EXCEPTION 'Other income requires exactly one cash, bank or wallet receipt line';END IF;
   IF k='other_income' AND (SELECT count(*) FROM jsonb_array_elements(_request->'lines') x WHERE x->>'account' LIKE 'income_%' AND (x->>'credit')::numeric>0)<>1 THEN RAISE EXCEPTION 'Choose exactly one income category';END IF;
  END IF;
  LOOP vid:=gen_random_uuid();EXIT WHEN NOT EXISTS(SELECT 1 FROM public.commerce_journal_entries WHERE source_id=vid) AND NOT EXISTS(SELECT 1 FROM public.accounting_vouchers WHERE id=vid);END LOOP;
@@ -95,10 +95,10 @@ BEGIN
  SELECT * INTO v FROM public.accounting_vouchers WHERE id=_voucher AND business_id=_business;
  IF NOT FOUND OR v.kind<>'other_income' THEN RAISE EXCEPTION 'Only Other Income vouchers can be tagged';END IF;
  a:=public.pa_load(_business,_account);
- SELECT account_code,debit INTO code,amt FROM public.commerce_journal_entries WHERE business_id=_business AND source_id=_voucher AND source_type='voucher' AND debit>0 AND account_code IN ('bank','wallet');
+ SELECT account_code,debit INTO code,amt FROM public.commerce_journal_entries WHERE business_id=_business AND source_id=_voucher AND source_type='voucher' AND debit>0 AND account_code IN ('bank','wallet','cash');
  IF code IS NULL OR code IS DISTINCT FROM a.kind OR amt IS NULL OR amt<=0 OR
-  (SELECT count(*) FROM public.commerce_journal_entries WHERE business_id=_business AND source_id=_voucher AND source_type='voucher' AND debit>0 AND account_code IN ('bank','wallet'))<>1
- THEN RAISE EXCEPTION 'Received account does not match the bank or wallet journal line';END IF;
+  (SELECT count(*) FROM public.commerce_journal_entries WHERE business_id=_business AND source_id=_voucher AND source_type='voucher' AND debit>0 AND account_code IN ('bank','wallet','cash'))<>1
+ THEN RAISE EXCEPTION 'Received account does not match the cash, bank or wallet journal line';END IF;
  IF EXISTS(SELECT 1 FROM public.account_movements WHERE source_type='voucher' AND source_id=_voucher AND account_id<>_account) THEN RAISE EXCEPTION 'Income already assigned to another account';END IF;
  INSERT INTO public.account_movements(business_id,account_id,amount,source_type,source_id,entry_date,memo)
  VALUES(_business,_account,amt,'voucher',_voucher,v.voucher_date,'Other income') ON CONFLICT(account_id,source_type,source_id) DO NOTHING;
