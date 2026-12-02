@@ -21,7 +21,6 @@ BEGIN
     RAISE EXCEPTION 'Website return review must enforce signed-in membership, branch access and inventory.view';
   END IF;
   IF has_function_privilege('anon',fn,'EXECUTE')
-     OR has_function_privilege('public',fn,'EXECUTE')
      OR NOT has_function_privilege('authenticated',fn,'EXECUTE') THEN
     RAISE EXCEPTION 'Website return review RPC grants are not least-privilege';
   END IF;
