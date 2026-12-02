@@ -41,12 +41,18 @@ Staging confirms four active triggers on `public.parties`:
 
 The adapter must call the normal database update path so these protections and audit behavior remain in force. It must not bypass triggers using service-role direct writes or disable triggers.
 
+## Additional party mutation path: customer credit limits
+
+`src/lib/sales-cash-flow.functions.ts` exposes a separate `saveCreditLimit` server function. It updates `parties.credit_limit` directly, checks the administrator role, scopes by both business and party ID, and restricts the target to `kind='customer'`. It does not currently share the `saveParty` input or UI flow.
+
+The staging permission catalogue includes `other.party_adjustments` and `settings.party`, but no dedicated credit-limit permission. The existing `perm_party` trigger will also run on this UPDATE. A future adapter must preserve the administrator gate and the legacy `parties.edit` denial check, and explicitly decide whether `other.party_adjustments` is the intended extra permission. Do not silently map it to `customers.edit` or `settings.party` without reviewing the existing UI and role grants. Credit-limit edits affect the POS credit warning and must have a separate allowlisted proposal field and audit diff. This path must be routed through the same party-source version lock as contact edits so concurrent updates cannot overwrite each other.
+
 ## Safe candidate boundary
 
 An edit adapter may be considered only after:
 1. Locking and reading the source party inside the same transaction as request creation.
 2. Capturing an allowlisted before/after snapshot and the source `updated_at` version.
-3. Checking the caller's existing administrator role, matching customer/supplier catalogue permission, and legacy `parties.edit` denial state.
+3. Checking the caller's existing administrator role, matching customer/supplier catalogue permission, legacy `parties.edit` denial state, and any separately approved credit-limit permission.
 4. Rechecking the same role/permissions at execution, after approval.
 5. Enforcing stale-version rejection and request/execution idempotency.
 6. Restricting proposed fields to an explicit allowlist and preserving WhatsApp opt-in/opt-out history unless a dedicated consent operation is designed.
@@ -56,4 +62,4 @@ A soft-deactivation adapter is not ready to implement yet. It must first trace a
 
 ## Current disposition
 
-No action is registered or activated. No party mutation code, permissions, production schema or production data has been changed. The next implementation gate is to inspect the full party edit schema, credit-limit path, party usage queries and audit trigger semantics before writing a typed adapter and end-to-end tests.
+No action is registered or activated. No party mutation code, permissions, production schema or production data has been changed. The next implementation gate is to inspect the full party edit schema, party usage queries, credit-limit permission intent and audit trigger semantics before writing a typed adapter and end-to-end tests.
