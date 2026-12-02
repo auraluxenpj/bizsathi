@@ -93,6 +93,10 @@ HR review found direct manager mutations on employee records, attendance, attend
 
 Preserve existing leave review and leave-balance ledger triggers, delegated branch-manager override rules, and the payroll generation/approval/payment RPCs plus immutable approved payroll snapshots. HR leave balances and payroll entries must use append-only ledger/compensating operations. The detailed audit is in `docs/hr-record-change-adapter-findings-2026-12-02.md`; no HR actions are active.
 
+## Bills and attachments audit (2026-12-02)
+
+Bills use a business-scoped metadata table and a private tenant-prefixed storage bucket. Caption/date edits and metadata deletion are direct writes today. The delete path removes the metadata row before attempting storage cleanup and ignores cleanup errors; the approved design must preserve the metadata/audit tombstone and use idempotent cleanup after approval. The `business_notes` table referenced by old application functions is absent from staging, so notes support must be reconciled against production before an adapter is designed. See `docs/workspace-bills-record-change-adapter-findings-2026-12-02.md`.
+
 ## Implementation sequence
 1. Inventory every user-facing create/edit/delete path, backing server function/RPC, tenant table, immutable trigger, dependent record and existing approval workflow. Build a coverage matrix; do not claim a module covered until both UI and final database mutation path are enforced.
 2. Add an additive change-request/policy/audit model with mutually exclusive business or rental-workspace scope, optional branch scope for business records, least-privilege grants, RLS, immutable decision history, stale-snapshot checks, separation of duties, and idempotent execution state. (Foundation is present; continue hardening final mutation gates.)
