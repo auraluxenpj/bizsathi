@@ -131,3 +131,10 @@ This audit did not change application code, database schema, data, Storage objec
 - Rental master/operational rows retain the dedicated `rental_private` workspace role model. No broad DELETE policy was found. Migration 0173 additionally closes the TRUNCATE bypass on rental financial tables.
 
 - Added `supabase/tests/client_truncate_privileges.sql` and wired it into `.github/workflows/sql-security.yml`. The regression test scans every public table and fails if either client role has TRUNCATE. This protects fresh installs and future migrations from reintroducing the bypass.
+
+
+## Rental workspace metadata audit (migration 0174)
+
+- The rental workspace row itself permits owner-only metadata updates (name, currency, timezone, invoice prefix and due day), but previously had only an `updated_at` trigger and no rental audit event.
+- The shared `rental_private.audit_row()` expects a `workspace_id` column, while `rental_workspaces` identifies the workspace by its own `id`. Migration 0174 adds a dedicated SECURITY DEFINER trigger adapter that records before/after snapshots to `rental_audit_events` using `NEW.id` as the workspace and entity ID.
+- The migration passed a staging transaction/rollback DDL smoke test and was applied to staging and BizSathi production. No workspace values were changed.
