@@ -96,3 +96,11 @@ This audit did not change application code, database schema, data, Storage objec
 - Salary structures remain visible only to payroll managers; the broader `hr.payroll.view` role can view payroll runs/items but not the salary master.
 - Migrations 0166, 0167 and 0168 were applied successfully to both BizSathi staging and production. The HR audit coverage migration 0165 was also applied to both. Production metadata confirms all 12 HR audit triggers and only the date-aware payroll-paid function signature remain.
 - SQL transaction smoke test for migration 0166 passed on staging before persistent application. Policy/function metadata was read back after production application. No HR business records were changed.
+
+
+## Catalogue, parties and bill-gallery audit/permission alignment (migrations 0169–0170)
+
+- Migration 0169 aligns `parties`, `products` and `product_variants` UPDATE RLS with the permission triggers already present: customers/suppliers use their respective `.edit` permissions; product and variant updates use `inventory.edit`. No delete policy was added for products, variants or parties because they are linked to inventory and transaction history.
+- Migration 0170 adds `audit_row()` coverage for `business_bills` INSERT/UPDATE/DELETE, preserving the storage path and metadata in the immutable audit log when a bill-gallery row is deleted. It does not delete or modify Storage objects.
+- Both migrations were smoke-tested on staging inside a rolled-back transaction and then applied successfully to staging and BizSathi production. Production policy metadata was read back after 0169; no product, party, bill or storage records were changed.
+- Bill-gallery object cleanup still needs a reliable retry path: `deleteBill` currently removes the database row before attempting Storage deletion and ignores Storage errors. The new audit snapshot improves traceability but does not itself repair failed object deletion.
