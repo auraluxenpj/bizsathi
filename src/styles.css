@@ -1760,3 +1760,136 @@ body { background: var(--background); color: var(--foreground); }
 @media print {
   .barcode-sticker { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+
+/* Global responsive sizing: keep every workspace screen usable at its actual viewport.
+   CSS-only presentation layer; existing page logic, data, permissions and print layouts stay intact. */
+:root {
+  --app-page-gutter: clamp(12px, 2.1vw, 28px);
+  --app-control-height: clamp(40px, 3.1vw, 46px);
+  --app-card-gap: clamp(10px, 1.35vw, 18px);
+}
+html {
+  font-size: clamp(14px, calc(13.5px + .16vw), 16px);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body, #root {
+  width: 100%;
+  min-width: 320px;
+  max-width: 100%;
+}
+.app-workspace {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+.app-workspace > .min-w-0,
+.app-workspace main,
+.app-workspace .page-content,
+.app-workspace [data-slot="card"],
+.app-workspace .card {
+  min-width: 0;
+}
+.app-workspace main,
+.app-workspace .page-content {
+  padding-inline: var(--app-page-gutter);
+}
+.app-workspace :where(img, video, canvas, svg) {
+  max-width: 100%;
+}
+.app-workspace :where(input, select, textarea) {
+  max-width: 100%;
+  min-width: 0;
+}
+.app-workspace :where(button, [role="button"]) {
+  touch-action: manipulation;
+}
+.app-workspace :where(.grid > *, [class*="grid-cols"] > *, .flex > *) {
+  min-width: 0;
+}
+.app-workspace :where([data-slot="table-container"], .overflow-x-auto, .table-responsive) {
+  max-width: 100%;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.app-workspace :where(table) {
+  max-width: 100%;
+}
+.app-workspace [role="dialog"] {
+  max-width: min(100vw - 1rem, 64rem);
+  max-height: min(90dvh, 56rem);
+  overflow-y: auto;
+}
+.app-topbar {
+  min-width: 0;
+  max-width: 100%;
+}
+.app-topbar > * {
+  min-width: 0;
+}
+nav[aria-label="Mobile navigation"] {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (max-width: 639px) {
+  .app-workspace main,
+  .app-workspace .page-content {
+    padding-inline: 12px;
+  }
+  .app-workspace :where(.grid) {
+    min-width: 0;
+  }
+  .app-workspace :where(input, select, textarea) {
+    font-size: 16px;
+  }
+  .app-workspace :where([role="dialog"]) {
+    width: calc(100vw - 1rem);
+    max-width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 1rem);
+    border-radius: 14px;
+  }
+  .app-workspace :where(.overflow-x-auto, [data-slot="table-container"]) {
+    margin-inline: 0;
+    scrollbar-width: thin;
+  }
+  .app-workspace :where(th, td) {
+    white-space: nowrap;
+  }
+  .app-topbar > div {
+    gap: 6px;
+  }
+  nav[aria-label="Mobile navigation"] {
+    min-height: calc(60px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .app-workspace main,
+  .app-workspace .page-content {
+    padding-inline: clamp(16px, 2.5vw, 24px);
+  }
+  .app-workspace :where(.grid) {
+    min-width: 0;
+  }
+}
+@media (min-width: 1024px) {
+  .app-workspace main,
+  .app-workspace .page-content {
+    padding-inline: clamp(20px, 1.8vw, 32px);
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  nav[aria-label="Mobile navigation"] {
+    min-height: 48px;
+  }
+  .app-workspace [role="dialog"] {
+    max-height: calc(100dvh - .5rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-workspace *,
+  .app-workspace *::before,
+  .app-workspace *::after {
+    scroll-behavior: auto !important;
+  }
+}
