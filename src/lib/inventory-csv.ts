@@ -80,8 +80,8 @@ export function parseCatalogueCsv(text:string, businessId:string, googleSheetMod
  const firstError=parsed.errors[0];
  if(firstError) throw new Error(`CSV row ${ (firstError.row ?? 0)+2 }: ${firstError.message}`);
  if(!parsed.meta.fields?.includes('product_name') || !parsed.meta.fields.includes('sku')) throw new Error('CSV requires product_name and sku columns.');
- if(googleSheetMode && !parsed.meta.fields.includes('selling_price')) throw new Error('Google Sheet must include a Selling Price column. Accepted headers include Selling Price, Sales Price, Sale Price, Sell Price and Retail Price. No prices were imported.');
- if(googleSheetMode){
+ const hasSellingPriceColumn=parsed.meta.fields.includes('selling_price');
+ if(googleSheetMode && hasSellingPriceColumn){
   const invalidPriceRow=parsed.data.findIndex(row=>!row['selling_price']?.trim() || !Number.isFinite(csvNumber(row['selling_price'])) || csvNumber(row['selling_price'])<0);
   if(invalidPriceRow>=0) throw new Error(`Google Sheets row ${invalidPriceRow+2} has a blank or invalid Selling Price. Correct the price before confirming import. No rows were imported.`);
  }
@@ -105,6 +105,7 @@ export function parseCatalogueCsv(text:string, businessId:string, googleSheetMod
      barcode: generateBarcodeFromSkuIfNeeded(r['sku'] ?? '', r['barcode']?.trim() || ''),
      unit: r['unit']?.trim() || 'pcs',
      selling_price: csvNumber(r['selling_price']),
+     ...(googleSheetMode ? { selling_price_supplied: hasSellingPriceColumn } : {}),
      mrp: csvNumber(r['mrp']),
      wholesale_price: csvNumber(r['wholesale_price']),
      reorder_level: csvNumber(r['reorder_level']),

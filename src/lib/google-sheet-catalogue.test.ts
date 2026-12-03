@@ -28,6 +28,14 @@ describe('Google Sheets catalogue import', () => {
   it.each(['https://evil.example/spreadsheets/d/sheet_123/edit', 'http://docs.google.com/spreadsheets/d/sheet_123/edit', 'https://docs.google.com.evil.example/spreadsheets/d/sheet_123', '../secret'])('rejects unsafe inputs %s', value => expect(() => extractSpreadsheetId(value)).toThrow());
   it('defaults to the master tab', () => expect(googleSheetCatalogueInput.parse({ businessId, spreadsheetIdOrUrl: 'sheet_123' }).sheetName).toBe('aura final'));
   it('normalizes ragged sheet rows using CSV aliases', () => expect(parseGoogleSheetValues([['Item Name', 'Generated SKU', 'Selling Price', 'Primary Unit'], ['Shirt', 'S1', 'NPR 1,250.50']], businessId)[0]).toMatchObject({ product_name: 'Shirt', sku: 'S1', selling_price: 1250.5, unit: 'pcs' }));
+  it('allows catalogue-only sheets without a selling-price column and marks price as untouched', () => {
+    const [row] = parseGoogleSheetValues([['Item Name', 'Generated SKU', 'Model Code'], ['Shirt', 'S1', 'M7']], businessId);
+    expect(row).toMatchObject({ product_name: 'Shirt', sku: 'S1', model_code: 'M7', selling_price_supplied: false });
+  });
+  it('marks selling price as supplied when a recognised price column is present', () => {
+    const [row] = parseGoogleSheetValues([['Item Name', 'Generated SKU', 'Selling Price'], ['Shirt', 'S1', '1250']], businessId);
+    expect(row).toMatchObject({ selling_price: 1250, selling_price_supplied: true });
+  });
   it('rejects missing required sheet data', () => expect(() => parseGoogleSheetValues([['Item Name', 'Generated SKU'], ['Shirt']], businessId)).toThrow());
 
   it('uses service-account OAuth and the Google Sheets API for private catalogues', async () => {
