@@ -97,3 +97,5 @@ Counts are a dated baseline, not constants. Recompute before any reset.
 - No production operational records were reset. The clean-start remains blocked pending an independently restorable database export and a separate copy of Storage objects.
 
 - Final production release was then confirmed by GitHub Actions run #221 (`Deploy Sutra to Cloudflare`) and CI run #2532, both successful. The deployment workflow verified all existing secret bindings and completed its production dashboard smoke test. Cloudflare's latest deployment is `0b475d46-0d0b-41cf-9df2-6250c0770b56`, routing 100% to Worker version `d68b6765-f1c3-4ef0-b774-61f7930916f8`; the 10 existing runtime bindings, compatibility date and flags remain present/unchanged.
+
+- Post-deployment read-only preservation check: products 399; variants 399; stock operations 398; stock movements 398; inventory cost events 400; cost positions 398; opening-cost approvals 398; private `product-images` Storage objects 6. These match the pre-change baseline; no operational reset or inventory/media mutation occurred.
