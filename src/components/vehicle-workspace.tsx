@@ -4,7 +4,7 @@ import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-quer
 import { useServerFn } from '@tanstack/react-start';
 import { toast } from 'sonner';
 import { businessQuery } from '@/lib/inventory-queries';
-import { getVehicleWorkspace, saveVehicle, saveVehicleDriver, saveVehicleActivity, saveVehicleLoan, recordVehicleLoanPayment } from '@/lib/vehicle.functions';
+import { getVehicleWorkspace, saveVehicle, saveVehicleDriver, saveVehicleActivity, saveVehicleLoan, recordVehicleLoanPayment, postVehicleActivityVoucher } from '@/lib/vehicle.functions';
 import { formatNPR } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -25,7 +25,7 @@ export function VehicleWorkspace(){
  const businessId=businesses.find(b=>b.id===selectedBusinessId)?.id??businesses[0]?.id??'';
  const client=useQueryClient();
  const canCreate=useCan(businessId)('expenses.create');
- const load=useServerFn(getVehicleWorkspace), addVehicle=useServerFn(saveVehicle), addDriver=useServerFn(saveVehicleDriver), addActivity=useServerFn(saveVehicleActivity), addLoan=useServerFn(saveVehicleLoan), addPayment=useServerFn(recordVehicleLoanPayment);
+ const load=useServerFn(getVehicleWorkspace), addVehicle=useServerFn(saveVehicle), addDriver=useServerFn(saveVehicleDriver), addActivity=useServerFn(saveVehicleActivity), addLoan=useServerFn(saveVehicleLoan), addPayment=useServerFn(recordVehicleLoanPayment), postActivity=useServerFn(postVehicleActivityVoucher);
  const q=useQuery({queryKey:['vehicle-workspace',businessId],queryFn:()=>load({data:{businessId}}),enabled:!!businessId,retry:false});
  const [tab,setTab]=useState('summary');
  const [registration,setRegistration]=useState(''),[model,setModel]=useState(''),[branch,setBranch]=useState(''),[type,setType]=useState('car'),[energy,setEnergy]=useState('petrol'),[opening,setOpening]=useState('0'),[current,setCurrent]=useState('0');
@@ -33,13 +33,15 @@ export function VehicleWorkspace(){
  const [vehicle,setVehicle]=useState(''),[activityType,setActivityType]=useState('fuel'),[activityDate,setActivityDate]=useState(today()),[activityAmount,setActivityAmount]=useState(''),[activityOdo,setActivityOdo]=useState(''),[activityDriver,setActivityDriver]=useState('');
  const [loanVehicle,setLoanVehicle]=useState(''),[lender,setLender]=useState(''),[principal,setPrincipal]=useState(''),[rate,setRate]=useState('0'),[emi,setEmi]=useState(''),[loanDate,setLoanDate]=useState(today()),[dueDate,setDueDate]=useState('');
  const [paymentLoan,setPaymentLoan]=useState(''),[paymentAmount,setPaymentAmount]=useState(''),[paymentDate,setPaymentDate]=useState(today()),[paymentPrincipal,setPaymentPrincipal]=useState(''),[paymentInterest,setPaymentInterest]=useState('');
+ const [postingAccount,setPostingAccount]=useState<'bank'|'wallet'>('bank');
  const refresh=()=>client.invalidateQueries({queryKey:['vehicle-workspace',businessId]});
  async function run<T>(fn:()=>Promise<T>,success:string){try{await fn();toast.success(success);refresh();}catch(e){toast.error(e instanceof Error?e.message:'Could not save record.');}}
  if(!businessId)return <main className="mx-auto max-w-5xl p-6"><h1 className="text-2xl font-semibold">Vehicle Management</h1><p className="mt-3 text-sm text-muted-foreground">Business workspace access required.</p></main>;
  if(q.isPending)return <main className="mx-auto max-w-5xl p-6">Loading Vehicle Management…</main>;
  if(q.isError)return <main className="mx-auto max-w-5xl p-6"><h1 className="text-2xl font-semibold">Vehicle Management</h1><p className="mt-3 text-sm text-destructive">{q.error.message}</p></main>;
  const d=q.data!, vehicles=d.vehicles, logs=d.logs, loans=d.loans;
- const totalOperating=logs.reduce((s,x)=>s+Number(x.amount||0),0);
+ const totalOperating=logs.filter(x=>x.activity_type!=='income').reduce((s,x)=>s+Number(x.amount||0),0);
+ const postedActivityIds=new Set(d.accountingLinks.map(x=>x.activity_id));
  const monthKey=today().slice(0,7), yearKey=today().slice(0,4);
  const monthLogs=logs.filter(x=>x.activity_date.startsWith(monthKey));
  const yearLogs=logs.filter(x=>x.activity_date.startsWith(yearKey));
@@ -51,7 +53,7 @@ export function VehicleWorkspace(){
   <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
    <Card><CardContent className="flex items-center gap-3 p-4"><CarFront className="size-5 text-muted-foreground"/><div><p className="text-xs text-muted-foreground">Vehicles</p><p className="text-xl font-semibold">{vehicles.length}</p></div></CardContent></Card>
    <Card><CardContent className="flex items-center gap-3 p-4"><Users className="size-5 text-muted-foreground"/><div><p className="text-xs text-muted-foreground">Drivers</p><p className="text-xl font-semibold">{d.drivers.length}</p></div></CardContent></Card>
-   <Card><CardContent className="flex items-center gap-3 p-4"><Fuel className="size-5 text-muted-foreground"/><div><p className="text-xs text-muted-foreground">Recorded vehicle cashflow</p><p className="text-xl font-semibold">{formatNPR(totalOperating)}</p></div></CardContent></Card>
+   <Card><CardContent className="flex items-center gap-3 p-4"><Fuel className="size-5 text-muted-foreground"/><div><p className="text-xs text-muted-foreground">Vehicle operating costs</p><p className="text-xl font-semibold">{formatNPR(totalOperating)}</p></div></CardContent></Card>
    <Card><CardContent className="flex items-center gap-3 p-4"><Wallet className="size-5 text-muted-foreground"/><div><p className="text-xs text-muted-foreground">Active loans</p><p className="text-xl font-semibold">{loans.filter(x=>x.status==='active').length}</p></div></CardContent></Card>
   </div>
   <div className="mb-5 grid gap-3 md:grid-cols-2">
@@ -83,7 +85,7 @@ export function VehicleWorkspace(){
      <Field label="Driver (optional)"><select className="h-10 rounded-md border bg-background px-3 text-sm" value={activityDriver} onChange={e=>setActivityDriver(e.target.value)}><option value="">Not assigned</option>{d.drivers.map(x=><option key={x.id} value={x.id}>{x.full_name}</option>)}</select></Field>
      <div className="flex items-end"><Button type="submit" disabled={!vehicles.length}><Plus className="mr-1 size-4"/>Save record</Button></div>
     </form></Section>}
-    <Section title="Recent vehicle activity">{logs.length?<div className="space-y-2">{logs.slice(0,30).map(x=><div key={x.id} className="flex flex-wrap justify-between gap-2 border-b py-2 text-sm"><span>{vehicles.find(v=>v.id===x.vehicle_id)?.registration_number??'Vehicle'} · {x.activity_type} · {x.activity_date}</span><strong>{formatNPR(Number(x.amount))}</strong></div>)}</div>:<p className="text-sm text-muted-foreground">No running-cost or activity records yet.</p>}</Section>
+    <Section title="Recent vehicle activity">{d.canPostAccounting&&<div className="mb-3 flex flex-wrap items-center gap-2"><Label htmlFor="vehicle-post-account">Post from</Label><select id="vehicle-post-account" className="h-9 rounded-md border bg-background px-3 text-sm" value={postingAccount} onChange={e=>setPostingAccount(e.target.value as 'bank'|'wallet')}><option value="bank">Bank</option><option value="wallet">Digital wallet</option></select><span className="text-xs text-muted-foreground">Posting creates an immutable accounting voucher in the activity date's open period.</span></div>}{logs.length?<div className="space-y-2">{logs.slice(0,30).map(x=>{const eligible=['income','fuel','charging','service','repair','other'].includes(x.activity_type)&&Number(x.amount)>0;const posted=postedActivityIds.has(x.id);return <div key={x.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-2 text-sm"><div><span>{vehicles.find(v=>v.id===x.vehicle_id)?.registration_number??'Vehicle'} · {x.activity_type} · {x.activity_date}</span><strong className="ml-3">{formatNPR(Number(x.amount))}</strong>{posted&&<Badge className="ml-2" variant="secondary">Posted to accounting</Badge>}</div>{d.canPostAccounting&&eligible&&!posted&&<Button size="sm" variant="outline" onClick={()=>void run(()=>postActivity({data:{businessId,activityId:x.id,paymentAccount:postingAccount}}),'Accounting voucher posted')}>Post to accounting</Button>}</div>})}</div>:<p className="text-sm text-muted-foreground">No running-cost or activity records yet.</p>}<p className="mt-3 text-xs text-muted-foreground">Trip-only logs are not posted. Vehicle income uses Other Income; fuel, charging, service and repairs use Operating Expense. Loan EMI is kept separate until principal/liability accounts are supported.</p></Section>
    </TabsContent>
    <TabsContent value="drivers" className="space-y-4">
     {canCreate && <Section title="Add driver"><form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={e=>{e.preventDefault();void run(()=>addDriver({data:{businessId,fullName:driverName,phone:driverPhone||null,licenceNumber:licence||null}}),'Driver saved');setDriverName('');setDriverPhone('');setLicence('');}}>
