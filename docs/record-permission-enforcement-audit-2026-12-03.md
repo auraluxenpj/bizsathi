@@ -104,3 +104,10 @@ This audit did not change application code, database schema, data, Storage objec
 - Migration 0170 adds `audit_row()` coverage for `business_bills` INSERT/UPDATE/DELETE, preserving the storage path and metadata in the immutable audit log when a bill-gallery row is deleted. It does not delete or modify Storage objects.
 - Both migrations were smoke-tested on staging inside a rolled-back transaction and then applied successfully to staging and BizSathi production. Production policy metadata was read back after 0169; no product, party, bill or storage records were changed.
 - Bill-gallery object cleanup still needs a reliable retry path: `deleteBill` currently removes the database row before attempting Storage deletion and ignores Storage errors. The new audit snapshot improves traceability but does not itself repair failed object deletion.
+
+
+## Settings permission alignment (migration 0171)
+
+- `business_settings` already had a BEFORE UPDATE trigger enforcing `settings.edit` and an AFTER UPDATE audit trigger, but its RLS UPDATE policy was restricted to administrators. Migration 0171 aligns RLS with the existing business-scoped `settings.edit` permission so configured roles are not blocked by a contradictory admin-only policy.
+- Branch and business identity changes remain administrator-only; financial-period updates retain accountant-only access plus closed-period guards. Both retain audit triggers.
+- Migration 0171 passed a staging transaction/rollback smoke test and was then applied to staging and BizSathi production. No settings values were changed.
