@@ -145,3 +145,10 @@ This audit did not change application code, database schema, data, Storage objec
 - Existing-table TRUNCATE grants were not the whole exposure: PostgreSQL's schema-level default ACL for tables created by the BizSathi migration owner (`postgres`) also included TRUNCATE for `anon` and `authenticated`.
 - Migration 0175 revokes only the default TRUNCATE privilege for future tables created by `postgres` in `public`; it leaves all other default privileges unchanged. This is the owner used by the BizSathi migrations and current application tables.
 - The default-ACL revocation passed a staging rollback smoke test and was applied to staging and production. The full client-TRUNCATE regression assertion—including current public tables and the `postgres` default table ACL—passed against both environments.
+
+
+## WhatsApp reminder settings audit (migration 0176)
+
+- The dormant `whatsapp_credit_reminder_settings` table has a business-scoped `settings.edit` policy for ALL mutations, including DELETE, but had no audit trigger.
+- Migration 0176 adds a SECURITY DEFINER trigger that records before/after snapshots for INSERT, UPDATE and DELETE using `public.write_audit`, with the business ID as the entity key. It does not enable or configure WhatsApp reminders.
+- Applied to BizSathi staging and production after a staging DDL rollback smoke test. A production transaction inserted, updated and deleted a temporary settings row, verified all three audit events and exact snapshots, then rolled back the entire transaction. No setting or audit row was left behind.
