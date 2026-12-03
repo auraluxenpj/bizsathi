@@ -107,6 +107,6 @@ export function VehicleWorkspace(){
     <Section title="Loan register">{loans.length?<div className="space-y-2">{loans.map(x=><div key={x.id} className="flex flex-wrap justify-between gap-2 rounded-lg border p-3"><div><p className="font-medium">{x.lender} · {vehicles.find(v=>v.id===x.vehicle_id)?.registration_number}</p><p className="text-xs text-muted-foreground">Principal {formatNPR(Number(x.principal))} · EMI {formatNPR(Number(x.emi_amount))} · Next due {x.next_due_date||'Not set'}</p></div><Badge>{x.status}</Badge></div>)}</div>:<p className="text-sm text-muted-foreground">No vehicle loans recorded.</p>}</Section>
    </TabsContent>
   </Tabs>
-  <p className="mt-5 text-xs text-muted-foreground">Operational and loan records are separately audited. This first release does not automatically post expenses, income or EMI payments to the general ledger; accounting integration and approval-based edit/cancel workflows must be completed and tested before production use.</p>
+  <p className="mt-5 text-xs text-muted-foreground">Vehicle income and operating expenses can be posted through the existing accounting voucher workflow by an authorized accountant. EMI payments are recorded for tracking only and are not posted to the ledger until the correct loan-liability and interest-account treatment is configured. Posted vouchers remain immutable and must use the existing reversal workflow; vehicle-record correction controls are not yet available.</p>
  </main>;
 }
