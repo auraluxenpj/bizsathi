@@ -87,3 +87,12 @@ This audit did not change application code, database schema, data, Storage objec
 - The migration is additive and deliberately does not change RLS, grants, HR rank checks, leave approval rules, payroll guards or any row data. Existing BEFORE guards remain authoritative; AFTER audit triggers record only mutations that actually pass those guards.
 - Validated the table/column preconditions and all 12 trigger definitions against staging inside a transaction that was explicitly rolled back. A follow-up query confirmed zero test triggers remained. This was a schema-syntax smoke test only, not a live mutation or end-to-end audit assertion.
 - Not applied as a persistent staging or production migration. Production/staging migration drift and the HR permission-resolver mismatch remain open validation items.
+
+
+## HR role-permission alignment (migrations 0166–0168)
+
+- Replaced rank-only HR RLS checks for employee create/edit/view, attendance create/edit/delete/view, attendance-policy management, leave approval/type management, payroll view/manage, salary maintenance, and shift management with the existing business-scoped multi-role permission keys. Employee exit records, leave approval state transitions, payroll guards, salary history and delegated leave-balance exception rules remain protected.
+- Payroll generation now checks `hr.payroll.manage`; marking an approved payroll run paid checks `hr.payroll.approve`. The obsolete one-argument `hr_mark_payroll_paid(uuid)` overload was removed so it cannot bypass the date-aware permission-checked RPC.
+- Salary structures remain visible only to payroll managers; the broader `hr.payroll.view` role can view payroll runs/items but not the salary master.
+- Migrations 0166, 0167 and 0168 were applied successfully to both BizSathi staging and production. The HR audit coverage migration 0165 was also applied to both. Production metadata confirms all 12 HR audit triggers and only the date-aware payroll-paid function signature remain.
+- SQL transaction smoke test for migration 0166 passed on staging before persistent application. Policy/function metadata was read back after production application. No HR business records were changed.
