@@ -129,3 +129,5 @@ This audit did not change application code, database schema, data, Storage objec
 - `expense_receipts` are accountant-only inserts/reads, with state changes through confirm/reject RPCs and an audit trigger on INSERT/UPDATE.
 - `sale_return_requests` have no direct client write grant; request and review RPCs validate branch/role/quantity, prohibit self-approval, write explicit before/after audit events, and post immutable return documents. Website inventory-return rows are service-role-only, immutable, and audited.
 - Rental master/operational rows retain the dedicated `rental_private` workspace role model. No broad DELETE policy was found. Migration 0173 additionally closes the TRUNCATE bypass on rental financial tables.
+
+- Added `supabase/tests/client_truncate_privileges.sql` and wired it into `.github/workflows/sql-security.yml`. The regression test scans every public table and fails if either client role has TRUNCATE. This protects fresh installs and future migrations from reintroducing the bypass.
