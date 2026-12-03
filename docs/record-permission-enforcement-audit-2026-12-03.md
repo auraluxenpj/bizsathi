@@ -112,3 +112,20 @@ This audit did not change application code, database schema, data, Storage objec
 - Migration 0171 passed a staging transaction/rollback smoke test and was then applied to staging and BizSathi production. No settings values were changed.
 
 - Follow-up code change in `src/lib/workspace.functions.ts`: bill deletion now removes the private Storage object before deleting metadata, checks the Storage error, and keeps the database row when object removal fails so the user can retry. If metadata deletion fails after the object was removed, the remaining row can be retried; there is still no asynchronous cleanup queue.
+
+
+## Direct TRUNCATE privilege audit and correction (migration 0173)
+
+- A read-only privilege scan found direct `TRUNCATE` grants to `authenticated` on 11 HR tables and 3 rental tables. The rental loan/payment/other-income tables also had direct `TRUNCATE` for `anon`.
+- RLS does not apply to SQL `TRUNCATE`; table-level TRUNCATE bypasses row policies and can erase all rows. These grants were therefore a critical bypass despite the row-level UPDATE/DELETE policies and immutable-ledger triggers.
+- Migration 0173 revokes TRUNCATE from `anon` and `authenticated` on the 14 affected HR/rental tables. It does not change row-level INSERT/UPDATE/DELETE permissions, service_role, data, or triggers.
+- The migration passed a staging transaction/rollback smoke test, was applied to staging and BizSathi production, and was verified in both: `has_table_privilege(...,'TRUNCATE')` is false for both client roles on all 14 tables.
+- A broader scan found no public-schema tables with authenticated write grants but zero RLS policies. A scan across non-system schemas found only four `bizsathi_prelaunch_archive` tables with RLS disabled; none grants anon/authenticated access. They remain private and untouched.
+
+## Commerce, payments, expenses and returns boundary check
+
+- `commerce_documents`, `commerce_payments`, and `commerce_stock_movements` have BEFORE UPDATE/DELETE immutable guards; writes are INSERT-only through guarded permission functions, with append-only audit on documents and payments. Stock movements additionally emit cost events and Auraluxe stock outbox events.
+- `accounting_vouchers` are INSERT-only, audited on insert, and protected against UPDATE/DELETE; corrections use reversal records. `commerce_journal_entries` remain read-only to authenticated clients and are service-role written.
+- `expense_receipts` are accountant-only inserts/reads, with state changes through confirm/reject RPCs and an audit trigger on INSERT/UPDATE.
+- `sale_return_requests` have no direct client write grant; request and review RPCs validate branch/role/quantity, prohibit self-approval, write explicit before/after audit events, and post immutable return documents. Website inventory-return rows are service-role-only, immutable, and audited.
+- Rental master/operational rows retain the dedicated `rental_private` workspace role model. No broad DELETE policy was found. Migration 0173 additionally closes the TRUNCATE bypass on rental financial tables.
