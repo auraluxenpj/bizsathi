@@ -47,46 +47,45 @@ This audit did not change application code, database schema, data, Storage objec
 - The unused-SKU cleanup action remains administrator-only. Production and staging currently have materially different cleanup RPC implementations: production archives eligible SKUs, while staging has a stricter zero-stock/no-reference check and a physical delete plus cleanup audit. Do not replace either with a shared implementation until the exact intended lifecycle is agreed and tested. No SKU cleanup migration was retained.
 - Production is at migration `controlled_other_income_vouchers` after `0141_inventory_costing_ledger`; staging is at `0164_bill_storage_tombstone_visibility_guard`. The environments are not schema-identical. Staging's later approval-related migrations must not be blindly copied into production or overwritten by older function definitions.
 
-## Validation status
+## Initial validation status (before the implementation migrations below)
 
 - Source and deployed trigger definitions were compared read-only in production and staging.
-- The product and party database triggers currently use the same `enforce_member_permission` function in both environments.
-- No CI workflow runs or commit statuses were returned for the current PR head; no successful CI result is claimed.
-- No migration has been applied to either database by this implementation slice. No production or staging data has been modified.
+- The product and party database triggers use the same `enforce_member_permission` function in both environments.
+- At the initial audit point, no CI workflow runs or commit statuses were returned and no migrations had been applied. Later validation and migration application are recorded below.
 
 
 - Quotation create/edit is enforced by the deployed `perm_quotation` BEFORE INSERT/UPDATE trigger, which maps to `sales.create` / `sales.edit`; the same rows have an `audit_row()` AFTER INSERT/UPDATE trigger. Converted quotations are locked in `save_quotation`. Quotation conversion updates the quotation row and therefore also requires `sales.edit` at the database trigger, in addition to `sales.create` for the resulting sale. The Quotations UI now requires both permissions before showing conversion, while new quotations require `sales.create` and editing requires `sales.edit`. No quotation delete action exists, so none was added.
 - Staging additionally has a `quotations_approval_guard` trigger that is absent from production and the current main-branch migration baseline. This is part of the staging-only approval rollout and prevents staging from being a valid functional test of the simplified direct-edit path until that divergence is resolved.
 
 
-## Expense receipt and voucher boundary check (2026-12-03)
+## Expense receipt and voucher boundary check (baseline inspected 2026-12-03)
 
 - `src/lib/receipts.functions.ts` keeps receipt scanning, listing, confirmation and rejection behind the accountant role. Confirmation/rejection are delegated to dedicated database RPCs; these are specialized financial workflows, not ordinary expense-row CRUD.
 - Production `accounting_vouchers` has an INSERT-only permission trigger (`enforce_member_permission('expenses')`), an AFTER INSERT audit trigger, and a BEFORE UPDATE OR DELETE immutability trigger. Posted vouchers therefore remain immutable and should be corrected through the existing reversal flow, not generic edit/delete permissions.
 - Production `expense_receipts` has an AFTER INSERT OR UPDATE `audit_row()` trigger. Receipt review lifecycle remains accountant-controlled. Do not loosen it to generic staff edit/delete without a separate lifecycle and storage-object audit.
-- Production inspection found no `business_notes` or `business_bills` triggers in the queried public schema; prior environment inspection found these tables absent. The historical migration `0021_notebook_and_bill_gallery.sql` is fully commented out and is not evidence that the tables exist. Do not add generic permission gates or schema based solely on that old file.
+- At the initial inspection point, bill-gallery audit coverage was missing. Subsequent production inspection confirmed `business_bills` exists; migration 0170 now adds its audit trigger. `business_notes` remains absent from the deployed public schema. The historical migration `0021_notebook_and_bill_gallery.sql` is fully commented out and is not evidence that the notes table exists.
 - These checks were read-only. No production or staging data, schema, grants, policies, or storage objects were changed.
 
 
-## HR and rental direct-mutation boundary check (2026-12-03)
+## Initial HR and rental direct-mutation boundary check (baseline inspected 2026-12-03)
 
-- Production HR RLS currently grants manager-scoped UPDATE on `hr_attendance`, `hr_employee_records`, `hr_attendance_policies`, `hr_leave_types`, `hr_salary_structures`, `hr_shift_assignments` and `hr_shifts`. `hr_shift_assignments` also has a manager-scoped DELETE policy. These are business-scoped via `hr_is_manager(business_id)`; this is an existing authorization model and must not be replaced with generic `has_permission` checks without an explicit migration plan.
+- At baseline, production HR RLS granted manager-scoped UPDATE on `hr_attendance`, `hr_employee_records`, `hr_attendance_policies`, `hr_leave_types`, `hr_salary_structures`, `hr_shift_assignments` and `hr_shifts`; `hr_shift_assignments` also had a manager-scoped DELETE policy. Migrations 0166–0168 below subsequently aligned eligible operations with dedicated `has_permission` keys while retaining lifecycle safeguards.
 - HR leave requests have separate employee-pending/cancelled and manager-review update policies, plus approval-balance triggers. Preserve that state machine; do not treat leave approval as generic row editing.
 - Payroll items are protected by a BEFORE UPDATE OR DELETE guard; payroll runs have a BEFORE UPDATE guard. Payroll snapshots and run lifecycle must remain protected.
-- In the production trigger inventory, HR audit triggers were not present on employee records, attendance, attendance policies, salary structures, shifts or shift assignments. This is an audit-coverage gap, especially for the existing shift-assignment DELETE policy. Do not enable additional mutation paths until append-only before/after audit coverage is designed and tested.
+- At baseline, HR audit triggers were absent on the mutable HR tables. Migration 0165 below subsequently attached the existing append-only audit logger to all 12 HR tables.
 - Rental RLS uses the separate `rental_private` workspace role model. Existing accountant/owner policies permit selected updates; audit triggers record INSERT/UPDATE on many rental master and operational tables. No general DELETE policies appeared in the production `pg_policies` result, and the rental audit triggers inspected do not cover DELETE. Keep rental audit events and memberships; do not add generic deletes or bypass the workspace role model.
 - Rental invoice-line updates are constrained by `rental_private.can_edit_invoice`; invoice updates distinguish owner and accountant and draft/pending states. Preserve these specialized controls.
 - The above findings came from production metadata inspection only. No records, schema, RLS policies, grants, or storage objects were changed.
 
-- HR authorization is not yet integrated with the newer per-business multi-role permission resolver: production `hr_is_manager(business_id)` is defined as `business_role_rank(...) >= 80`, and `hr_can_manage_payroll` uses rank `>= 60`. HR permission keys and job-title denial templates exist, but the database RLS checks use these rank helpers. This mismatch must be resolved deliberately before claiming the user's configurable role permissions govern HR mutations; do not silently replace rank checks without regression tests for HR and payroll.
+- At baseline, HR authorization was not fully integrated with the newer per-business multi-role resolver. Migrations 0166–0168 below replace the relevant RLS and payroll checks with existing HR permission keys; `hr_is_manager` remains for separate legacy draft/administrative paths not covered by deployed HR CRUD.
 
 
-## HR audit-trail implementation candidate (migration 0165)
+## HR audit-trail implementation (migration 0165)
 
 - Added `drizzle/migrations/0165_hrm_audit_trail_coverage.sql` and registered it in the Drizzle journal. It attaches the existing `public.audit_row()` trigger to all 12 production HR tables: attendance, attendance policies, employee records, leave balance entries/overrides/requests/types, payroll items/runs, salary structures, shift assignments and shifts.
 - The migration is additive and deliberately does not change RLS, grants, HR rank checks, leave approval rules, payroll guards or any row data. Existing BEFORE guards remain authoritative; AFTER audit triggers record only mutations that actually pass those guards.
 - Validated the table/column preconditions and all 12 trigger definitions against staging inside a transaction that was explicitly rolled back. A follow-up query confirmed zero test triggers remained. This was a schema-syntax smoke test only, not a live mutation or end-to-end audit assertion.
-- Not applied as a persistent staging or production migration. Production/staging migration drift and the HR permission-resolver mismatch remain open validation items.
+- Applied successfully to BizSathi staging and production. Production metadata confirms all 12 HR audit triggers are present. Production/staging migration histories still differ and have not been forcibly reconciled.
 
 
 ## HR role-permission alignment (migrations 0166–0168)
@@ -103,7 +102,7 @@ This audit did not change application code, database schema, data, Storage objec
 - Migration 0169 aligns `parties`, `products` and `product_variants` UPDATE RLS with the permission triggers already present: customers/suppliers use their respective `.edit` permissions; product and variant updates use `inventory.edit`. No delete policy was added for products, variants or parties because they are linked to inventory and transaction history.
 - Migration 0170 adds `audit_row()` coverage for `business_bills` INSERT/UPDATE/DELETE, preserving the storage path and metadata in the immutable audit log when a bill-gallery row is deleted. It does not delete or modify Storage objects.
 - Both migrations were smoke-tested on staging inside a rolled-back transaction and then applied successfully to staging and BizSathi production. Production policy metadata was read back after 0169; no product, party, bill or storage records were changed.
-- Bill-gallery object cleanup still needs a reliable retry path: `deleteBill` currently removes the database row before attempting Storage deletion and ignores Storage errors. The new audit snapshot improves traceability but does not itself repair failed object deletion.
+- Bill-gallery deletion now removes the private Storage object first, checks errors, and retains the metadata row if Storage deletion fails so the user can retry. There is no asynchronous cleanup queue; if the object is removed but metadata deletion fails, retrying the row deletion is the recovery path.
 
 
 ## Settings permission alignment (migration 0171)
