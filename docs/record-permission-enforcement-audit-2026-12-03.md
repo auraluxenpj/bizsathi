@@ -138,3 +138,10 @@ This audit did not change application code, database schema, data, Storage objec
 - The rental workspace row itself permits owner-only metadata updates (name, currency, timezone, invoice prefix and due day), but previously had only an `updated_at` trigger and no rental audit event.
 - The shared `rental_private.audit_row()` expects a `workspace_id` column, while `rental_workspaces` identifies the workspace by its own `id`. Migration 0174 adds a dedicated SECURITY DEFINER trigger adapter that records before/after snapshots to `rental_audit_events` using `NEW.id` as the workspace and entity ID.
 - The migration passed a staging transaction/rollback DDL smoke test and was applied to staging and BizSathi production. No workspace values were changed.
+
+
+## Default privilege hardening (migration 0175)
+
+- Existing-table TRUNCATE grants were not the whole exposure: PostgreSQL's schema-level default ACL for tables created by the BizSathi migration owner (`postgres`) also included TRUNCATE for `anon` and `authenticated`.
+- Migration 0175 revokes only the default TRUNCATE privilege for future tables created by `postgres` in `public`; it leaves all other default privileges unchanged. This is the owner used by the BizSathi migrations and current application tables.
+- The default-ACL revocation passed a staging rollback smoke test and was applied to staging and production. The full client-TRUNCATE regression assertion—including current public tables and the `postgres` default table ACL—passed against both environments.
