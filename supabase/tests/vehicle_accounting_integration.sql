@@ -35,6 +35,7 @@ BEGIN
   ASSERT public.post_vehicle_activity_voucher(b,expense_id,bank_id)=expense_voucher,'Expense posting is idempotent';
   ASSERT (SELECT kind FROM public.accounting_vouchers WHERE id=expense_voucher)='expense','Fuel posts as expense voucher';
   ASSERT (SELECT count(*) FROM public.commerce_journal_entries WHERE source_id=expense_voucher AND source_type='voucher')=2,'Expense has two balanced journal lines';
+  ASSERT EXISTS(SELECT 1 FROM public.commerce_journal_entries WHERE source_id=expense_voucher AND account_code='expense_transport' AND debit=2500),'Fuel is classified as Transport Expense';
   ASSERT (SELECT amount FROM public.account_movements WHERE source_type='voucher' AND source_id=expense_voucher AND account_id=bank_id)=-2500,'Expense is tagged to the selected named bank account';
 
   income_voucher:=public.post_vehicle_activity_voucher(b,income_id,bank_id);
