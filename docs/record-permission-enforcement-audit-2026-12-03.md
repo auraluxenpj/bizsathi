@@ -161,3 +161,10 @@ This audit did not change application code, database schema, data, Storage objec
 - Migration 0177 adds `accountant → hr.employees.view` to the global denial template and removes that permission from existing `legacy_accountant` roles and default `position_accountant` roles. It preserves explicit business-specific accountant templates when they intentionally override the default.
 - Accountants retain the restricted payroll projection through `hr_list_payroll_employees` and the separate payroll permissions; this does not grant direct access to full employee records or salary structures.
 - Migration 0177 was applied to staging and BizSathi production. Production read-back confirms the denial template exists and the default legacy/position accountant roles no longer grant `hr.employees.view`. The complete SQL security suite is being rerun after this correction.
+
+
+## Exhaustive schema-wide TRUNCATE closure (migration 0178)
+
+- The isolated full migration replay exposed `hr_employee_drafts`, a legacy/draft HR table present in the repository schema but absent from the current production schema. Its default table ACL inherited client TRUNCATE before migration 0175.
+- Rather than maintain a partial table list, migration 0178 revokes TRUNCATE from `anon` and `authenticated` on **all** current tables in `public`. Migration 0175 continues to prevent future tables created by the BizSathi migration owner from inheriting the privilege.
+- Migration 0178 was applied to staging and production. The regression test scans all public tables and the migration-owner default ACL; the exact test file passed against staging after the fix.
