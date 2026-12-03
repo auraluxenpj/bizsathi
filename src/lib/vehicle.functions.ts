@@ -5,7 +5,7 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 
 // Vehicle Management is business-scoped and relies on the existing expenses.*
 // permission ceiling plus database RLS. No client-supplied actor IDs are trusted.
-const db = (client: unknown) => client as SupabaseClient<any, 'public', any>;
+const db = (client: SupabaseClient) => client;
 const businessInput = z.object({ businessId: z.string().uuid() });
 const id = z.string().uuid();
 const day = z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/);
