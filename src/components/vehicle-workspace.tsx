@@ -21,7 +21,8 @@ function Field({label,children}:{label:string;children:ReactNode}){return <div c
 function Section({title,children}:{title:string;children:ReactNode}){return <Card><CardHeader><CardTitle className="text-base">{title}</CardTitle></CardHeader><CardContent>{children}</CardContent></Card>}
 export function VehicleWorkspace(){
  const {data:businesses}=useSuspenseQuery(businessQuery);
- const businessId=businesses[0]?.id??'';
+ const [selectedBusinessId,setSelectedBusinessId]=useState('');
+ const businessId=businesses.find(b=>b.id===selectedBusinessId)?.id??businesses[0]?.id??'';
  const client=useQueryClient();
  const canCreate=useCan(businessId)('expenses.create');
  const load=useServerFn(getVehicleWorkspace), addVehicle=useServerFn(saveVehicle), addDriver=useServerFn(saveVehicleDriver), addActivity=useServerFn(saveVehicleActivity), addLoan=useServerFn(saveVehicleLoan), addPayment=useServerFn(recordVehicleLoanPayment);
@@ -46,7 +47,7 @@ export function VehicleWorkspace(){
  const monthIncome=sumType(monthLogs,'income'), monthCosts=monthLogs.filter(x=>x.activity_type!=='income').reduce((s,x)=>s+Number(x.amount||0),0);
  const yearIncome=sumType(yearLogs,'income'), yearCosts=yearLogs.filter(x=>x.activity_type!=='income').reduce((s,x)=>s+Number(x.amount||0),0);
  return <main className="mx-auto max-w-6xl px-4 py-6 md:px-8">
-  <header className="mb-5"><h1 className="text-2xl font-bold">Vehicle Management</h1><p className="mt-1 text-sm text-muted-foreground">Track vehicles, drivers, running costs, EV charging and finance in one workspace.</p></header>
+  <header className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-2xl font-bold">Vehicle Management</h1><p className="mt-1 text-sm text-muted-foreground">Track vehicles, drivers, running costs, EV charging and finance in one workspace.</p></div>{businesses.length>1&&<div className="grid min-w-56 gap-1.5"><Label>Business</Label><select className="h-10 rounded-md border bg-background px-3 text-sm" value={businessId} onChange={e=>setSelectedBusinessId(e.target.value)}>{businesses.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></div>}</header>
   <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
    <Card><CardContent className="flex items-center gap-3 p-4"><CarFront className="size-5 text-muted-foreground"/><div><p className="text-xs text-muted-foreground">Vehicles</p><p className="text-xl font-semibold">{vehicles.length}</p></div></CardContent></Card>
    <Card><CardContent className="flex items-center gap-3 p-4"><Users className="size-5 text-muted-foreground"/><div><p className="text-xs text-muted-foreground">Drivers</p><p className="text-xl font-semibold">{d.drivers.length}</p></div></CardContent></Card>
