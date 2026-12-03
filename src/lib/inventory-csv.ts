@@ -105,6 +105,7 @@ export function parseCatalogueCsv(text:string, businessId:string, googleSheetMod
      barcode: generateBarcodeFromSkuIfNeeded(r['sku'] ?? '', r['barcode']?.trim() || ''),
      unit: r['unit']?.trim() || 'pcs',
      selling_price: csvNumber(r['selling_price']),
+     selling_price_supplied: !googleSheetMode || hasSellingPriceColumn,
      mrp: csvNumber(r['mrp']),
      wholesale_price: csvNumber(r['wholesale_price']),
      reorder_level: csvNumber(r['reorder_level']),
