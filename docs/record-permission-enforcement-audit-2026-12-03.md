@@ -81,9 +81,9 @@ This audit did not change application code, database schema, data, Storage objec
 - HR authorization is not yet integrated with the newer per-business multi-role permission resolver: production `hr_is_manager(business_id)` is defined as `business_role_rank(...) >= 80`, and `hr_can_manage_payroll` uses rank `>= 60`. HR permission keys and job-title denial templates exist, but the database RLS checks use these rank helpers. This mismatch must be resolved deliberately before claiming the user's configurable role permissions govern HR mutations; do not silently replace rank checks without regression tests for HR and payroll.
 
 
-## HR audit-trail implementation candidate (migration 0142)
+## HR audit-trail implementation candidate (migration 0165)
 
-- Added `drizzle/migrations/0142_hrm_audit_trail_coverage.sql` and registered it in the Drizzle journal. It attaches the existing `public.audit_row()` trigger to all 12 production HR tables: attendance, attendance policies, employee records, leave balance entries/overrides/requests/types, payroll items/runs, salary structures, shift assignments and shifts.
+- Added `drizzle/migrations/0165_hrm_audit_trail_coverage.sql` and registered it in the Drizzle journal. It attaches the existing `public.audit_row()` trigger to all 12 production HR tables: attendance, attendance policies, employee records, leave balance entries/overrides/requests/types, payroll items/runs, salary structures, shift assignments and shifts.
 - The migration is additive and deliberately does not change RLS, grants, HR rank checks, leave approval rules, payroll guards or any row data. Existing BEFORE guards remain authoritative; AFTER audit triggers record only mutations that actually pass those guards.
 - Validated the table/column preconditions and all 12 trigger definitions against staging inside a transaction that was explicitly rolled back. A follow-up query confirmed zero test triggers remained. This was a schema-syntax smoke test only, not a live mutation or end-to-end audit assertion.
 - Not applied as a persistent staging or production migration. Production/staging migration drift and the HR permission-resolver mismatch remain open validation items.
