@@ -44,6 +44,7 @@ DECLARE
   existing_voucher uuid;
   new_voucher uuid;
   voucher_kind text;
+  expense_account text;
   voucher_lines jsonb;
   voucher_reference text;
   voucher_reason text;
@@ -83,8 +84,9 @@ BEGIN
     );
   ELSE
     voucher_kind:='expense';
+    expense_account:=CASE WHEN a.activity_type IN ('fuel','charging') THEN 'expense_transport' WHEN a.activity_type IN ('service','repair') THEN 'expense_repairs' ELSE 'expense_operating' END;
     voucher_lines:=jsonb_build_array(
-      jsonb_build_object('account','expense_operating','debit',a.amount::text,'credit','0'),
+      jsonb_build_object('account',expense_account,'debit',a.amount::text,'credit','0'),
       jsonb_build_object('account',acct.kind,'debit','0','credit',a.amount::text)
     );
   END IF;
