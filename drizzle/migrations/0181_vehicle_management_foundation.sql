@@ -105,7 +105,7 @@ BEGIN
     EXECUTE format('REVOKE ALL ON public.%I FROM PUBLIC, anon',t);
     EXECUTE format('GRANT SELECT, INSERT ON public.%I TO authenticated',t);
     EXECUTE format('CREATE POLICY %I ON public.%I FOR SELECT TO authenticated USING (public.has_permission(business_id,''expenses.view''))',t||'_read',t);
-    EXECUTE format('CREATE POLICY %I ON public.%I FOR INSERT TO authenticated WITH CHECK (public.has_permission(business_id,''expenses.create''))',t||'_insert',t);
+    EXECUTE format('CREATE POLICY %I ON public.%I FOR INSERT TO authenticated WITH CHECK (public.has_permission(business_id,''expenses.create'') AND created_by = auth.uid())',t||'_insert',t);
     EXECUTE format('CREATE TRIGGER %I AFTER INSERT OR UPDATE OR DELETE ON public.%I FOR EACH ROW EXECUTE FUNCTION public.audit_row()',t||'_audit',t);
   END LOOP;
 END $$;
