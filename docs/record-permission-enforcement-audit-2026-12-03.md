@@ -168,3 +168,12 @@ This audit did not change application code, database schema, data, Storage objec
 - The isolated full migration replay exposed `hr_employee_drafts`, a legacy/draft HR table present in the repository schema but absent from the current production schema. Its default table ACL inherited client TRUNCATE before migration 0175.
 - Rather than maintain a partial table list, migration 0178 revokes TRUNCATE from `anon` and `authenticated` on **all** current tables in `public`. Migration 0175 continues to prevent future tables created by the BizSathi migration owner from inheriting the privilege.
 - Migration 0178 was applied to staging and production. The regression test scans all public tables and the migration-owner default ACL; the exact test file passed against staging after the fix.
+
+
+## Direction correction — universal authority-approved corrections
+
+The earlier "Required implementation pattern" language recommending direct edit/delete for eligible drafts and no routine approval inbox is superseded by the user's explicit requirement for authority-approved edit, cancel and delete requests across every user-creatable record family and module.
+
+The shared workflow must not directly mutate arbitrary tables. Each record family requires an explicit server/database handler that rechecks business/branch scope, permissions, approval separation, current state/version, dependencies and idempotency. Pending and rejected requests are no-ops against source data. Approved changes are applied transactionally and append-only audited. Posted/ledger-impacting records remain immutable and must use their domain-specific reversal, return, void, adjustment or replacement handler.
+
+Coverage is not yet complete. The initial audit above remains a source-level inventory, not proof of universal enforcement. Before release, add a per-record-family matrix covering UI, server function, RPC, RLS/grants/triggers, lifecycle/dependencies, audit evidence and security tests. No universal completion claim is permitted until every user-creatable record family is mapped and tested.
