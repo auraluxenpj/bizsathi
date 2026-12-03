@@ -123,6 +123,8 @@ BEGIN
    denied:=false; BEGIN PERFORM public.create_payment_account(b,br,per,gen_random_uuid(),'X','bank',0,'2026-11-02'); EXCEPTION WHEN OTHERS THEN denied:=true; END; ASSERT denied,'Cannot create accounts';
    denied:=false; BEGIN PERFORM public.transfer_between_accounts(jsonb_build_object('businessId',b,'branchId',br,'periodId',per,'id',gen_random_uuid(),'fromAccountId',bank,'toAccountId',wallet,'amount',1,'date','2026-11-04')); EXCEPTION WHEN OTHERS THEN denied:=true; END; ASSERT denied,'Cannot transfer';
    denied:=false; BEGIN PERFORM public.adjust_payment_account(jsonb_build_object('businessId',b,'branchId',br,'periodId',per,'id',gen_random_uuid(),'accountId',bank,'date','2026-11-04','target',1)); EXCEPTION WHEN OTHERS THEN denied:=true; END; ASSERT denied,'Cannot adjust';
+   denied:=false; BEGIN PERFORM public.post_commerce_document_with_accounts(jsonb_build_object('businessId',b),'[]'::jsonb); EXCEPTION WHEN OTHERS THEN denied:=true; END; ASSERT denied,'Only accountants and above can tag document payments to named accounts';
+   denied:=false; BEGIN PERFORM public.post_commerce_payment_with_account(jsonb_build_object('businessId',b),bank); EXCEPTION WHEN OTHERS THEN denied:=true; END; ASSERT denied,'Only accountants and above can tag payments to named accounts';
    ASSERT (SELECT count(*) FROM public.payment_accounts WHERE business_id=b)=0 AND (SELECT count(*) FROM public.account_movements WHERE business_id=b)=0,'Cannot read accounts or movements';
  END LOOP;
  -- Even an accountant cannot write the tables directly, or reach another business.
