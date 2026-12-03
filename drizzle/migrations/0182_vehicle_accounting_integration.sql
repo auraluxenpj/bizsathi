@@ -51,25 +51,25 @@ DECLARE
   acct public.payment_accounts;
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
-  SELECT * INTO acct FROM public.payment_accounts WHERE business_id=_business_id AND id=_account_id AND is_active;
-  IF NOT FOUND OR acct.kind NOT IN ('bank','wallet','cash') THEN RAISE EXCEPTION 'Choose an active Bank, Digital wallet or Cash account for this business'; END IF;
+  IF NOT public.has_business_role(_business_id,'accountant') THEN RAISE EXCEPTION 'Account access denied' USING ERRCODE='42501'; END IF;
 
   PERFORM pg_advisory_xact_lock(hashtextextended(_business_id::text||':'||_activity_id::text,0));
+  SELECT * INTO a FROM public.vehicle_activity_logs
+  WHERE business_id=_business_id AND id=_activity_id FOR SHARE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Vehicle activity not found'; END IF;
+  SELECT * INTO v FROM public.vehicle_records
+  WHERE business_id=_business_id AND id=a.vehicle_id;
+  IF NOT FOUND OR NOT public.can_access_branch(_business_id,v.branch_id) THEN RAISE EXCEPTION 'Vehicle branch access denied' USING ERRCODE='42501'; END IF;
   SELECT voucher_id INTO existing_voucher
   FROM public.vehicle_accounting_links
   WHERE business_id=_business_id AND activity_id=_activity_id;
   IF FOUND THEN RETURN existing_voucher; END IF;
-
-  SELECT * INTO a FROM public.vehicle_activity_logs
-  WHERE business_id=_business_id AND id=_activity_id FOR SHARE;
-  IF NOT FOUND THEN RAISE EXCEPTION 'Vehicle activity not found'; END IF;
+  SELECT * INTO acct FROM public.payment_accounts WHERE business_id=_business_id AND id=_account_id AND is_active;
+  IF NOT FOUND OR acct.kind NOT IN ('bank','wallet','cash') THEN RAISE EXCEPTION 'Choose an active Bank, Digital wallet or Cash account for this business'; END IF;
   IF a.amount<=0 THEN RAISE EXCEPTION 'Only positive amounts can be posted'; END IF;
   IF a.activity_type NOT IN ('income','fuel','charging','service','repair','other') THEN
     RAISE EXCEPTION 'Trips are operational logs; only income and expense activities can be posted';
   END IF;
-  SELECT * INTO v FROM public.vehicle_records
-  WHERE business_id=_business_id AND id=a.vehicle_id;
-  IF NOT FOUND THEN RAISE EXCEPTION 'Vehicle branch could not be verified'; END IF;
   SELECT * INTO p FROM public.financial_periods
   WHERE business_id=_business_id AND status='open'
     AND a.activity_date BETWEEN start_date AND end_date
