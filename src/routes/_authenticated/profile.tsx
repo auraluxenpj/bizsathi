@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { pageHead } from '@/lib/head';
 import { ScreenLockSettings } from '@/components/screen-lock';
 import { compressImageToWebp } from '@/lib/image-compression';
+import { MIN_NEW_PASSWORD_LENGTH, validateNewPassword } from '@/lib/password-policy';
 
 export const Route = createFileRoute('/_authenticated/profile')({
   head: () => pageHead('Account profile', 'Manage your Sutra account profile and login security.'),
@@ -154,7 +155,8 @@ function Profile() {
 
   async function changePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (password.length < 8) { setPasswordMessage('Use at least 8 characters.'); return; }
+    const passwordError = validateNewPassword(password);
+    if (passwordError) { setPasswordMessage(passwordError); return; }
     if (password !== confirmPassword) { setPasswordMessage('The passwords do not match.'); return; }
     setPasswordBusy(true);
     setPasswordMessage('');
@@ -209,10 +211,10 @@ function Profile() {
           </section>
 
           <section className="rounded-xl border bg-card p-5 sm:p-7">
-            <div className="mb-5 flex items-center gap-3"><KeyRound className="size-5 text-primary" /><div><h2 className="font-semibold">Change password</h2><p className="text-sm text-muted-foreground">Choose a strong password with at least 8 characters.</p></div></div>
+            <div className="mb-5 flex items-center gap-3"><KeyRound className="size-5 text-primary" /><div><h2 className="font-semibold">Change password</h2><p className="text-sm text-muted-foreground">Choose a unique passphrase with at least 12 characters. Avoid reused or personal-information-based passwords.</p></div></div>
             <form className="space-y-3" onSubmit={changePassword}>
-              <label className="block text-sm font-medium">New password<Input className="mt-2 h-11" type="password" autoComplete="new-password" minLength={8} maxLength={128} required value={password} onChange={e => setPassword(e.target.value)} /></label>
-              <label className="block text-sm font-medium">Confirm new password<Input className="mt-2 h-11" type="password" autoComplete="new-password" minLength={8} maxLength={128} required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></label>
+              <label className="block text-sm font-medium">New password<Input className="mt-2 h-11" type="password" autoComplete="new-password" minLength={MIN_NEW_PASSWORD_LENGTH} maxLength={128} required value={password} onChange={e => setPassword(e.target.value)} /></label>
+              <label className="block text-sm font-medium">Confirm new password<Input className="mt-2 h-11" type="password" autoComplete="new-password" minLength={MIN_NEW_PASSWORD_LENGTH} maxLength={128} required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></label>
               <Button variant="outline" disabled={passwordBusy}>{passwordBusy ? 'Updating…' : 'Update password'}</Button>
               {passwordMessage && <p role="status" className="text-sm text-muted-foreground">{passwordMessage}</p>}
             </form>
