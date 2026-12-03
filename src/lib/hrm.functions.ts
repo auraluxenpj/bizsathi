@@ -360,6 +360,6 @@ export const markHrmPayrollPaid = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth]).inputValidator(hrmPayrollPaidInput)
   .handler(async ({ data, context }) => {
     const { error } = await db(context.supabase).rpc('hr_mark_payroll_paid', { _run_id: data.runId, _paid_date: data.paidDate });
-    if (error) throw new Error('Only an approved payroll can be marked paid by a business administrator. Choose a valid payment date.');
+    if (error) throw new Error('Payroll approval permission is required to mark an approved run paid. Choose a valid payment date.');
     return { ok: true };
   });

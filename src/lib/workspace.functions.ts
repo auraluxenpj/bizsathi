@@ -58,10 +58,16 @@ export const saveBillMeta = createServerFn({ method: 'POST' }).middleware([requi
 });
 
 export const deleteBill = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(idInput).handler(async ({ data, context }) => {
-  const { data: bill } = await loose(context.supabase).from('business_bills').select('storage_path').eq('id', data.id).eq('business_id', data.businessId).maybeSingle();
-  const { data: rows, error } = await loose(context.supabase).from('business_bills').delete().eq('id', data.id).eq('business_id', data.businessId).select('id');
-  if (error || !rows?.length) throw new Error('Bill could not be deleted. You can only delete your own uploads unless you are an administrator.');
-  if (bill?.storage_path) await loose(context.supabase).storage.from('bills').remove([bill.storage_path]);
+  const client = loose(context.supabase);
+  const { data: bill, error: lookupError } = await client.from('business_bills').select('storage_path').eq('id', data.id).eq('business_id', data.businessId).maybeSingle();
+  if (lookupError || !bill) throw new Error('Bill could not be found or you do not have access to it.');
+  // Remove the private object first. If Storage fails, keep the database row so the user can retry.
+  if (bill.storage_path) {
+    const { error: storageError } = await client.storage.from('bills').remove([bill.storage_path]);
+    if (storageError) throw new Error('The bill file could not be removed. Its record was kept; please retry.');
+  }
+  const { data: rows, error } = await client.from('business_bills').delete().eq('id', data.id).eq('business_id', data.businessId).select('id');
+  if (error || !rows?.length) throw new Error('The file was removed, but its bill record could not be deleted. Refresh and retry the removal.');
   return { id: data.id };
 });
 

@@ -505,6 +505,62 @@
       "when": 1796200000000,
       "tag": "0141_inventory_costing_ledger",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1796300000000,
+      "tag": "0165_hrm_audit_trail_coverage",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796300001000,
+      "tag": "0166_hrm_role_permission_alignment",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796300002000,
+      "tag": "0167_remove_legacy_hr_payroll_paid_overload",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796300003000,
+      "tag": "0168_restrict_salary_structure_read",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1796300004000,
+      "tag": "0169_align_catalogue_party_update_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1796300005000,
+      "tag": "0170_business_bills_audit_trail",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1796300006000,
+      "tag": "0171_align_settings_update_permission",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1796300007000,
+      "tag": "0172_align_party_create_rls",
+      "breakpoints": true
     }
   ]
 }

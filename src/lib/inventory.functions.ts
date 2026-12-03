@@ -19,8 +19,8 @@ export const fetchGoogleSheetCatalogue = createServerFn({method:'POST'}).middlew
 });
 const websitePublicationInput = z.object({businessId:z.string().uuid(),productId:z.string().uuid(),published:z.boolean()});
 export const setWebsitePublication = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(websitePublicationInput).handler(async ({data,context})=>{
- const {data:allowed,error:accessError}=await context.supabase.rpc('has_business_role',{_business_id:data.businessId,_min_role:'admin'});
- if(accessError || !allowed) throw new Error('Administrator access is required to publish products.');
+ const {data:allowed,error:accessError}=await context.supabase.rpc('has_permission',{_business:data.businessId,_perm:'inventory.edit'});
+ if(accessError || !allowed) throw new Error('Product edit permission is required to change website publication.');
  const {data:product,error}=await context.supabase.from('products').update({website_published:data.published}).eq('business_id',data.businessId).eq('id',data.productId).select('id,website_published').single();
  if(error || !product) throw new Error('Website publication status could not be updated.');
  return {published:product.website_published};
@@ -78,8 +78,8 @@ export const importCatalogueBranchStock = createServerFn({method:'POST'}).middle
  return result as {inserted:number;updated:number;stock_adjusted:number;stock_units_added:number;stock_units_removed:number;stock_synced:boolean;branch_id:string};
 });
 export const editVariant = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(variantEditInput).handler(async ({data,context})=>{
- const {data:allowed,error:accessError}=await context.supabase.rpc('has_business_role',{_business_id:data.businessId,_min_role:'admin'});
- if(accessError || !allowed) throw new Error('Administrator access is required.');
+ const {data:allowed,error:accessError}=await context.supabase.rpc('has_permission',{_business:data.businessId,_perm:'inventory.edit'});
+ if(accessError || !allowed) throw new Error('Product edit permission is required.');
  const v=data.values;
  const {data:existing,error:existingError}=await context.supabase.from('product_variants').select('product_id').eq('business_id',data.businessId).eq('id',data.id).single();
  if(existingError || !existing) throw new Error('Product could not be found.');
@@ -92,8 +92,10 @@ export const editVariant = createServerFn({method:'POST'}).middleware([requireSu
 export const previewUnusedProductSkus=createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).inputValidator(z.object({businessId:z.string().uuid()})).handler(async({data,context})=>{const {data:rows,error}=await context.supabase.rpc('preview_unused_product_skus',{_business_id:data.businessId});if(error)throw new Error('Unused SKU eligibility could not be checked.');return rows??[];});
 export const deleteUnusedProductSkus=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({businessId:z.string().uuid(),variantIds:z.array(z.string().uuid()).min(1).max(1000)})).handler(async({data,context})=>{const {data:deleted,error}=await context.supabase.rpc('delete_unused_product_skus',{_business_id:data.businessId,_variant_ids:data.variantIds});if(error)throw new Error(error.message.includes('confirmed sale or sales return')?'At least one selected SKU now has a confirmed sale or sales return. Refresh the preview.':'Selected SKUs could not be archived. Refresh the preview and check administrator access.');return{deleted:Number(deleted??0)};});
 export const saveParty = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(partyInput).handler(async ({data,context})=>{
- const {data:allowed,error:accessError}=await context.supabase.rpc('has_business_role',{_business_id:data.businessId,_min_role:'admin'});
- if(accessError || !allowed) throw new Error('Administrator access is required.');
+ const area=data.kind==='customer'?'customers':'suppliers';
+ const action=data.id?'edit':'create';
+ const {data:allowed,error:accessError}=await context.supabase.rpc('has_permission',{_business:data.businessId,_perm:`${area}.${action}`});
+ if(accessError || !allowed) throw new Error(`${data.kind==='customer'?'Customer':'Supplier'} ${action} permission is required.`);
  const {businessId,id,...values}=data; const query=id ? context.supabase.from('parties').update(values).eq('business_id',businessId).eq('id',id) : context.supabase.from('parties').insert({...values,business_id:businessId});
  const {data:saved,error}=await query.select('id').single(); if(error || !saved)throw new Error('Contact could not be saved.');return {ok:true};
 });
