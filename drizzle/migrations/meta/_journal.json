@@ -554,6 +554,13 @@
       "when": 1796300006000,
       "tag": "0171_align_settings_update_permission",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1796300007000,
+      "tag": "0172_align_party_create_rls",
+      "breakpoints": true
     }
   ]
 }
