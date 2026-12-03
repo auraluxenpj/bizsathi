@@ -586,13 +586,6 @@
     {
       "idx": 83,
       "version": "7",
-      "when": 1796300011000,
-      "tag": "0175_revoke_default_client_truncate",
-      "breakpoints": true
-    },
-    {
-      "idx": 84,
-      "version": "7",
       "when": 1796300012000,
       "tag": "0176_whatsapp_credit_settings_audit",
       "breakpoints": true
