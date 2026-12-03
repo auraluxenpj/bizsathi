@@ -15,6 +15,20 @@ BEGIN
       RAISE EXCEPTION 'Unsafe client TRUNCATE privilege remains on %.%',t.schema_name,t.table_name;
     END IF;
   END LOOP;
-END $$;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_default_acl d
+    JOIN pg_namespace n ON n.oid=d.defaclnamespace
+    CROSS JOIN LATERAL aclexplode(d.defaclacl) x
+    JOIN pg_roles r ON r.oid=x.grantee
+    WHERE d.defaclrole='postgres'::regrole
+      AND n.nspname='public' AND d.defaclobjtype='r'
+      AND r.rolname IN ('anon','authenticated')
+      AND x.privilege_type='TRUNCATE'
+  ) THEN
+    RAISE EXCEPTION 'Unsafe default client TRUNCATE privilege remains for future public tables';
+  END IF;
+END $;
 
 SELECT 'CLIENT TRUNCATE PRIVILEGE TESTS PASSED' AS result;
