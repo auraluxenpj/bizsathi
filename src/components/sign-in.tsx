@@ -36,11 +36,11 @@ function authErrorMessage(error: unknown, action: AuthAction): string {
   return 'We could not send your sign-in link. Check the email address and try again.';
 }
 
-export function SignIn() {
+export function SignIn({ initialError = '' }: { initialError?: string }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(initialError);
   const [pendingEmail, setPendingEmail] = useState('');
   const [signedIn, setSignedIn] = useState(false);
   const [mode, setMode] = useState<'login'|'signup'|'recovery'>('login');
@@ -54,6 +54,10 @@ export function SignIn() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (initialError) setError(initialError);
+  }, [initialError]);
 
   useEffect(() => {
     if (isSupabaseConfigured()) {
