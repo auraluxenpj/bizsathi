@@ -56,6 +56,10 @@ export function SignIn({ initialError = '' }: { initialError?: string }) {
   const [cooldown, setCooldown] = useState(0);
 
   useEffect(() => {
+    if (initialError) setError(initialError);
+  }, [initialError]);
+
+  useEffect(() => {
     if (isSupabaseConfigured()) {
       supabase.auth.getUser().then(({ data }) => setSignedIn(Boolean(data.user))).catch(() => setSignedIn(false));
     }
