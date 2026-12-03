@@ -39,6 +39,12 @@ export function VehicleWorkspace(){
  if(q.isError)return <main className="mx-auto max-w-5xl p-6"><h1 className="text-2xl font-semibold">Vehicle Management</h1><p className="mt-3 text-sm text-destructive">{q.error.message}</p></main>;
  const d=q.data!, vehicles=d.vehicles, logs=d.logs, loans=d.loans;
  const totalOperating=logs.reduce((s,x)=>s+Number(x.amount||0),0);
+ const monthKey=today().slice(0,7), yearKey=today().slice(0,4);
+ const monthLogs=logs.filter(x=>x.activity_date.startsWith(monthKey));
+ const yearLogs=logs.filter(x=>x.activity_date.startsWith(yearKey));
+ const sumType=(rows:typeof logs,type:string)=>rows.filter(x=>x.activity_type===type).reduce((s,x)=>s+Number(x.amount||0),0);
+ const monthIncome=sumType(monthLogs,'income'), monthCosts=monthLogs.filter(x=>x.activity_type!=='income').reduce((s,x)=>s+Number(x.amount||0),0);
+ const yearIncome=sumType(yearLogs,'income'), yearCosts=yearLogs.filter(x=>x.activity_type!=='income').reduce((s,x)=>s+Number(x.amount||0),0);
  return <main className="mx-auto max-w-6xl px-4 py-6 md:px-8">
   <header className="mb-5"><h1 className="text-2xl font-bold">Vehicle Management</h1><p className="mt-1 text-sm text-muted-foreground">Track vehicles, drivers, running costs, EV charging and finance in one workspace.</p></header>
   <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -46,6 +52,10 @@ export function VehicleWorkspace(){
    <Card><CardContent className="flex items-center gap-3 p-4"><Users className="size-5 text-muted-foreground"/><div><p className="text-xs text-muted-foreground">Drivers</p><p className="text-xl font-semibold">{d.drivers.length}</p></div></CardContent></Card>
    <Card><CardContent className="flex items-center gap-3 p-4"><Fuel className="size-5 text-muted-foreground"/><div><p className="text-xs text-muted-foreground">Recorded vehicle cashflow</p><p className="text-xl font-semibold">{formatNPR(totalOperating)}</p></div></CardContent></Card>
    <Card><CardContent className="flex items-center gap-3 p-4"><Wallet className="size-5 text-muted-foreground"/><div><p className="text-xs text-muted-foreground">Active loans</p><p className="text-xl font-semibold">{loans.filter(x=>x.status==='active').length}</p></div></CardContent></Card>
+  </div>
+  <div className="mb-5 grid gap-3 md:grid-cols-2">
+   <Card><CardHeader className="pb-2"><CardTitle className="text-sm">This month · {monthKey}</CardTitle></CardHeader><CardContent className="grid grid-cols-2 gap-3 text-sm"><div><p className="text-xs text-muted-foreground">Vehicle income</p><p className="font-semibold">{formatNPR(monthIncome)}</p></div><div><p className="text-xs text-muted-foreground">Operating costs</p><p className="font-semibold">{formatNPR(monthCosts)}</p></div><div className="col-span-2 border-t pt-2"><span className="text-xs text-muted-foreground">Net vehicle activity </span><strong>{formatNPR(monthIncome-monthCosts)}</strong></div></CardContent></Card>
+   <Card><CardHeader className="pb-2"><CardTitle className="text-sm">This year · {yearKey}</CardTitle></CardHeader><CardContent className="grid grid-cols-2 gap-3 text-sm"><div><p className="text-xs text-muted-foreground">Vehicle income</p><p className="font-semibold">{formatNPR(yearIncome)}</p></div><div><p className="text-xs text-muted-foreground">Operating costs</p><p className="font-semibold">{formatNPR(yearCosts)}</p></div><div className="col-span-2 border-t pt-2"><span className="text-xs text-muted-foreground">Net vehicle activity </span><strong>{formatNPR(yearIncome-yearCosts)}</strong></div></CardContent></Card>
   </div>
   <Tabs value={tab} onValueChange={setTab}>
    <TabsList className="mb-4 grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4"><TabsTrigger value="summary">Vehicle Summary</TabsTrigger><TabsTrigger value="running">Income & Expenses</TabsTrigger><TabsTrigger value="drivers">Driver & Charging</TabsTrigger><TabsTrigger value="finance">Loan & EMI</TabsTrigger></TabsList>
