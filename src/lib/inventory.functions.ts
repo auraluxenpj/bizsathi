@@ -67,7 +67,7 @@ export const saveCatalogue = createServerFn({method:'POST'}).middleware([require
  return {count,opened,skipped};
 });
 export const importCatalogueBranchStock = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(catalogueBranchImportInput).handler(async ({data,context})=>{
- const {data:result,error}=await context.supabase.rpc('import_catalogue_branch_stock',{
+ const {data:result,error}=await context.supabase.rpc('import_catalogue_branch_stock_matching_only',{
   _business_id:data.businessId,
   _branch_id:data.branchId,
   _rows:data.rows.map(({opening_stock,...row})=>({...row,opening_stock})),
@@ -75,7 +75,7 @@ export const importCatalogueBranchStock = createServerFn({method:'POST'}).middle
  });
  if(error) throw new Error(error.message.includes('different model code') || error.message.includes('reserved for a website order') || error.message.includes('Insufficient stock') || error.message.includes('Master Qty') ? error.message : 'Catalogue import / Google Sheets sync failed. No rows were applied. Check branch access, duplicate SKUs, prices and quantities.');
  // The import_catalogue_branch_stock RPC persists catalogue_sizes atomically with SKU updates.
- return result as {inserted:number;updated:number;stock_adjusted:number;stock_units_added:number;stock_units_removed:number;stock_synced:boolean;branch_id:string};
+ return result as {inserted:number;updated:number;skipped_unmatched:number;stock_adjusted:number;stock_units_added:number;stock_units_removed:number;stock_synced:boolean;branch_id:string};
 });
 export const editVariant = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(variantEditInput).handler(async ({data,context})=>{
  const {data:allowed,error:accessError}=await context.supabase.rpc('has_permission',{_business:data.businessId,_perm:'inventory.edit'});
