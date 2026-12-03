@@ -14,7 +14,7 @@ const headerAliases: Record<string, string[]> = {
  model_code: ['model_code', 'Model Code', 'Model', 'Model No', 'Model Number'],
  barcode: ['barcode'],
  unit: ['unit', 'Primary Unit'],
- selling_price: ['selling_price', 'Selling Price', 'Sales Price', 'Price', 'Rate'],
+ selling_price: ['selling_price', 'Selling Price', 'Sales Price', 'Sale Price', 'Sell Price', 'Retail Price', 'Unit Selling Price', 'Selling Price (NPR)', 'Selling Price NPR', 'Selling Price (Rs.)', 'Selling Price Rs', 'Price', 'Rate'],
  mrp: ['mrp', 'MRP', 'M.R.P', 'Maximum Retail Price'],
  wholesale_price: ['wholesale_price', 'Wholesale Price', 'Wholesale Rate'],
  purchase_price: ['purchase_price', 'Purchase Price', 'Cost Price'],
@@ -80,6 +80,11 @@ export function parseCatalogueCsv(text:string, businessId:string, googleSheetMod
  const firstError=parsed.errors[0];
  if(firstError) throw new Error(`CSV row ${ (firstError.row ?? 0)+2 }: ${firstError.message}`);
  if(!parsed.meta.fields?.includes('product_name') || !parsed.meta.fields.includes('sku')) throw new Error('CSV requires product_name and sku columns.');
+ if(googleSheetMode && !parsed.meta.fields.includes('selling_price')) throw new Error('Google Sheet must include a Selling Price column. Accepted headers include Selling Price, Sales Price, Sale Price, Sell Price and Retail Price. No prices were imported.');
+ if(googleSheetMode){
+  const invalidPriceRow=parsed.data.findIndex(row=>!row['selling_price']?.trim() || !Number.isFinite(csvNumber(row['selling_price'])) || csvNumber(row['selling_price'])<0);
+  if(invalidPriceRow>=0) throw new Error(`Google Sheets row ${invalidPriceRow+2} has a blank or invalid Selling Price. Correct the price before confirming import. No rows were imported.`);
+ }
  const supplied=parsed.data.map(r=>!!r['barcode']?.trim());
  const rows=catalogueInput.parse({businessId,rows:parsed.data.map(r => {
    // Karobar sheets list one row per size; group them by Description and use the SKU suffix as the size.
