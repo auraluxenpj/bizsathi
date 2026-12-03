@@ -99,3 +99,19 @@ Counts are a dated baseline, not constants. Recompute before any reset.
 - Final production release was then confirmed by GitHub Actions run #221 (`Deploy Sutra to Cloudflare`) and CI run #2532, both successful. The deployment workflow verified all existing secret bindings and completed its production dashboard smoke test. Cloudflare's latest deployment is `0b475d46-0d0b-41cf-9df2-6250c0770b56`, routing 100% to Worker version `d68b6765-f1c3-4ef0-b774-61f7930916f8`; the 10 existing runtime bindings, compatibility date and flags remain present/unchanged.
 
 - Post-deployment read-only preservation check: products 399; variants 399; stock operations 398; stock movements 398; inventory cost events 400; cost positions 398; opening-cost approvals 398; private `product-images` Storage objects 6. These match the pre-change baseline; no operational reset or inventory/media mutation occurred.
+
+
+## Final permission/audit hardening update (2026-12-03)
+
+- PR #302 merged as `4a48e7201bd2ea88943cb332066c52b69c59dd8e` after all CI, Cloudflare migration validation, full migration replay, and Stage 1/2 SQL security regression tests passed.
+- Migrations 0173–0178 are applied to BizSathi staging and production. Client roles have no TRUNCATE privilege on any current public table, and the `postgres` migration-owner default ACL no longer grants TRUNCATE on future public tables.
+- Rental workspace metadata and WhatsApp reminder settings now have before/after audit events for their permitted mutations. The WhatsApp settings feature remains dormant; reminders were not enabled.
+- Default accountant access no longer includes direct private employee-directory reads. The restricted payroll employee projection remains available under payroll permissions.
+- Production post-merge read-back: zero public tables with anon/authenticated TRUNCATE, zero unsafe postgres default TRUNCATE ACL entries, and zero default accountant-role grants of `hr.employees.view`.
+- Inventory preservation remains verified; no operational records have been reset.
+
+## Clean-start gate still outstanding
+
+- The reset itself remains intentionally unexecuted. BizSathi is on the Supabase Free plan, and no independently restorable database export or separate export of the six product-image objects has been verified.
+- Before reset: create and verify a database dump/restore path and export/verify Storage object bytes plus metadata. Then review the final FK/dependency deletion order and perform the reset in a controlled transaction or staged batches with a restore checkpoint.
+- Preserve products, variants, sizes, SKUs, barcodes, stock balances/movements/costing history, product images, users, businesses, branches, roles, memberships, security/audit logs, and source documents needed for inventory provenance.
