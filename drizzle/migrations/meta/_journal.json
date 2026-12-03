@@ -547,6 +547,13 @@
       "when": 1796300005000,
       "tag": "0170_business_bills_audit_trail",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1796300006000,
+      "tag": "0171_align_settings_update_permission",
+      "breakpoints": true
     }
   ]
 }
