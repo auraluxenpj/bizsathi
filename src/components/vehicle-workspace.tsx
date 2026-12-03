@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState } from 'react';
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
@@ -43,7 +44,7 @@ export function VehicleWorkspace(){
   <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
    <Card><CardContent className="flex items-center gap-3 p-4"><CarFront className="size-5 text-muted-foreground"/><div><p className="text-xs text-muted-foreground">Vehicles</p><p className="text-xl font-semibold">{vehicles.length}</p></div></CardContent></Card>
    <Card><CardContent className="flex items-center gap-3 p-4"><Users className="size-5 text-muted-foreground"/><div><p className="text-xs text-muted-foreground">Drivers</p><p className="text-xl font-semibold">{d.drivers.length}</p></div></CardContent></Card>
-   <Card><CardContent className="flex items-center gap-3 p-4"><Fuel className="size-5 text-muted-foreground"/><div><p className="text-xs text-muted-foreground">Recorded running costs</p><p className="text-xl font-semibold">{formatNPR(totalOperating)}</p></div></CardContent></Card>
+   <Card><CardContent className="flex items-center gap-3 p-4"><Fuel className="size-5 text-muted-foreground"/><div><p className="text-xs text-muted-foreground">Recorded vehicle cashflow</p><p className="text-xl font-semibold">{formatNPR(totalOperating)}</p></div></CardContent></Card>
    <Card><CardContent className="flex items-center gap-3 p-4"><Wallet className="size-5 text-muted-foreground"/><div><p className="text-xs text-muted-foreground">Active loans</p><p className="text-xl font-semibold">{loans.filter(x=>x.status==='active').length}</p></div></CardContent></Card>
   </div>
   <Tabs value={tab} onValueChange={setTab}>
@@ -64,7 +65,7 @@ export function VehicleWorkspace(){
    <TabsContent value="running" className="space-y-4">
     {canCreate && <Section title="Record trip, fuel, charging or maintenance"><form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={e=>{e.preventDefault();void run(()=>addActivity({data:{businessId,vehicleId:vehicle,driverId:activityDriver||null,activityType:activityType as any,activityDate,amount:Number(activityAmount||0),odometer:activityOdo?Number(activityOdo):null}}),'Vehicle activity recorded');setActivityAmount('');}}>
      <Field label="Vehicle"><select required className="h-10 rounded-md border bg-background px-3 text-sm" value={vehicle} onChange={e=>setVehicle(e.target.value)}><option value="">Select vehicle</option>{vehicles.map(v=><option key={v.id} value={v.id}>{v.registration_number} · {v.make_model}</option>)}</select></Field>
-     <Field label="Activity"><select className="h-10 rounded-md border bg-background px-3 text-sm" value={activityType} onChange={e=>setActivityType(e.target.value)}>{['trip','fuel','charging','service','repair','other'].map(x=><option key={x}>{x}</option>)}</select></Field>
+     <Field label="Activity"><select className="h-10 rounded-md border bg-background px-3 text-sm" value={activityType} onChange={e=>setActivityType(e.target.value)}>{['trip','income','fuel','charging','service','repair','other'].map(x=><option key={x}>{x}</option>)}</select></Field>
      <Field label="Date"><Input type="date" value={activityDate} onChange={e=>setActivityDate(e.target.value)} required/></Field>
      <Field label="Amount (NPR)"><Input type="number" min="0" step="0.01" value={activityAmount} onChange={e=>setActivityAmount(e.target.value)} required/></Field>
      <Field label="Odometer (km)"><Input type="number" min="0" step="0.1" value={activityOdo} onChange={e=>setActivityOdo(e.target.value)}/></Field>
