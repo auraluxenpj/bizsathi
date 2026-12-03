@@ -27,35 +27,10 @@ CREATE TRIGGER vehicle_accounting_links_audit
   AFTER INSERT ON public.vehicle_accounting_links
   FOR EACH ROW EXECUTE FUNCTION public.audit_row();
 
--- The existing voucher validator already supports other_income/income_other,
--- but the journal-source guard omitted income_other. Allow only that income
--- account here; all other existing account restrictions remain unchanged.
-CREATE OR REPLACE FUNCTION public.guard_voucher_journal()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
-DECLARE v public.accounting_vouchers;
-BEGIN
-  SELECT * INTO v FROM public.accounting_vouchers WHERE id=NEW.source_id;
-  IF NEW.source_type='voucher' THEN
-    IF v.id IS NULL OR v.business_id<>NEW.business_id OR v.branch_id<>NEW.branch_id
-       OR v.period_id<>NEW.period_id OR v.voucher_date<>NEW.entry_date
-       OR v.actor_id<>NEW.actor_id
-       OR NEW.account_code NOT IN ('bank','wallet','expense_rent','expense_utilities','expense_operating','income_other') THEN
-      RAISE EXCEPTION 'Invalid voucher journal source';
-    END IF;
-  ELSIF v.id IS NOT NULL THEN
-    RAISE EXCEPTION 'Reserved voucher source identifier';
-  END IF;
-  IF NEW.debit::text IN ('NaN','Infinity','-Infinity') OR NEW.credit::text IN ('NaN','Infinity','-Infinity') THEN
-    RAISE EXCEPTION 'Finite amounts required';
-  END IF;
-  RETURN NEW;
-END $$;
-REVOKE ALL ON FUNCTION public.guard_voucher_journal() FROM PUBLIC,anon,authenticated;
-
 CREATE OR REPLACE FUNCTION public.post_vehicle_activity_voucher(
   _business_id uuid,
   _activity_id uuid,
-  _payment_account text DEFAULT 'bank'
+  _account_id uuid
 )
 RETURNS uuid
 LANGUAGE plpgsql
@@ -72,9 +47,11 @@ DECLARE
   voucher_lines jsonb;
   voucher_reference text;
   voucher_reason text;
+  acct public.payment_accounts;
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
-  IF _payment_account NOT IN ('bank','wallet') THEN RAISE EXCEPTION 'Choose Bank or Digital wallet'; END IF;
+  SELECT * INTO acct FROM public.payment_accounts WHERE business_id=_business_id AND id=_account_id AND is_active;
+  IF NOT FOUND OR acct.kind NOT IN ('bank','wallet','cash') THEN RAISE EXCEPTION 'Choose an active Bank, Digital wallet or Cash account for this business'; END IF;
 
   PERFORM pg_advisory_xact_lock(hashtextextended(_business_id::text||':'||_activity_id::text,0));
   SELECT voucher_id INTO existing_voucher
@@ -101,14 +78,14 @@ BEGIN
   IF a.activity_type='income' THEN
     voucher_kind:='other_income';
     voucher_lines:=jsonb_build_array(
-      jsonb_build_object('account',_payment_account,'debit',a.amount::text,'credit','0'),
+      jsonb_build_object('account',acct.kind,'debit',a.amount::text,'credit','0'),
       jsonb_build_object('account','income_other','debit','0','credit',a.amount::text)
     );
   ELSE
     voucher_kind:='expense';
     voucher_lines:=jsonb_build_array(
       jsonb_build_object('account','expense_operating','debit',a.amount::text,'credit','0'),
-      jsonb_build_object('account',_payment_account,'debit','0','credit',a.amount::text)
+      jsonb_build_object('account',acct.kind,'debit','0','credit',a.amount::text)
     );
   END IF;
 
@@ -117,7 +94,7 @@ BEGIN
     'Vehicle '||a.activity_type||' · '||coalesce(nullif(btrim(a.description),''),v.registration_number),
     2000
   );
-  new_voucher:=public.post_accounting_voucher(jsonb_build_object(
+  new_voucher:=public.post_accounting_voucher_with_account(jsonb_build_object(
     'id',a.id,
     'businessId',_business_id,
     'branchId',v.branch_id,
@@ -127,7 +104,7 @@ BEGIN
     'reason',voucher_reason,
     'kind',voucher_kind,
     'lines',voucher_lines
-  ));
+  ),_account_id);
 
   INSERT INTO public.vehicle_accounting_links(business_id,activity_id,voucher_id,created_by)
   VALUES (_business_id,_activity_id,new_voucher,auth.uid())
@@ -141,8 +118,8 @@ BEGIN
   END IF;
   RETURN new_voucher;
 END $$;
-REVOKE ALL ON FUNCTION public.post_vehicle_activity_voucher(uuid,uuid,text) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.post_vehicle_activity_voucher(uuid,uuid,uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.post_vehicle_activity_voucher(uuid,uuid,text) TO authenticated;
 
 COMMENT ON TABLE public.vehicle_accounting_links IS
-  'One-to-one link from eligible vehicle income/operating activity to an immutable accounting voucher. Corrections require the existing voucher reversal workflow.';
+  'One-to-one link from eligible vehicle income/operating activity to an immutable, named-account accounting voucher. Corrections require the existing voucher reversal workflow.';
