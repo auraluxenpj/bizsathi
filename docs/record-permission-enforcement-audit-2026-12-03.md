@@ -152,3 +152,12 @@ This audit did not change application code, database schema, data, Storage objec
 - The dormant `whatsapp_credit_reminder_settings` table has a business-scoped `settings.edit` policy for ALL mutations, including DELETE, but had no audit trigger.
 - Migration 0176 adds a SECURITY DEFINER trigger that records before/after snapshots for INSERT, UPDATE and DELETE using `public.write_audit`, with the business ID as the entity key. It does not enable or configure WhatsApp reminders.
 - Applied to BizSathi staging and production after a staging DDL rollback smoke test. A production transaction inserted, updated and deleted a temporary settings row, verified all three audit events and exact snapshots, then rolled back the entire transaction. No setting or audit row was left behind.
+
+
+## Accountant HR employee-directory boundary (migration 0177)
+
+- The isolated SQL security suite successfully replayed every migration through 0176, then failed `hrm_security.sql`: the default accountant preset could directly read private `hr_employee_records` despite the intended restricted payroll employee projection.
+- Root cause: legacy and position accountant role seeds were built from `job_title_denials`, but that template did not deny `hr.employees.view`. The accountant preset therefore inherited the directory permission unintentionally.
+- Migration 0177 adds `accountant → hr.employees.view` to the global denial template and removes that permission from existing `legacy_accountant` roles and default `position_accountant` roles. It preserves explicit business-specific accountant templates when they intentionally override the default.
+- Accountants retain the restricted payroll projection through `hr_list_payroll_employees` and the separate payroll permissions; this does not grant direct access to full employee records or salary structures.
+- Migration 0177 was applied to staging and BizSathi production. Production read-back confirms the denial template exists and the default legacy/position accountant roles no longer grant `hr.employees.view`. The complete SQL security suite is being rerun after this correction.
