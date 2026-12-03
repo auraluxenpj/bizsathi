@@ -596,6 +596,13 @@
       "when": 1796300013000,
       "tag": "0177_restrict_accountant_employee_directory",
       "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1796300014000,
+      "tag": "0178_revoke_client_truncate_schema_wide",
+      "breakpoints": true
     }
   ]
 }
