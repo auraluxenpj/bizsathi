@@ -1,5 +1,5 @@
 -- 0182: controlled posting of vehicle income and operating activity into the existing ledger.
--- Uses accounting_vouchers/post_accounting_voucher; no parallel ledger or direct journal writes.
+-- Uses the existing tagged voucher/account-movement workflow; no parallel ledger or direct journal writes.
 
 ALTER TABLE public.vehicle_activity_logs
   ADD CONSTRAINT vehicle_activity_business_id_id_key UNIQUE (business_id,id);
@@ -119,7 +119,7 @@ BEGIN
   RETURN new_voucher;
 END $$;
 REVOKE ALL ON FUNCTION public.post_vehicle_activity_voucher(uuid,uuid,uuid) FROM PUBLIC,anon;
-GRANT EXECUTE ON FUNCTION public.post_vehicle_activity_voucher(uuid,uuid,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.post_vehicle_activity_voucher(uuid,uuid,uuid) TO authenticated;
 
 COMMENT ON TABLE public.vehicle_accounting_links IS
   'One-to-one link from eligible vehicle income/operating activity to an immutable, named-account accounting voucher. Corrections require the existing voucher reversal workflow.';
