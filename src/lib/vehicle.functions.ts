@@ -32,7 +32,7 @@ export const getVehicleWorkspace = createServerFn({ method: 'GET' })
   });
 
 const vehicleInput = z.object({
-  businessId:id, id:id.optional(), branchId:id, registrationNumber:z.string().trim().min(2).max(30),
+  businessId:id, branchId:id, registrationNumber:z.string().trim().min(2).max(30),
   makeModel:z.string().trim().min(1).max(120), vehicleType:z.enum(['car','motorcycle','scooter','van','pickup','truck','other']),
   energyType:z.enum(['petrol','diesel','electric','hybrid','cng','other']), purchaseDate:day.nullable().optional(),
   openingOdometer:z.number().finite().min(0).max(99999999), currentOdometer:z.number().finite().min(0).max(99999999),
@@ -41,8 +41,8 @@ const vehicleInput = z.object({
 export const saveVehicle = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(vehicleInput)
 .handler(async({data,context})=>{
   const payload={business_id:data.businessId,branch_id:data.branchId,registration_number:data.registrationNumber,make_model:data.makeModel,vehicle_type:data.vehicleType,energy_type:data.energyType,purchase_date:data.purchaseDate||null,opening_odometer:data.openingOdometer,current_odometer:data.currentOdometer,status:data.status,notes:data.notes||null};
-  const query=data.id?db(context.supabase).from('vehicle_records').update(payload).eq('business_id',data.businessId).eq('id',data.id).select('id').single():db(context.supabase).from('vehicle_records').insert({...payload,created_by:context.userId}).select('id').single();
-  const {data:row,error}=await query;if(error||!row)fail('Vehicle could not be saved. Check create/edit permission and registration number.',error??undefined);return{id:row.id as string};
+  const {data:row,error}=await db(context.supabase).from('vehicle_records').insert({...payload,created_by:context.userId}).select('id').single();
+  if(error||!row)fail('Vehicle could not be saved. Check create permission and registration number.',error??undefined);return{id:row.id as string};
 });
 
 const driverInput=z.object({businessId:id,fullName:z.string().trim().min(1).max(120),phone:z.string().max(30).nullable().optional(),licenceNumber:z.string().max(60).nullable().optional(),licenceExpiry:day.nullable().optional(),notes:z.string().max(1000).nullable().optional()});
