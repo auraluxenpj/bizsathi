@@ -66,3 +66,14 @@ This audit did not change application code, database schema, data, Storage objec
 - Production `expense_receipts` has an AFTER INSERT OR UPDATE `audit_row()` trigger. Receipt review lifecycle remains accountant-controlled. Do not loosen it to generic staff edit/delete without a separate lifecycle and storage-object audit.
 - Production inspection found no `business_notes` or `business_bills` triggers in the queried public schema; prior environment inspection found these tables absent. The historical migration `0021_notebook_and_bill_gallery.sql` is fully commented out and is not evidence that the tables exist. Do not add generic permission gates or schema based solely on that old file.
 - These checks were read-only. No production or staging data, schema, grants, policies, or storage objects were changed.
+
+
+## HR and rental direct-mutation boundary check (2026-12-03)
+
+- Production HR RLS currently grants manager-scoped UPDATE on `hr_attendance`, `hr_employee_records`, `hr_attendance_policies`, `hr_leave_types`, `hr_salary_structures`, `hr_shift_assignments` and `hr_shifts`. `hr_shift_assignments` also has a manager-scoped DELETE policy. These are business-scoped via `hr_is_manager(business_id)`; this is an existing authorization model and must not be replaced with generic `has_permission` checks without an explicit migration plan.
+- HR leave requests have separate employee-pending/cancelled and manager-review update policies, plus approval-balance triggers. Preserve that state machine; do not treat leave approval as generic row editing.
+- Payroll items are protected by a BEFORE UPDATE OR DELETE guard; payroll runs have a BEFORE UPDATE guard. Payroll snapshots and run lifecycle must remain protected.
+- In the production trigger inventory, HR audit triggers were not present on employee records, attendance, attendance policies, salary structures, shifts or shift assignments. This is an audit-coverage gap, especially for the existing shift-assignment DELETE policy. Do not enable additional mutation paths until append-only before/after audit coverage is designed and tested.
+- Rental RLS uses the separate `rental_private` workspace role model. Existing accountant/owner policies permit selected updates; audit triggers record INSERT/UPDATE on many rental master and operational tables. No general DELETE policies appeared in the production `pg_policies` result, and the rental audit triggers inspected do not cover DELETE. Keep rental audit events and memberships; do not add generic deletes or bypass the workspace role model.
+- Rental invoice-line updates are constrained by `rental_private.can_edit_invoice`; invoice updates distinguish owner and accountant and draft/pending states. Preserve these specialized controls.
+- The above findings came from production metadata inspection only. No records, schema, RLS policies, grants, or storage objects were changed.
