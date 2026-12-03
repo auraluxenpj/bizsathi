@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { toast } from 'sonner';
-import { useSuspenseQuery } from '@tanstack/react-query';
 import { businessQuery } from '@/lib/inventory-queries';
 import { getVehicleWorkspace, saveVehicle, saveVehicleDriver, saveVehicleActivity, saveVehicleLoan, recordVehicleLoanPayment } from '@/lib/vehicle.functions';
 import { formatNPR } from '@/lib/format';
@@ -12,15 +11,18 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { CarFront, Fuel, Gauge, IndianRupee, Plus, Users, Wallet } from 'lucide-react';
+import { useCan } from '@/components/permission-checklist';
+import type { ReactNode } from 'react';
+import { CarFront, Fuel, Plus, Users, Wallet } from 'lucide-react';
 
 const today=()=>new Date().toISOString().slice(0,10);
-function Field({label,children}:{label:string;children:React.ReactNode}){return <div className="grid gap-1.5"><Label>{label}</Label>{children}</div>}
-function Section({title,children}:{title:string;children:React.ReactNode}){return <Card><CardHeader><CardTitle className="text-base">{title}</CardTitle></CardHeader><CardContent>{children}</CardContent></Card>}
+function Field({label,children}:{label:string;children:ReactNode}){return <div className="grid gap-1.5"><Label>{label}</Label>{children}</div>}
+function Section({title,children}:{title:string;children:ReactNode}){return <Card><CardHeader><CardTitle className="text-base">{title}</CardTitle></CardHeader><CardContent>{children}</CardContent></Card>}
 export function VehicleWorkspace(){
  const {data:businesses}=useSuspenseQuery(businessQuery);
  const businessId=businesses[0]?.id??'';
  const client=useQueryClient();
+ const canCreate=useCan(businessId)('expenses.create');
  const load=useServerFn(getVehicleWorkspace), addVehicle=useServerFn(saveVehicle), addDriver=useServerFn(saveVehicleDriver), addActivity=useServerFn(saveVehicleActivity), addLoan=useServerFn(saveVehicleLoan), addPayment=useServerFn(recordVehicleLoanPayment);
  const q=useQuery({queryKey:['vehicle-workspace',businessId],queryFn:()=>load({data:{businessId}}),enabled:!!businessId,retry:false});
  const [tab,setTab]=useState('summary');
@@ -47,7 +49,7 @@ export function VehicleWorkspace(){
   <Tabs value={tab} onValueChange={setTab}>
    <TabsList className="mb-4 grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4"><TabsTrigger value="summary">Vehicle Summary</TabsTrigger><TabsTrigger value="running">Income & Expenses</TabsTrigger><TabsTrigger value="drivers">Driver & Charging</TabsTrigger><TabsTrigger value="finance">Loan & EMI</TabsTrigger></TabsList>
    <TabsContent value="summary" className="space-y-4">
-    <Section title="Add vehicle"><form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={e=>{e.preventDefault();void run(()=>addVehicle({data:{businessId,branchId:branch,registrationNumber:registration,makeModel:model,vehicleType:type as any,energyType:energy as any,openingOdometer:Number(opening),currentOdometer:Number(current),status:'active'}}),'Vehicle saved');setRegistration('');setModel('');}}>
+    {canCreate && <Section title="Add vehicle"><form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={e=>{e.preventDefault();void run(()=>addVehicle({data:{businessId,branchId:branch,registrationNumber:registration,makeModel:model,vehicleType:type as any,energyType:energy as any,openingOdometer:Number(opening),currentOdometer:Number(current),status:'active'}}),'Vehicle saved');setRegistration('');setModel('');}}>
      <Field label="Registration number"><Input required value={registration} onChange={e=>setRegistration(e.target.value)} placeholder="e.g. BA 2 PA 1234"/></Field>
      <Field label="Make / model"><Input required value={model} onChange={e=>setModel(e.target.value)} placeholder="e.g. Hyundai Creta"/></Field>
      <Field label="Branch"><select required className="h-10 rounded-md border bg-background px-3 text-sm" value={branch} onChange={e=>setBranch(e.target.value)}><option value="">Select branch</option>{d.branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>
@@ -56,11 +58,11 @@ export function VehicleWorkspace(){
      <Field label="Opening odometer"><Input type="number" min="0" step="0.1" value={opening} onChange={e=>setOpening(e.target.value)}/></Field>
      <Field label="Current odometer"><Input type="number" min="0" step="0.1" value={current} onChange={e=>setCurrent(e.target.value)}/></Field>
      <div className="flex items-end"><Button type="submit" disabled={!d.branches.length}><Plus className="mr-1 size-4"/>Add vehicle</Button></div>
-    </form></Section>
+    </form></Section>}
     <Section title="Registered vehicles">{vehicles.length?<div className="space-y-2">{vehicles.map(v=><div key={v.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"><div><p className="font-semibold">{v.registration_number} · {v.make_model}</p><p className="text-xs text-muted-foreground">{v.vehicle_type} · {v.energy_type} · {Number(v.current_odometer).toLocaleString()} km</p></div><Badge variant={v.status==='active'?'default':'secondary'}>{v.status}</Badge></div>)}</div>:<p className="text-sm text-muted-foreground">No vehicles added yet.</p>}</Section>
    </TabsContent>
    <TabsContent value="running" className="space-y-4">
-    <Section title="Record trip, fuel, charging or maintenance"><form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={e=>{e.preventDefault();void run(()=>addActivity({data:{businessId,vehicleId:vehicle,driverId:activityDriver||null,activityType:activityType as any,activityDate,amount:Number(activityAmount||0),odometer:activityOdo?Number(activityOdo):null}}),'Vehicle activity recorded');setActivityAmount('');}}>
+    {canCreate && <Section title="Record trip, fuel, charging or maintenance"><form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={e=>{e.preventDefault();void run(()=>addActivity({data:{businessId,vehicleId:vehicle,driverId:activityDriver||null,activityType:activityType as any,activityDate,amount:Number(activityAmount||0),odometer:activityOdo?Number(activityOdo):null}}),'Vehicle activity recorded');setActivityAmount('');}}>
      <Field label="Vehicle"><select required className="h-10 rounded-md border bg-background px-3 text-sm" value={vehicle} onChange={e=>setVehicle(e.target.value)}><option value="">Select vehicle</option>{vehicles.map(v=><option key={v.id} value={v.id}>{v.registration_number} · {v.make_model}</option>)}</select></Field>
      <Field label="Activity"><select className="h-10 rounded-md border bg-background px-3 text-sm" value={activityType} onChange={e=>setActivityType(e.target.value)}>{['trip','fuel','charging','service','repair','other'].map(x=><option key={x}>{x}</option>)}</select></Field>
      <Field label="Date"><Input type="date" value={activityDate} onChange={e=>setActivityDate(e.target.value)} required/></Field>
@@ -68,24 +70,24 @@ export function VehicleWorkspace(){
      <Field label="Odometer (km)"><Input type="number" min="0" step="0.1" value={activityOdo} onChange={e=>setActivityOdo(e.target.value)}/></Field>
      <Field label="Driver (optional)"><select className="h-10 rounded-md border bg-background px-3 text-sm" value={activityDriver} onChange={e=>setActivityDriver(e.target.value)}><option value="">Not assigned</option>{d.drivers.map(x=><option key={x.id} value={x.id}>{x.full_name}</option>)}</select></Field>
      <div className="flex items-end"><Button type="submit" disabled={!vehicles.length}><Plus className="mr-1 size-4"/>Save record</Button></div>
-    </form></Section>
+    </form></Section>}
     <Section title="Recent vehicle activity">{logs.length?<div className="space-y-2">{logs.slice(0,30).map(x=><div key={x.id} className="flex flex-wrap justify-between gap-2 border-b py-2 text-sm"><span>{vehicles.find(v=>v.id===x.vehicle_id)?.registration_number??'Vehicle'} · {x.activity_type} · {x.activity_date}</span><strong>{formatNPR(Number(x.amount))}</strong></div>)}</div>:<p className="text-sm text-muted-foreground">No running-cost or activity records yet.</p>}</Section>
    </TabsContent>
    <TabsContent value="drivers" className="space-y-4">
-    <Section title="Add driver"><form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={e=>{e.preventDefault();void run(()=>addDriver({data:{businessId,fullName:driverName,phone:driverPhone||null,licenceNumber:licence||null}}),'Driver saved');setDriverName('');setDriverPhone('');setLicence('');}}>
+    {canCreate && <Section title="Add driver"><form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={e=>{e.preventDefault();void run(()=>addDriver({data:{businessId,fullName:driverName,phone:driverPhone||null,licenceNumber:licence||null}}),'Driver saved');setDriverName('');setDriverPhone('');setLicence('');}}>
      <Field label="Driver name"><Input required value={driverName} onChange={e=>setDriverName(e.target.value)}/></Field><Field label="Phone"><Input value={driverPhone} onChange={e=>setDriverPhone(e.target.value)}/></Field><Field label="Licence number"><Input value={licence} onChange={e=>setLicence(e.target.value)}/></Field><div className="flex items-end"><Button type="submit"><Plus className="mr-1 size-4"/>Add driver</Button></div>
-    </form></Section>
+    </form></Section>}
     <Section title="Driver register">{d.drivers.length?<div className="space-y-2">{d.drivers.map(x=><div key={x.id} className="rounded-lg border p-3"><p className="font-medium">{x.full_name}</p><p className="text-xs text-muted-foreground">{x.phone||'No phone'} · Licence: {x.licence_number||'Not entered'}</p></div>)}</div>:<p className="text-sm text-muted-foreground">No drivers added yet.</p>}</Section>
     <Section title="Charging and usage"><p className="text-sm text-muted-foreground">Use Income & Expenses to record EV charging, fuel, trips, service and repairs against each vehicle. Driver selection is available in each activity record.</p></Section>
    </TabsContent>
    <TabsContent value="finance" className="space-y-4">
-    <Section title="Add vehicle loan"><form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={e=>{e.preventDefault();void run(()=>addLoan({data:{businessId,vehicleId:loanVehicle,lender,principal:Number(principal),annualInterestRate:Number(rate),startDate:loanDate,emiAmount:Number(emi),nextDueDate:dueDate||null}}),'Vehicle loan saved');}}>
+    {canCreate && <Section title="Add vehicle loan"><form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={e=>{e.preventDefault();void run(()=>addLoan({data:{businessId,vehicleId:loanVehicle,lender,principal:Number(principal),annualInterestRate:Number(rate),startDate:loanDate,emiAmount:Number(emi),nextDueDate:dueDate||null}}),'Vehicle loan saved');}}>
      <Field label="Vehicle"><select required className="h-10 rounded-md border bg-background px-3 text-sm" value={loanVehicle} onChange={e=>setLoanVehicle(e.target.value)}><option value="">Select vehicle</option>{vehicles.map(v=><option key={v.id} value={v.id}>{v.registration_number}</option>)}</select></Field>
      <Field label="Bank / lender"><Input required value={lender} onChange={e=>setLender(e.target.value)}/></Field><Field label="Principal amount (NPR)"><Input required type="number" min="1" value={principal} onChange={e=>setPrincipal(e.target.value)}/></Field><Field label="Annual interest (%)"><Input type="number" min="0" max="100" step="0.01" value={rate} onChange={e=>setRate(e.target.value)}/></Field><Field label="EMI amount (NPR)"><Input required type="number" min="1" value={emi} onChange={e=>setEmi(e.target.value)}/></Field><Field label="Loan start date"><Input required type="date" value={loanDate} onChange={e=>setLoanDate(e.target.value)}/></Field><Field label="Next EMI due"><Input type="date" value={dueDate} onChange={e=>setDueDate(e.target.value)}/></Field><div className="flex items-end"><Button type="submit" disabled={!vehicles.length}><Plus className="mr-1 size-4"/>Add loan</Button></div>
-    </form></Section>
-    <Section title="Record EMI payment"><form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={e=>{e.preventDefault();void run(()=>addPayment({data:{businessId,loanId:paymentLoan,paymentDate,amount:Number(paymentAmount),principalComponent:paymentPrincipal?Number(paymentPrincipal):null,interestComponent:paymentInterest?Number(paymentInterest):null}}),'EMI payment recorded');setPaymentAmount('');}}>
+    </form></Section>}
+    {canCreate && <Section title="Record EMI payment"><form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={e=>{e.preventDefault();void run(()=>addPayment({data:{businessId,loanId:paymentLoan,paymentDate,amount:Number(paymentAmount),principalComponent:paymentPrincipal?Number(paymentPrincipal):null,interestComponent:paymentInterest?Number(paymentInterest):null}}),'EMI payment recorded');setPaymentAmount('');}}>
      <Field label="Loan"><select required className="h-10 rounded-md border bg-background px-3 text-sm" value={paymentLoan} onChange={e=>setPaymentLoan(e.target.value)}><option value="">Select loan</option>{loans.map(x=><option key={x.id} value={x.id}>{x.lender} · {vehicles.find(v=>v.id===x.vehicle_id)?.registration_number}</option>)}</select></Field><Field label="Payment date"><Input type="date" required value={paymentDate} onChange={e=>setPaymentDate(e.target.value)}/></Field><Field label="Amount (NPR)"><Input type="number" min="1" required value={paymentAmount} onChange={e=>setPaymentAmount(e.target.value)}/></Field><Field label="Principal component"><Input type="number" min="0" value={paymentPrincipal} onChange={e=>setPaymentPrincipal(e.target.value)}/></Field><Field label="Interest component"><Input type="number" min="0" value={paymentInterest} onChange={e=>setPaymentInterest(e.target.value)}/></Field><div className="flex items-end"><Button type="submit" disabled={!loans.length}>Record EMI</Button></div>
-    </form></Section>
+    </form></Section>}
     <Section title="Loan register">{loans.length?<div className="space-y-2">{loans.map(x=><div key={x.id} className="flex flex-wrap justify-between gap-2 rounded-lg border p-3"><div><p className="font-medium">{x.lender} · {vehicles.find(v=>v.id===x.vehicle_id)?.registration_number}</p><p className="text-xs text-muted-foreground">Principal {formatNPR(Number(x.principal))} · EMI {formatNPR(Number(x.emi_amount))} · Next due {x.next_due_date||'Not set'}</p></div><Badge>{x.status}</Badge></div>)}</div>:<p className="text-sm text-muted-foreground">No vehicle loans recorded.</p>}</Section>
    </TabsContent>
   </Tabs>
