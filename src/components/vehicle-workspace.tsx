@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { useCan } from '@/components/permission-checklist';
+import { useCan } from '@/lib/permission-checklist';
 import type { ReactNode } from 'react';
 import { CarFront, Fuel, Plus, Users, Wallet } from 'lucide-react';
 
