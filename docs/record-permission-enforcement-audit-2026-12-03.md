@@ -112,3 +112,59 @@ This audit did not change application code, database schema, data, Storage objec
 - Migration 0171 passed a staging transaction/rollback smoke test and was then applied to staging and BizSathi production. No settings values were changed.
 
 - Follow-up code change in `src/lib/workspace.functions.ts`: bill deletion now removes the private Storage object before deleting metadata, checks the Storage error, and keeps the database row when object removal fails so the user can retry. If metadata deletion fails after the object was removed, the remaining row can be retried; there is still no asynchronous cleanup queue.
+
+
+## Direct TRUNCATE privilege audit and correction (migration 0173)
+
+- A read-only privilege scan found direct `TRUNCATE` grants to `authenticated` on 11 HR tables and 3 rental tables. The rental loan/payment/other-income tables also had direct `TRUNCATE` for `anon`.
+- RLS does not apply to SQL `TRUNCATE`; table-level TRUNCATE bypasses row policies and can erase all rows. These grants were therefore a critical bypass despite the row-level UPDATE/DELETE policies and immutable-ledger triggers.
+- Migration 0173 revokes TRUNCATE from `anon` and `authenticated` on the 14 affected HR/rental tables. It does not change row-level INSERT/UPDATE/DELETE permissions, service_role, data, or triggers.
+- The migration passed a staging transaction/rollback smoke test, was applied to staging and BizSathi production, and was verified in both: `has_table_privilege(...,'TRUNCATE')` is false for both client roles on all 14 tables.
+- A broader scan found no public-schema tables with authenticated write grants but zero RLS policies. A scan across non-system schemas found only four `bizsathi_prelaunch_archive` tables with RLS disabled; none grants anon/authenticated access. They remain private and untouched.
+
+## Commerce, payments, expenses and returns boundary check
+
+- `commerce_documents`, `commerce_payments`, and `commerce_stock_movements` have BEFORE UPDATE/DELETE immutable guards; writes are INSERT-only through guarded permission functions, with append-only audit on documents and payments. Stock movements additionally emit cost events and Auraluxe stock outbox events.
+- `accounting_vouchers` are INSERT-only, audited on insert, and protected against UPDATE/DELETE; corrections use reversal records. `commerce_journal_entries` remain read-only to authenticated clients and are service-role written.
+- `expense_receipts` are accountant-only inserts/reads, with state changes through confirm/reject RPCs and an audit trigger on INSERT/UPDATE.
+- `sale_return_requests` have no direct client write grant; request and review RPCs validate branch/role/quantity, prohibit self-approval, write explicit before/after audit events, and post immutable return documents. Website inventory-return rows are service-role-only, immutable, and audited.
+- Rental master/operational rows retain the dedicated `rental_private` workspace role model. No broad DELETE policy was found. Migration 0173 additionally closes the TRUNCATE bypass on rental financial tables.
+
+- Added `supabase/tests/client_truncate_privileges.sql` and wired it into `.github/workflows/sql-security.yml`. The regression test scans every public table and fails if either client role has TRUNCATE. This protects fresh installs and future migrations from reintroducing the bypass.
+
+
+## Rental workspace metadata audit (migration 0174)
+
+- The rental workspace row itself permits owner-only metadata updates (name, currency, timezone, invoice prefix and due day), but previously had only an `updated_at` trigger and no rental audit event.
+- The shared `rental_private.audit_row()` expects a `workspace_id` column, while `rental_workspaces` identifies the workspace by its own `id`. Migration 0174 adds a dedicated SECURITY DEFINER trigger adapter that records before/after snapshots to `rental_audit_events` using `NEW.id` as the workspace and entity ID.
+- The migration passed a staging transaction/rollback DDL smoke test and was applied to staging and BizSathi production. No workspace values were changed.
+
+
+## Default privilege hardening (migration 0175)
+
+- Existing-table TRUNCATE grants were not the whole exposure: PostgreSQL's schema-level default ACL for tables created by the BizSathi migration owner (`postgres`) also included TRUNCATE for `anon` and `authenticated`.
+- Migration 0175 revokes only the default TRUNCATE privilege for future tables created by `postgres` in `public`; it leaves all other default privileges unchanged. This is the owner used by the BizSathi migrations and current application tables.
+- The default-ACL revocation passed a staging rollback smoke test and was applied to staging and production. The full client-TRUNCATE regression assertion—including current public tables and the `postgres` default table ACL—passed against both environments.
+
+
+## WhatsApp reminder settings audit (migration 0176)
+
+- The dormant `whatsapp_credit_reminder_settings` table has a business-scoped `settings.edit` policy for ALL mutations, including DELETE, but had no audit trigger.
+- Migration 0176 adds a SECURITY DEFINER trigger that records before/after snapshots for INSERT, UPDATE and DELETE using `public.write_audit`, with the business ID as the entity key. It does not enable or configure WhatsApp reminders.
+- Applied to BizSathi staging and production after a staging DDL rollback smoke test. A production transaction inserted, updated and deleted a temporary settings row, verified all three audit events and exact snapshots, then rolled back the entire transaction. No setting or audit row was left behind.
+
+
+## Accountant HR employee-directory boundary (migration 0177)
+
+- The isolated SQL security suite successfully replayed every migration through 0176, then failed `hrm_security.sql`: the default accountant preset could directly read private `hr_employee_records` despite the intended restricted payroll employee projection.
+- Root cause: legacy and position accountant role seeds were built from `job_title_denials`, but that template did not deny `hr.employees.view`. The accountant preset therefore inherited the directory permission unintentionally.
+- Migration 0177 adds `accountant → hr.employees.view` to the global denial template and removes that permission from existing `legacy_accountant` roles and default `position_accountant` roles. It preserves explicit business-specific accountant templates when they intentionally override the default.
+- Accountants retain the restricted payroll projection through `hr_list_payroll_employees` and the separate payroll permissions; this does not grant direct access to full employee records or salary structures.
+- Migration 0177 was applied to staging and BizSathi production. Production read-back confirms the denial template exists and the default legacy/position accountant roles no longer grant `hr.employees.view`. The complete SQL security suite is being rerun after this correction.
+
+
+## Exhaustive schema-wide TRUNCATE closure (migration 0178)
+
+- The isolated full migration replay exposed `hr_employee_drafts`, a legacy/draft HR table present in the repository schema but absent from the current production schema. Its default table ACL inherited client TRUNCATE before migration 0175.
+- Rather than maintain a partial table list, migration 0178 revokes TRUNCATE from `anon` and `authenticated` on **all** current tables in `public`. Migration 0175 continues to prevent future tables created by the BizSathi migration owner from inheriting the privilege.
+- Migration 0178 was applied to staging and production. The regression test scans all public tables and the migration-owner default ACL; the exact test file passed against staging after the fix.
