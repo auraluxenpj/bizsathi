@@ -8,12 +8,27 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 const db = (client: SupabaseClient) => client;
 const businessInput = z.object({ businessId: z.string().uuid() });
 const id = z.string().uuid();
-const day = z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/);
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const money = z.number().finite().min(0).max(999999999);
 const fail = (message: string, error?: { code?: string; message?: string }) => {
   if (error) console.error(message, error.code, error.message);
   throw new Error(message);
 };
+
+async function loadAllVehicleActivity(client: SupabaseClient, businessId: string) {
+  const rows: Array<{id:string;vehicle_id:string;driver_id:string|null;activity_type:string;activity_date:string;odometer:number|null;quantity:number|null;unit_rate:number|null;amount:number;location:string|null;description:string|null}> = [];
+  let offset = 0;
+  while (true) {
+    const { data, error } = await client.from('vehicle_activity_logs')
+      .select('id,vehicle_id,driver_id,activity_type,activity_date,odometer,quantity,unit_rate,amount,location,description')
+      .eq('business_id', businessId).order('activity_date', { ascending: false }).range(offset, offset + 999);
+    if (error) return { data: null, error };
+    rows.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+    offset += 1000;
+  }
+  return { data: rows, error: null };
+}
 
 export const getVehicleWorkspace = createServerFn({ method: 'GET' })
   .middleware([requireSupabaseAuth]).inputValidator(businessInput)
@@ -22,7 +37,7 @@ export const getVehicleWorkspace = createServerFn({ method: 'GET' })
       db(context.supabase).from('branches').select('id,name').eq('business_id',data.businessId).eq('is_active',true).order('name'),
       db(context.supabase).from('vehicle_records').select('id,branch_id,registration_number,make_model,vehicle_type,energy_type,purchase_date,opening_odometer,current_odometer,status,notes,created_at').eq('business_id',data.businessId).order('registration_number'),
       db(context.supabase).from('vehicle_drivers').select('id,full_name,phone,licence_number,licence_expiry,status').eq('business_id',data.businessId).order('full_name'),
-      db(context.supabase).from('vehicle_activity_logs').select('id,vehicle_id,driver_id,activity_type,activity_date,odometer,quantity,unit_rate,amount,location,description').eq('business_id',data.businessId).order('activity_date',{ascending:false}).limit(300),
+      loadAllVehicleActivity(context.supabase,data.businessId),
       db(context.supabase).from('vehicle_loans').select('id,vehicle_id,lender,loan_reference,principal,annual_interest_rate,start_date,emi_amount,next_due_date,status,notes').eq('business_id',data.businessId).order('start_date',{ascending:false}),
       db(context.supabase).from('vehicle_loan_payments').select('id,loan_id,payment_date,amount,principal_component,interest_component,reference,notes').eq('business_id',data.businessId).order('payment_date',{ascending:false}).limit(300),
     ]);
@@ -49,7 +64,7 @@ const driverInput=z.object({businessId:id,fullName:z.string().trim().min(1).max(
 export const saveVehicleDriver=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(driverInput)
 .handler(async({data,context})=>{const {data:row,error}=await db(context.supabase).from('vehicle_drivers').insert({business_id:data.businessId,full_name:data.fullName,phone:data.phone||null,licence_number:data.licenceNumber||null,licence_expiry:data.licenceExpiry||null,notes:data.notes||null,created_by:context.userId}).select('id').single();if(error||!row)fail('Driver could not be saved.',error??undefined);return{id:row.id as string};});
 
-const activityInput=z.object({businessId:id,vehicleId:id,driverId:id.nullable().optional(),activityType:z.enum(['trip','fuel','charging','service','repair','other']),activityDate:day,odometer:z.number().finite().min(0).nullable().optional(),quantity:z.number().finite().min(0).nullable().optional(),unitRate:money.nullable().optional(),amount:money,location:z.string().max(160).nullable().optional(),description:z.string().max(1000).nullable().optional()});
+const activityInput=z.object({businessId:id,vehicleId:id,driverId:id.nullable().optional(),activityType:z.enum(['trip','income','fuel','charging','service','repair','other']),activityDate:day,odometer:z.number().finite().min(0).nullable().optional(),quantity:z.number().finite().min(0).nullable().optional(),unitRate:money.nullable().optional(),amount:money,location:z.string().max(160).nullable().optional(),description:z.string().max(1000).nullable().optional()});
 export const saveVehicleActivity=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(activityInput)
 .handler(async({data,context})=>{const {data:row,error}=await db(context.supabase).from('vehicle_activity_logs').insert({business_id:data.businessId,vehicle_id:data.vehicleId,driver_id:data.driverId||null,activity_type:data.activityType,activity_date:data.activityDate,odometer:data.odometer??null,quantity:data.quantity??null,unit_rate:data.unitRate??null,amount:data.amount,location:data.location||null,description:data.description||null,created_by:context.userId}).select('id').single();if(error||!row)fail('Vehicle activity could not be saved.',error??undefined);return{id:row.id as string};});
 
