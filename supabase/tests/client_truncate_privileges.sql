@@ -29,6 +29,6 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Unsafe default client TRUNCATE privilege remains for future public tables';
   END IF;
-END $;
+END $$;
 
 SELECT 'CLIENT TRUNCATE PRIVILEGE TESTS PASSED' AS result;
