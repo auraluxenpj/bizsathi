@@ -28,7 +28,7 @@ export function Pos() {
   const client = useQueryClient();
   const can = useCan(w.businessId ?? '');
   const billingStaff = isBillingStaff(can);
-  const manager = !!w.access.data?.manager || ['owner', 'admin', 'accountant', 'branch_manager'].includes(w.commerce.data?.role ?? '');
+  const manager = !!w.access.data?.manager || ['owner', 'admin', 'branch_manager'].includes(w.commerce.data?.role ?? '');
   const cashManager = !!w.commerce.data?.counterAccess?.canManage || ['owner', 'admin', 'accountant'].includes(w.commerce.data?.role ?? '');
   const recordCounterFn = useServerFn(recordCounter);
   const [saved, setSaved] = useState('');
