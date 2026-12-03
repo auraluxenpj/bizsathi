@@ -57,3 +57,12 @@ This audit did not change application code, database schema, data, Storage objec
 
 - Quotation create/edit is enforced by the deployed `perm_quotation` BEFORE INSERT/UPDATE trigger, which maps to `sales.create` / `sales.edit`; the same rows have an `audit_row()` AFTER INSERT/UPDATE trigger. Converted quotations are locked in `save_quotation`. Quotation conversion updates the quotation row and therefore also requires `sales.edit` at the database trigger, in addition to `sales.create` for the resulting sale. The Quotations UI now requires both permissions before showing conversion, while new quotations require `sales.create` and editing requires `sales.edit`. No quotation delete action exists, so none was added.
 - Staging additionally has a `quotations_approval_guard` trigger that is absent from production and the current main-branch migration baseline. This is part of the staging-only approval rollout and prevents staging from being a valid functional test of the simplified direct-edit path until that divergence is resolved.
+
+
+## Expense receipt and voucher boundary check (2026-12-03)
+
+- `src/lib/receipts.functions.ts` keeps receipt scanning, listing, confirmation and rejection behind the accountant role. Confirmation/rejection are delegated to dedicated database RPCs; these are specialized financial workflows, not ordinary expense-row CRUD.
+- Production `accounting_vouchers` has an INSERT-only permission trigger (`enforce_member_permission('expenses')`), an AFTER INSERT audit trigger, and a BEFORE UPDATE OR DELETE immutability trigger. Posted vouchers therefore remain immutable and should be corrected through the existing reversal flow, not generic edit/delete permissions.
+- Production `expense_receipts` has an AFTER INSERT OR UPDATE `audit_row()` trigger. Receipt review lifecycle remains accountant-controlled. Do not loosen it to generic staff edit/delete without a separate lifecycle and storage-object audit.
+- Production inspection found no `business_notes` or `business_bills` triggers in the queried public schema; prior environment inspection found these tables absent. The historical migration `0021_notebook_and_bill_gallery.sql` is fully commented out and is not evidence that the tables exist. Do not add generic permission gates or schema based solely on that old file.
+- These checks were read-only. No production or staging data, schema, grants, policies, or storage objects were changed.
