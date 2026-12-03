@@ -60,12 +60,17 @@ BEGIN
   SELECT * INTO v FROM public.vehicle_records
   WHERE business_id=_business_id AND id=a.vehicle_id;
   IF NOT FOUND OR NOT public.can_access_branch(_business_id,v.branch_id) THEN RAISE EXCEPTION 'Vehicle branch access denied' USING ERRCODE='42501'; END IF;
+  SELECT * INTO acct FROM public.payment_accounts WHERE business_id=_business_id AND id=_account_id AND is_active;
+  IF NOT FOUND OR acct.kind NOT IN ('bank','wallet','cash') THEN RAISE EXCEPTION 'Choose an active Bank, Digital wallet or Cash account for this business'; END IF;
   SELECT voucher_id INTO existing_voucher
   FROM public.vehicle_accounting_links
   WHERE business_id=_business_id AND activity_id=_activity_id;
-  IF FOUND THEN RETURN existing_voucher; END IF;
-  SELECT * INTO acct FROM public.payment_accounts WHERE business_id=_business_id AND id=_account_id AND is_active;
-  IF NOT FOUND OR acct.kind NOT IN ('bank','wallet','cash') THEN RAISE EXCEPTION 'Choose an active Bank, Digital wallet or Cash account for this business'; END IF;
+  IF FOUND THEN
+    IF NOT EXISTS(SELECT 1 FROM public.account_movements WHERE business_id=_business_id AND source_type='voucher' AND source_id=existing_voucher AND account_id=_account_id) THEN
+      RAISE EXCEPTION 'Vehicle activity is already posted to a different payment account';
+    END IF;
+    RETURN existing_voucher;
+  END IF;
   IF a.amount<=0 THEN RAISE EXCEPTION 'Only positive amounts can be posted'; END IF;
   IF a.activity_type NOT IN ('income','fuel','charging','service','repair','other') THEN
     RAISE EXCEPTION 'Trips are operational logs; only income and expense activities can be posted';
