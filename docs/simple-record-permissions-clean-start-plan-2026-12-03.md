@@ -86,3 +86,12 @@ Counts are a dated baseline, not constants. Recompute before any reset.
 - The bill-gallery delete handler now checks private Storage deletion and retains metadata when object deletion fails so the user can retry. No asynchronous cleanup queue exists yet.
 - PR #301 remains open/draft for the associated UI/server-function changes. CI is running; no merge or Cloudflare deployment has occurred.
 - Production reset remains blocked: the BizSathi Supabase organization is Free tier, and no database export/restore verification or separate product-image object export has been completed. Do not delete operational records until both backups are verified.
+
+
+## Merge and deployment update (2026-12-03)
+
+- PR #301 was merged to `main` as commit `2a1c374fdf5dc01c62e7eeaa925e365606d714b5`.
+- Cloudflare Workers Builds detected the `main` push, built and deployed Worker `bizsathi-migration` successfully. Build `5c06400c-f782-4586-9f79-ff78d7346d05` completed with `build_outcome=success`; deployment `6424149b-ddd0-4629-90df-984fed3ce87c` routes 100% traffic to version `62b6ca74-5254-4d2a-82e0-f1bf1a7a94ba`.
+- Cloudflare build configuration points `VITE_SUPABASE_URL` at BizSathi production project `efcxhbyaazfvpbaxyvpu`. Existing runtime secret bindings were not changed.
+- The isolated local SQL security workflow was cancelled during local Supabase stack startup; its repository-wide SQL replay/security tests did not run. The relevant migrations were smoke-tested against staging in rollback transactions and applied to staging and production; production metadata was read back.
+- No production operational records were reset. The clean-start remains blocked pending an independently restorable database export and a separate copy of Storage objects.
