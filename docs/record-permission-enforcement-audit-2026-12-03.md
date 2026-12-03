@@ -111,3 +111,5 @@ This audit did not change application code, database schema, data, Storage objec
 - `business_settings` already had a BEFORE UPDATE trigger enforcing `settings.edit` and an AFTER UPDATE audit trigger, but its RLS UPDATE policy was restricted to administrators. Migration 0171 aligns RLS with the existing business-scoped `settings.edit` permission so configured roles are not blocked by a contradictory admin-only policy.
 - Branch and business identity changes remain administrator-only; financial-period updates retain accountant-only access plus closed-period guards. Both retain audit triggers.
 - Migration 0171 passed a staging transaction/rollback smoke test and was then applied to staging and BizSathi production. No settings values were changed.
+
+- Follow-up code change in `src/lib/workspace.functions.ts`: bill deletion now removes the private Storage object before deleting metadata, checks the Storage error, and keeps the database row when object removal fails so the user can retry. If metadata deletion fails after the object was removed, the remaining row can be retried; there is still no asynchronous cleanup queue.
