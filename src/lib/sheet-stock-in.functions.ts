@@ -29,7 +29,7 @@ export const syncSheetStock = createServerFn({ method: 'POST' }).middleware([req
   catch (error) { console.error('Stock In sheet read failed', error); const kind = error instanceof Error ? error.name : ''; throw new Error(kind === 'TimeoutError' ? 'Google Sheets did not answer within 20 seconds. Wait a minute and press the button again; nothing was changed.' : kind === 'TypeError' ? 'Could not connect to Google Sheets just now. Press the button again in a minute; nothing was changed.' : error instanceof Error ? error.message : 'Google Sheets could not be read. Nothing was changed.'); }
   const parsed = parseStockInValues(values);
   const sheetHeaders = values[0]?.map(value => String(value).trim().toLowerCase()) ?? [];
-  const statusColumns = { bizsathi: sheetHeaders.indexOf('applied in bizsathi') };
+  const statusColumns = { bizsathi: sheetHeaders.indexOf('applied in bizsathi'), website: sheetHeaders.indexOf('applied on website') };
 
   const variantsBySku = new Map<string, string[]>();
   for (let offset = 0; ; offset += 1000) {
@@ -62,7 +62,7 @@ export const syncSheetStock = createServerFn({ method: 'POST' }).middleware([req
     if (failedIds.has(r.receiptId)) continue;
     const u: { row: number; bizsathi?: string; website?: string } = { row: r.row };
     if (!r.appliedInBizsathi) u.bizsathi = stamp;
-    if (u.bizsathi || u.website) updates.push(u);
+    if (u.bizsathi) updates.push(u);
   }
   const sheetStatus = await bestEffortSheetStatusWrite(() => writeStatusCells(data.spreadsheetIdOrUrl, STOCK_IN_SHEET, updates, credentials, statusColumns));
   return { stockIn, outboundMessage: 'Auraluxe stock is delivered from the BizSathi movement outbox. The Worker checks every five minutes and retries failed deliveries automatically; the sheet website timestamp is not treated as delivery proof.', sheetStatusUpdated: sheetStatus.updated, sheetStatusIssue: sheetStatus.issue, sheetIssues: parsed.issues };
