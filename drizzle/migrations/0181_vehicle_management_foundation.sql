@@ -44,7 +44,7 @@ CREATE TABLE public.vehicle_activity_logs (
   business_id uuid NOT NULL REFERENCES public.businesses(id) ON DELETE RESTRICT,
   vehicle_id uuid NOT NULL,
   driver_id uuid,
-  activity_type text NOT NULL CHECK (activity_type IN ('trip','fuel','charging','service','repair','other')),
+  activity_type text NOT NULL CHECK (activity_type IN ('trip','income','fuel','charging','service','repair','other')),
   activity_date date NOT NULL DEFAULT current_date,
   odometer numeric(12,1) CHECK (odometer >= 0),
   quantity numeric(12,3) CHECK (quantity >= 0),
@@ -103,11 +103,9 @@ BEGIN
   FOREACH t IN ARRAY ARRAY['vehicle_records','vehicle_drivers','vehicle_activity_logs','vehicle_loans','vehicle_loan_payments'] LOOP
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY',t);
     EXECUTE format('REVOKE ALL ON public.%I FROM PUBLIC, anon',t);
-    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON public.%I TO authenticated',t);
+    EXECUTE format('GRANT SELECT, INSERT ON public.%I TO authenticated',t);
     EXECUTE format('CREATE POLICY %I ON public.%I FOR SELECT TO authenticated USING (public.has_permission(business_id,''expenses.view''))',t||'_read',t);
     EXECUTE format('CREATE POLICY %I ON public.%I FOR INSERT TO authenticated WITH CHECK (public.has_permission(business_id,''expenses.create''))',t||'_insert',t);
-    EXECUTE format('CREATE POLICY %I ON public.%I FOR UPDATE TO authenticated USING (public.has_permission(business_id,''expenses.edit'')) WITH CHECK (public.has_permission(business_id,''expenses.edit''))',t||'_update',t);
-    EXECUTE format('CREATE POLICY %I ON public.%I FOR DELETE TO authenticated USING (public.has_permission(business_id,''expenses.delete''))',t||'_delete',t);
     EXECUTE format('CREATE TRIGGER %I AFTER INSERT OR UPDATE OR DELETE ON public.%I FOR EACH ROW EXECUTE FUNCTION public.audit_row()',t||'_audit',t);
   END LOOP;
 END $$;
