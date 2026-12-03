@@ -49,6 +49,16 @@ BEGIN
   ASSERT (SELECT count(*) FROM public.rental_charge_types WHERE workspace_id=v_workspace_id)=5,
     'Workspace is seeded with standard water, maintenance, parking, cleaning and other charge types';
 
+  -- Owner workspace metadata edits must create before/after audit history.
+  UPDATE public.rental_workspaces SET name='Rental Security Test Updated' WHERE id=v_workspace_id;
+  ASSERT EXISTS (
+    SELECT 1 FROM public.rental_audit_events
+    WHERE workspace_id=v_workspace_id AND entity_table='rental_workspaces'
+      AND entity_id=v_workspace_id AND action='UPDATE'
+      AND before_data->>'name'='Rental Security Test'
+      AND after_data->>'name'='Rental Security Test Updated'
+  ),'Rental workspace metadata updates are audited with before/after snapshots';
+
   -- Create the minimum rental records and one pending invoice as the owner.
   INSERT INTO public.rental_properties(workspace_id,name,created_by)
   VALUES (v_workspace_id,'Test property',owner_id) RETURNING id INTO property_id;
