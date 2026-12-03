@@ -88,3 +88,21 @@ This section records verified paths inspected on `feature/vehicle-management`; i
 - Bill gallery deletion currently has a two-step Storage/database operation without a durable cleanup queue. The shared workflow should add a recoverable cleanup state rather than merely wrapping the existing sequence.
 - The sale-return workflow is branch-scoped and uses `can_approve_inventory_count`; do not assume that capability is the desired approval permission for unrelated record families.
 - No shared approval schema, permission, inbox or universal apply handler has been created yet. These findings are audit evidence only.
+
+
+## Third-pass findings: HR, stock and financial-account boundaries
+
+| Record family | Verified evidence | Required treatment |
+|---|---|---|
+| HR leave | Migrations 0064/0066/0166 update `hr_leave_requests` only through a review decision path; migration 0063 derives an approved-leave balance ledger from request status changes. The permission audit records separate employee self-service and manager-review policies. | Preserve the existing pending/approved/rejected state machine and delegated override reason. Shared correction requests must not directly alter leave balances or bypass review authority. |
+| HR payroll | The existing permission audit records payroll-item UPDATE/DELETE immutability and a guarded payroll-run lifecycle; `src/lib/hrm.functions.ts` contains salary-structure save paths. | Treat payroll runs/items as protected financial snapshots. Corrections require payroll-specific reversal/replacement and must preserve audit history; salary master data needs its own approved correction handler. |
+| Stock operations | `src/lib/inventory.functions.ts:postStock` calls `post_stock_request`; `supabase/INVENTORY_SECURITY.md` documents atomic, actor-attributed, idempotent append-only posting. Migration 0004 blocks UPDATE/DELETE on `stock_operations` and `stock_movements`. | Corrections append approved adjustment/reversal operations. Never mutate movement history or make the generic approval handler write stock tables directly. |
+| Payment accounts | Migration 0030 applies the account permission trigger on INSERT; `supabase/tests/payment_accounts.sql` explicitly verifies authenticated users cannot directly UPDATE account master rows or write account movements. | Account metadata changes need a dedicated authorized handler; balance corrections/transfers must use controlled voucher/transfer RPCs. Do not grant generic UPDATE or direct movement writes. |
+| Commerce documents, payments and cash counter | Migration 0006 installs immutable UPDATE/DELETE guards for commerce documents, commerce payments, stock movements, journal entries and cash events. The permission audit records insert-only posting and append-only audit. | Use return, reversal, replacement or compensating event handlers. No generic edit/delete operation is valid for posted evidence. |
+| Loyalty and web stock evidence | Migration 0018 protects customer membership and loyalty point events; migration 0034 protects loyalty redemptions; website stock sync acknowledgements are service-role-only and reference stock operations. | Keep customer balances, stock acknowledgements and cross-system evidence append-only; correction is a compensating event with original-source linkage. |
+
+### Current architecture conclusion
+
+The repository already has several independent approval and protected-ledger systems (sale returns, business archive, inventory counts, HR leave, payroll, rental invoice approval, expense receipt review). These are domain-specific, not one common approval engine. The shared correction feature must orchestrate allowlisted handlers while preserving those domain-specific rules. A single generic table plus unrestricted row patch would be unsafe and would not satisfy the requirement.
+
+Still not complete: full end-to-end UI/server/RPC/policy mapping for all HR record types, rental payments/deposits/invoice decisions, payment-account metadata, inventory-count review, storefront order/return/sync paths, and all product/party create/edit flows. No shared approval schema or production changes have been made.
