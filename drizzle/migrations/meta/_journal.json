@@ -519,6 +519,13 @@
       "when": 1796300001000,
       "tag": "0166_hrm_role_permission_alignment",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796300002000,
+      "tag": "0167_remove_legacy_hr_payroll_paid_overload",
+      "breakpoints": true
     }
   ]
 }
