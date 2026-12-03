@@ -78,3 +78,11 @@ Counts are a dated baseline, not constants. Recompute before any reset.
 - Universal approval inboxes for routine edits/deletes.
 - Any reset of product, variant, size, SKU, barcode, stock, costing, Auraluxe sync, account, business, branch, role, membership, or audit history.
 - Any change to the separate Auraluxe storefront database.
+
+
+## Implementation status update (2026-12-03)
+
+- Additive permission/audit migrations 0165–0172 have been applied to BizSathi staging and production. They add HR audit coverage, align HR/catalogue/party/settings RLS with existing multi-role permissions, preserve specialized lifecycle protections, and add bill-gallery metadata audit logging.
+- The bill-gallery delete handler now checks private Storage deletion and retains metadata when object deletion fails so the user can retry. No asynchronous cleanup queue exists yet.
+- PR #301 remains open/draft for the associated UI/server-function changes. CI is running; no merge or Cloudflare deployment has occurred.
+- Production reset remains blocked: the BizSathi Supabase organization is Free tier, and no database export/restore verification or separate product-image object export has been completed. Do not delete operational records until both backups are verified.
