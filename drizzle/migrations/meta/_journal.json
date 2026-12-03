@@ -561,6 +561,13 @@
       "when": 1796300007000,
       "tag": "0172_align_party_create_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1796300008000,
+      "tag": "0173_revoke_unsafe_truncate_grants",
+      "breakpoints": true
     }
   ]
 }
