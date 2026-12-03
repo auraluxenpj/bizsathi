@@ -33,17 +33,19 @@ async function loadAllVehicleActivity(client: SupabaseClient, businessId: string
 export const getVehicleWorkspace = createServerFn({ method: 'GET' })
   .middleware([requireSupabaseAuth]).inputValidator(businessInput)
   .handler(async ({ data, context }) => {
-    const [branches, vehicles, drivers, logs, loans, payments] = await Promise.all([
+    const [branches, vehicles, drivers, logs, loans, payments, accountingLinks, postingRole] = await Promise.all([
       db(context.supabase).from('branches').select('id,name').eq('business_id',data.businessId).eq('is_active',true).order('name'),
       db(context.supabase).from('vehicle_records').select('id,branch_id,registration_number,make_model,vehicle_type,energy_type,purchase_date,opening_odometer,current_odometer,status,notes,created_at').eq('business_id',data.businessId).order('registration_number'),
       db(context.supabase).from('vehicle_drivers').select('id,full_name,phone,licence_number,licence_expiry,status').eq('business_id',data.businessId).order('full_name'),
       loadAllVehicleActivity(context.supabase,data.businessId),
       db(context.supabase).from('vehicle_loans').select('id,vehicle_id,lender,loan_reference,principal,annual_interest_rate,start_date,emi_amount,next_due_date,status,notes').eq('business_id',data.businessId).order('start_date',{ascending:false}),
       db(context.supabase).from('vehicle_loan_payments').select('id,loan_id,payment_date,amount,principal_component,interest_component,reference,notes').eq('business_id',data.businessId).order('payment_date',{ascending:false}).limit(300),
+      db(context.supabase).from('vehicle_accounting_links').select('activity_id,voucher_id').eq('business_id',data.businessId),
+      db(context.supabase).rpc('has_business_role',{_business_id:data.businessId,_min_role:'accountant'}),
     ]);
-    const error = [branches,vehicles,drivers,logs,loans,payments].find(x=>x.error);
+    const error = [branches,vehicles,drivers,logs,loans,payments,accountingLinks].find(x=>x.error);
     if (error?.error) fail('Vehicle Management data could not be loaded. Check your business permissions.',error.error);
-    return { branches:branches.data??[], vehicles:vehicles.data??[], drivers:drivers.data??[], logs:logs.data??[], loans:loans.data??[], payments:payments.data??[] };
+    return { branches:branches.data??[], vehicles:vehicles.data??[], drivers:drivers.data??[], logs:logs.data??[], loans:loans.data??[], payments:payments.data??[], accountingLinks:accountingLinks.data??[], canPostAccounting:postingRole.data===true };
   });
 
 const vehicleInput = z.object({
@@ -75,3 +77,13 @@ export const saveVehicleLoan=createServerFn({method:'POST'}).middleware([require
 const paymentInput=z.object({businessId:id,loanId:id,paymentDate:day,amount:z.number().finite().positive().max(999999999),principalComponent:money.nullable().optional(),interestComponent:money.nullable().optional(),reference:z.string().max(100).nullable().optional(),notes:z.string().max(500).nullable().optional()}).refine(v=>v.principalComponent==null||v.interestComponent==null||Math.round((v.principalComponent+v.interestComponent)*100)===Math.round(v.amount*100),{message:'Principal and interest components must equal the payment.'});
 export const recordVehicleLoanPayment=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(paymentInput)
 .handler(async({data,context})=>{const {data:row,error}=await db(context.supabase).from('vehicle_loan_payments').insert({business_id:data.businessId,loan_id:data.loanId,payment_date:data.paymentDate,amount:data.amount,principal_component:data.principalComponent??null,interest_component:data.interestComponent??null,reference:data.reference||null,notes:data.notes||null,created_by:context.userId}).select('id').single();if(error||!row)fail('Loan payment could not be recorded.',error??undefined);return{id:row.id as string};});
+
+const postActivityVoucherInput=z.object({businessId:id,activityId:id,paymentAccount:z.enum(['bank','wallet'])});
+export const postVehicleActivityVoucher=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(postActivityVoucherInput)
+.handler(async({data,context})=>{
+  const {data:voucherId,error}=await context.supabase.rpc('post_vehicle_activity_voucher',{
+    _business_id:data.businessId,_activity_id:data.activityId,_payment_account:data.paymentAccount
+  });
+  if(error||!voucherId)fail('Vehicle activity could not be posted to accounting. Check accountant authority, branch access and the open financial period.',error??undefined);
+  return {voucherId:voucherId as string};
+});
