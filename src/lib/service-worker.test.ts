@@ -4,6 +4,7 @@ import {runInNewContext} from 'node:vm';
 import {afterEach,expect,it,vi} from 'vitest';
 
 type Listener=(event:any)=>void;
+const publicShellHtml='<html><head><meta name="bizsathi-pwa-shell" content="public-static-v1"/></head><body></body></html>';
 function workerHarness(){
  const listeners=new Map<string,Listener>();
  const stores=new Map<string,Map<string,unknown>>();
@@ -23,7 +24,7 @@ function workerHarness(){
   delete:vi.fn(async(name:string)=>stores.delete(name)),
  };
  const self={location:{origin:'https://bizsathi.example'},clients:{claim:vi.fn(async()=>{})},skipWaiting:vi.fn(async()=>{}),addEventListener:(name:string,listener:Listener)=>listeners.set(name,listener)};
- const fetchMock=vi.fn(async()=>({ok:true,type:'basic',headers:{get:()=> 'text/html'},clone(){return this;}}));
+ const fetchMock=vi.fn(async()=>({ok:true,type:'basic',headers:{get:()=> 'text/html'},clone(){return this;},text:async()=>publicShellHtml}));
  const source=readFileSync(new URL('../../public/sw.js',import.meta.url),'utf8');
  runInNewContext(source,{self,caches,fetch:fetchMock,URL,Promise});
  return {listeners,caches,stores,fetchMock};
@@ -32,13 +33,22 @@ function request(url:string,mode='cors',method='GET'){return {url,mode,method};}
 
 afterEach(()=>vi.restoreAllMocks());
 
-it('pre-caches only public identity assets and optionally caches the public app shell',async()=>{
+it('pre-caches public identity assets and only the marked empty app shell',async()=>{
  const h=workerHarness();let completion:Promise<unknown>|undefined;
  h.listeners.get('install')?.({waitUntil:(p:Promise<unknown>)=>{completion=p;}});
  await completion;
  const store=h.stores.get('bizsathi-static-v4')!;
  expect([...store.keys()]).toEqual(['/offline.html','/manifest.webmanifest','/icons/bizsathi-icon.svg','/brand/bizsathi-logo.svg','/_shell.html']);
  expect(h.fetchMock).toHaveBeenCalledWith('/_shell.html',{cache:'reload'});
+});
+
+it('does not cache unmarked or user-rendered HTML as the public shell',async()=>{
+ const h=workerHarness();
+ h.fetchMock.mockResolvedValueOnce({ok:true,type:'basic',headers:{get:()=> 'text/html'},clone(){return this;},text:async()=>'<html><body><main>Private workspace</main></body></html>'});
+ let completion:Promise<unknown>|undefined;
+ h.listeners.get('install')?.({waitUntil:(p:Promise<unknown>)=>{completion=p;}});
+ await completion;
+ expect(h.stores.get('bizsathi-static-v4')?.has('/_shell.html')).toBe(false);
 });
 
 it('never intercepts POSTs or authenticated API, auth, storage and RPC requests',()=>{
