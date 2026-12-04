@@ -32,7 +32,7 @@ BEGIN
            (to_jsonb(OLD) - ARRAY['current_odometer','updated_at'])
        AND NEW.current_odometer IS NOT NULL
        AND (OLD.current_odometer IS NULL OR NEW.current_odometer>OLD.current_odometer)
-       AND NEW.updated_at>=OLD.updated_at THEN
+       AND (OLD.updated_at IS NULL OR NEW.updated_at>=OLD.updated_at) THEN
       RETURN NEW;
     END IF;
 
