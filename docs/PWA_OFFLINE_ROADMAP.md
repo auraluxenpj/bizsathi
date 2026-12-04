@@ -49,6 +49,8 @@ Do not cache the entire trading ledger, customer personal details, private docum
 
 **Storage quota safeguard:** IndexedDB quota failures during vault initialization, device-key storage or draft commits now produce an actionable message. The message explicitly states that the attempted change was not saved and existing encrypted drafts were not deleted. This does not automatically clear storage or evict user data.
 
+**Storage persistence status:** after unlock, the app requests browser-managed persistent storage and reports whether it was granted, declined or unavailable. A granted request is not an absolute guarantee against data loss; the UI avoids claiming that it is. Persistence API failures do not interrupt unlock or draft recovery.
+
 ### Stage D — controlled offline workflows
 
 Enable modules one at a time, starting with low-risk drafts. Every workflow must define:
@@ -75,4 +77,4 @@ Invoices, payments, stock movements, accounting postings, approvals, access chan
 
 ## Current status
 
-Stage A foundation, Stage B shell prototype, POS cache freshness safeguards and cross-tab lock propagation have been merged to `main` through PRs #324–#327. Storage-quota error handling is isolated in draft PR #328. These changes have not been deployed to production. No production database schema or business data changes are part of this plan.
+Stage A foundation, Stage B shell prototype, POS cache freshness safeguards, cross-tab lock propagation and storage-quota error handling have been merged to `main` through PRs #324–#328. Browser storage-persistence status reporting is isolated in the current draft PR. These changes have not been deployed to production. No production database schema or business data changes are part of this plan.
