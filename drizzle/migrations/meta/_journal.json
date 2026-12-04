@@ -645,6 +645,27 @@
       "when": 1796300020000,
       "tag": "0185_vehicle_odometer_rollup",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1796300021000,
+      "tag": "0186_record_change_approval_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1796300022000,
+      "tag": "0187_party_record_change_adapter",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1796300023000,
+      "tag": "0188_quotation_record_change_adapter",
+      "breakpoints": true
     }
   ]
 }
