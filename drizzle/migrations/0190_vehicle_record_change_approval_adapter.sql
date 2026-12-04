@@ -17,6 +17,45 @@ CREATE TABLE IF NOT EXISTS record_change_private.vehicle_change_execution_contex
 );
 REVOKE ALL ON record_change_private.vehicle_change_execution_context FROM PUBLIC,anon,authenticated;
 
+-- Explicit private capability for the trusted odometer roll-up trigger. This
+-- avoids relying on trigger-depth heuristics while keeping client UPDATE revoked.
+CREATE TABLE IF NOT EXISTS record_change_private.vehicle_odometer_rollup_context (
+  backend_pid integer NOT NULL,
+  transaction_id bigint NOT NULL,
+  vehicle_id uuid NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  PRIMARY KEY (backend_pid,transaction_id,vehicle_id)
+);
+REVOKE ALL ON record_change_private.vehicle_odometer_rollup_context FROM PUBLIC,anon,authenticated;
+
+CREATE OR REPLACE FUNCTION public.sync_vehicle_current_odometer()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $odometer$
+BEGIN
+  IF NEW.odometer IS NULL THEN RETURN NEW; END IF;
+
+  INSERT INTO record_change_private.vehicle_odometer_rollup_context
+    (backend_pid,transaction_id,vehicle_id)
+  SELECT pg_backend_pid(),txid_current(),v.id
+  FROM public.vehicle_records v
+  WHERE v.business_id=NEW.business_id AND v.id=NEW.vehicle_id
+    AND v.current_odometer<NEW.odometer
+  ON CONFLICT (backend_pid,transaction_id,vehicle_id) DO NOTHING;
+
+  UPDATE public.vehicle_records
+  SET current_odometer=NEW.odometer,updated_at=now()
+  WHERE business_id=NEW.business_id AND id=NEW.vehicle_id
+    AND current_odometer<NEW.odometer;
+
+  DELETE FROM record_change_private.vehicle_odometer_rollup_context
+  WHERE backend_pid=pg_backend_pid() AND transaction_id=txid_current()
+    AND vehicle_id=NEW.vehicle_id;
+  RETURN NEW;
+END
+$odometer$;
+REVOKE ALL ON FUNCTION public.sync_vehicle_current_odometer() FROM PUBLIC,anon,authenticated;
+
 INSERT INTO public.record_change_action_registry
   (scope_kind,domain_code,action_code,operation,handler_key,payload_version,permission_key,is_active)
 VALUES
@@ -149,7 +188,11 @@ BEGIN
     AND c.record_kind='vehicle' AND c.record_id=OLD.id AND c.actor_id=auth.uid();
   IF NOT FOUND THEN
     -- The only non-approval write is the existing odometer roll-up trigger.
-    IF pg_trigger_depth()>0
+    IF EXISTS (
+         SELECT 1 FROM record_change_private.vehicle_odometer_rollup_context c
+         WHERE c.backend_pid=pg_backend_pid() AND c.transaction_id=txid_current()
+           AND c.vehicle_id=OLD.id
+       )
        AND NEW.id=OLD.id AND NEW.business_id=OLD.business_id AND NEW.branch_id=OLD.branch_id
        AND NEW.registration_number=OLD.registration_number AND NEW.make_model=OLD.make_model
        AND NEW.vehicle_type=OLD.vehicle_type AND NEW.energy_type=OLD.energy_type
