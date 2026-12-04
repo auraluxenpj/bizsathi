@@ -23,11 +23,10 @@ const workerRelative = join("workers", "default");
 const shellWorkerRoot = join(outputRoot, workerRelative);
 const shellAssetsRoot = join(shellWorkerRoot, "assets");
 const shellFile = join(shellAssetsRoot, "_shell.html");
-const productionWorkerRoot = join(productionSnapshot, workerRelative);
-const productionAssetsRoot = join(productionWorkerRoot, "assets");
-const productionWorkerEntry = join(productionWorkerRoot, "bundle", "index.js");
+const snapshotWorkerRoot = join(productionSnapshot, workerRelative);
+const snapshotWorkerEntry = join(snapshotWorkerRoot, "bundle", "index.js");
 
-if (!existsSync(shellFile) || !existsSync(productionWorkerEntry)) {
+if (!existsSync(shellFile) || !existsSync(snapshotWorkerEntry)) {
   throw new Error("Missing isolated shell or saved production Worker output");
 }
 
@@ -36,7 +35,7 @@ const marker = '<meta name="bizsathi-pwa-shell" content="public-static-v1"/>';
 if (!shellHtml.includes(marker)) throw new Error("The generated shell is missing its public marker");
 
 const workerHash = (file) => createHash("sha256").update(readFileSync(file)).digest("hex");
-const productionWorkerHash = workerHash(productionWorkerEntry);
+const productionWorkerHash = workerHash(snapshotWorkerEntry);
 const tempRoot = mkdtempSync(join(tmpdir(), "bizsathi-pwa-merge-"));
 const savedShellAssets = join(tempRoot, "shell-assets");
 
@@ -69,6 +68,11 @@ try {
   rmSync(outputRoot, { recursive: true, force: true });
   cpSync(productionSnapshot, outputRoot, { recursive: true });
 
+  // Resolve the restored output, not the saved snapshot. All writes must land in the final Build Output.
+  const productionWorkerRoot = join(outputRoot, workerRelative);
+  const productionAssetsRoot = join(productionWorkerRoot, "assets");
+  const productionWorkerEntry = join(productionWorkerRoot, "bundle", "index.js");
+
   // Add only public client assets and the verified shell. Keep the production Worker bundle/config untouched.
   mergeDirectory(savedShellAssets, productionAssetsRoot);
 
@@ -88,6 +92,9 @@ try {
   }
 
   writeFileSync(join(productionAssetsRoot, "_shell.html"), savedShellHtml);
+  if (!existsSync(join(productionAssetsRoot, "_shell.html"))) {
+    throw new Error("Verified shell is missing from the final production Build Output");
+  }
   console.log(
     `Merged verified PWA shell and ${localAssetRefs.length} referenced asset paths into production Build Output; Worker entry SHA-256 unchanged (${productionWorkerHash}).`,
   );
