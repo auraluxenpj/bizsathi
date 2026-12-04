@@ -56,6 +56,12 @@ jobs:
       - name: Restore production output and merge public PWA shell
         run: node scripts/merge-pwa-shell.mjs "$RUNNER_TEMP/bizsathi-production-output"
 
+      - name: Verify merged PWA shell artifact path
+        run: |
+          test -s .cloudflare/output/v1/workers/default/assets/_shell.html
+          echo "Verified merged shell:"
+          ls -lh .cloudflare/output/v1/workers/default/assets/_shell.html
+
       - name: Upload isolated PWA shell for review
         uses: actions/upload-artifact@v4
         with:
