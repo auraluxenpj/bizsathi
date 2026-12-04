@@ -98,3 +98,14 @@ it('caches same-origin build assets without caching navigational HTML',async()=>
  expect(navigationIntercepted).toBe(true);
  expect(h.stores.get('bizsathi-static-v4')?.has('https://bizsathi.example/dashboard')).toBe(false);
 });
+
+it('serves a previously cached build asset without attempting a network request offline',async()=>{
+ const h=workerHarness();
+ const cachedAsset={body:'cached app module'};
+ h.stores.set('bizsathi-static-v4',new Map([['https://bizsathi.example/assets/app.js',cachedAsset]]));
+ h.fetchMock.mockRejectedValueOnce(new Error('offline'));
+ let response:Promise<unknown>|undefined;
+ h.listeners.get('fetch')?.({request:request('https://bizsathi.example/assets/app.js'),respondWith:(p:Promise<unknown>)=>{response=p;}});
+ await expect(response).resolves.toBe(cachedAsset);
+ expect(h.fetchMock).not.toHaveBeenCalled();
+});
