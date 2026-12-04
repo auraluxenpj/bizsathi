@@ -373,12 +373,12 @@ BEGIN
   SELECT * INTO action_row FROM public.record_change_action_registry WHERE id=req.action_id;
   IF NOT FOUND OR NOT action_row.is_active OR action_row.domain_code<>'vehicles'
      OR action_row.operation<>req.operation OR action_row.permission_key<>'expenses.edit'
-     OR action_row.handler_key IS DISTINCT FROM (CASE action_row.action_code
-       WHEN 'vehicle_edit' THEN 'vehicles.vehicle.edit'
-       WHEN 'vehicle_deactivate' THEN 'vehicles.vehicle.deactivate'
-       WHEN 'driver_edit' THEN 'vehicles.driver.edit'
-       WHEN 'driver_deactivate' THEN 'vehicles.driver.deactivate'
-       ELSE NULL END) THEN
+     OR NOT (
+       (action_row.action_code='vehicle_edit' AND action_row.handler_key='vehicles.vehicle.edit')
+       OR (action_row.action_code='vehicle_deactivate' AND action_row.handler_key='vehicles.vehicle.deactivate')
+       OR (action_row.action_code='driver_edit' AND action_row.handler_key='vehicles.driver.edit')
+       OR (action_row.action_code='driver_deactivate' AND action_row.handler_key='vehicles.driver.deactivate')
+     ) THEN
     RAISE EXCEPTION 'Vehicle approval handler is not active or permission mapping changed' USING ERRCODE='42501';
   END IF;
   IF COALESCE(public.business_role_rank(req.business_id,auth.uid()),0)<80
