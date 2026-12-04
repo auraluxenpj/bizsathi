@@ -34,9 +34,9 @@ BEGIN
  ASSERT(SELECT count(*)FROM public.commerce_documents WHERE id=sale_id)=1,'Reconnect retries post once';ASSERT((SELECT coalesce(sum(quantity),0)FROM public.stock_movements WHERE business_id=business AND branch_id=br AND variant_id=variant)+(SELECT coalesce(sum(quantity),0)FROM public.commerce_stock_movements WHERE business_id=business AND branch_id=br AND variant_id=variant))=3,'Reconnect stock deducted once';
  -- Journal visibility is accountant/owner-only; verify the ledger as the owner, not the staff poster.
  PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
- ASSERT( (SELECT count(*) FROM public.commerce_journal_entries WHERE source_id=sale_id)>0
-   AND (SELECT coalesce(sum(debit),0)-coalesce(sum(credit),0) FROM public.commerce_journal_entries WHERE source_id=sale_id)=0,
-   'Reconnect journal balances');
+ ASSERT ((SELECT count(*) FROM public.commerce_journal_entries WHERE source_id=sale_id)>0
+   AND (SELECT coalesce(sum(debit),0)-coalesce(sum(credit),0) FROM public.commerce_journal_entries WHERE source_id=sale_id)=0),
+   'Reconnect journal balances';
  PERFORM set_config('request.jwt.claims',json_build_object('sub',staff_id,'role','authenticated')::text,true);
  rejected:=false;BEGIN PERFORM public.post_commerce_document(req||jsonb_build_object('reference','Changed'));EXCEPTION WHEN raise_exception THEN rejected:=true;END;ASSERT rejected,'Changed uncertain request denied';
  RESET ROLE;SET CONSTRAINTS ALL IMMEDIATE;
