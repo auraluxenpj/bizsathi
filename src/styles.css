@@ -1893,3 +1893,86 @@ nav[aria-label="Mobile navigation"] {
     scroll-behavior: auto !important;
   }
 }
+
+/* Karobar-inspired visual language for BizSathi.
+   Shared app theme only; preserves existing workflows and Auraluxe POS identity. */
+:root {
+  --background: #F7FAF8;
+  --workspace: #F7FAF8;
+  --foreground: #182B23;
+  --card: #FFFFFF;
+  --card-foreground: #182B23;
+  --primary: #16835D;
+  --primary-foreground: #FFFFFF;
+  --secondary: #E8F4EE;
+  --secondary-foreground: #126747;
+  --muted: #F0F5F2;
+  --muted-foreground: #617168;
+  --accent: #E8F4EE;
+  --accent-foreground: #183D2D;
+  --border: #E1EAE4;
+  --input: #D5E1D9;
+  --ring: #58A984;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #26382F;
+  --sidebar-primary: #16835D;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #E8F4EE;
+  --sidebar-accent-foreground: #126747;
+  --sidebar-border: #E1EAE4;
+}
+.dark {
+  --background: #111C17;
+  --workspace: #111C17;
+  --foreground: #EDF5F0;
+  --card: #192820;
+  --card-foreground: #EDF5F0;
+  --primary: #55B88A;
+  --primary-foreground: #10251A;
+  --secondary: #223A2D;
+  --secondary-foreground: #D5F0E1;
+  --muted: #1E3026;
+  --muted-foreground: #A1B6A9;
+  --accent: #223A2D;
+  --accent-foreground: #EDF5F0;
+  --border: #304438;
+  --input: #3A5144;
+  --ring: #55B88A;
+  --sidebar: #17251D;
+  --sidebar-foreground: #EDF5F0;
+  --sidebar-primary: #55B88A;
+  --sidebar-primary-foreground: #10251A;
+  --sidebar-accent: #223A2D;
+  --sidebar-accent-foreground: #EDF5F0;
+  --sidebar-border: #304438;
+}
+html, body, button, input, select, textarea {
+  font-family: 'DM Sans', 'Noto Sans Devanagari', sans-serif;
+}
+body { background: var(--background); color: var(--foreground); }
+.app-workspace { background: var(--workspace) !important; }
+.app-topbar, .app-sidebar, nav[aria-label="Mobile navigation"], .mobile-tab-bar {
+  border-color: var(--border) !important;
+}
+.app-sidebar a[aria-current="page"],
+.mobile-tab-bar a[aria-current="page"],
+nav[aria-label="Mobile navigation"] a[aria-current="page"] {
+  color: var(--primary) !important;
+}
+.app-sidebar a[aria-current="page"] {
+  background: var(--secondary) !important;
+}
+:where(button, [role="button"], input, select, textarea):focus-visible {
+  outline-color: var(--ring);
+}
+/* Keep Auraluxe's dedicated checkout palette burgundy and ivory. */
+.pos-billing-checkout {
+  --primary: #701F35;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F6EDF0;
+  --secondary-foreground: #4A1728;
+  --accent: #F6EDF0;
+  --accent-foreground: #4A1728;
+  --ring: #9B6879;
+}
+
