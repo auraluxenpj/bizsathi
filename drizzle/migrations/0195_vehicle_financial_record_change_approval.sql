@@ -52,6 +52,7 @@ AS $function$
 DECLARE
   kind text;
   capability record;
+  capability_found boolean;
   req public.record_change_requests%ROWTYPE;
   decision_row public.record_change_decisions%ROWTYPE;
   old_json jsonb:=to_jsonb(OLD);
@@ -62,7 +63,8 @@ BEGIN
   SELECT * INTO capability FROM record_change_private.vehicle_financial_execution_context c
   WHERE c.backend_pid=pg_backend_pid() AND c.transaction_id=txid_current()
     AND c.source_kind=kind AND c.source_id=OLD.id AND c.actor_id=auth.uid();
-  IF NOT FOUND AND kind='loan'
+  capability_found:=FOUND;
+  IF NOT capability_found AND kind='loan'
      AND OLD.disbursement_voucher_id IS NULL
      AND NEW.disbursement_voucher_id IS NOT NULL
      AND OLD.disbursement_posted_at IS NULL
@@ -83,7 +85,7 @@ BEGIN
     -- voucher-link fields after inserting its matching immutable link.
     RETURN NEW;
   END IF;
-  IF NOT FOUND THEN RAISE EXCEPTION 'Vehicle financial records can only be changed through approved requests' USING ERRCODE='42501'; END IF;
+  IF NOT capability_found THEN RAISE EXCEPTION 'Vehicle financial records can only be changed through approved requests' USING ERRCODE='42501'; END IF;
   SELECT * INTO req FROM public.record_change_requests WHERE id=capability.request_id;
   SELECT * INTO decision_row FROM public.record_change_decisions
   WHERE request_id=capability.request_id AND decision='approved';
