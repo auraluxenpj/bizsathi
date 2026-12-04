@@ -67,3 +67,13 @@ The approval engine is partially present in staging but is not reproducible from
 - Registered the existing SQL migrations 0180–0184 in `drizzle/migrations/meta/_journal.json` without executing them against any database.
 - Added a CI guard that fails if any migration in the reconciled 0180+ sequence lacks a matching journal tag. Historical pre-0180 migration files are not all journaled.
 - The isolated SQL workflow passed on commit `a4b831e1d422019aa0dfb108ec048e974f4425fd`: the 0180+ journal guard, complete ordered migration replay and all Stage 1/2 SQL security tests succeeded.
+
+
+## Vehicle Management verification update — 2026-12-04
+
+- Added `0185_vehicle_odometer_rollup.sql`: new activity odometer readings advance the vehicle master odometer; lower historical readings do not roll it back.
+- Added regression assertions for both behaviors in `supabase/tests/vehicle_accounting_integration.sql`.
+- Registered migration 0185 in the Drizzle journal.
+- On commit `40380915e480591662b6b2b2a28d8c57fcf36b33`, CI, Cloudflare migration/package validation, and isolated SQL security validation all completed successfully. The SQL workflow replayed the ordered repository migrations in a disposable database and passed the Stage 1/2 SQL regression suite.
+- The connected staging Supabase branch `main` reports `MIGRATIONS_FAILED`; the project migration history has no vehicle migrations and the public schema has no vehicle tables. Staging was inspected read-only; no database changes were made.
+- Vehicle Management PR #316 remains open and draft. Staging workflow verification and production release remain pending. Do not merge or deploy until staging migration history is reconciled and the vehicle user workflows are verified.
