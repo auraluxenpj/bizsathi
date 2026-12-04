@@ -1,0 +1,68 @@
+# BizSathi PWA offline capability plan
+
+## Current boundary
+
+This work is deliberately staged. The service worker may cache only public, same-origin build assets and the public offline fallback. It must not cache authenticated HTML, Supabase responses, API/server-function responses, OAuth callbacks, private files, or tenant/business records.
+
+The network indicator reports browser connectivity only. It does not claim that BizSathi has synchronized with the server.
+
+The existing interrupted-connectivity POS feature is separate: it stores encrypted, account/business/branch-scoped local drafts in IndexedDB after an authenticated POS has been prepared online. These drafts are not invoices, stock reservations, payments, or accounting postings. They require the existing authenticated review and server posting path when connectivity returns. Do not automatically replay financial work.
+
+## Delivery stages
+
+### Stage A — safe PWA foundation
+
+- Keep the install manifest and service-worker registration.
+- Cache only public shell-independent build assets and the public offline fallback.
+- Show explicit Online / Offline status without implying sync.
+- On failed navigation, show the branded offline page rather than cached personalized HTML.
+- Test that POST, auth, API, RPC, storage and navigation HTML are never placed in a shared cache.
+- Keep this stage isolated in a pull request; do not deploy to the live worker without approval.
+
+### Stage B — offline reopening architecture
+
+The current TanStack Start application uses authenticated server-rendered routes and server functions. A generic navigation fallback cannot safely replay a personalized HTML response offline. A full offline launch therefore needs a deliberately designed client-rendered offline entry point or equivalent generated PWA shell, not a cache-first rule for authenticated pages.
+
+Before implementation:
+1. Identify the supported PWA build integration for the current TanStack Start + Cloudflare Vite build and confirm it works in the production Worker output.
+2. Produce a minimal static client shell that contains no user, business, branch, permission or session data.
+3. Ensure the shell can load its exact versioned JS/CSS assets from cache and displays an offline-safe route.
+4. Keep login, password recovery, OAuth and server functions online-only.
+5. Verify install, first online launch, offline close/reopen, deep-link refresh, update activation and rollback in a published isolated test environment.
+
+Do not claim full offline reopening until these browser checks pass.
+
+### Stage C — scoped offline read data
+
+Only after the shell is proven, define a minimum data projection for explicitly supported modules. Each cache must be encrypted at rest and scoped to the authenticated user, business and active branch. It must have a visible last-updated time, freshness/expiry rules, storage-quota handling and a clear stale-data warning.
+
+Revalidate identity, membership, branch access and permissions with the server before any online operation. Lock decrypted data on sign-out, account/business/branch switch, explicit lock and session expiry. Never treat a cached permission decision as authorization.
+
+Do not cache the entire trading ledger, customer personal details, private documents or financial reports by default.
+
+### Stage D — controlled offline workflows
+
+Enable modules one at a time, starting with low-risk drafts. Every workflow must define:
+- the exact local data and allowed offline actions;
+- durable encrypted storage and recovery behaviour;
+- idempotency identifiers and duplicate-submit protection;
+- server-side authorization and validation on reconnect;
+- stale-data, stock, tax, accounting-period and concurrent-edit conflict handling;
+- user review before any write is submitted;
+- audit trail and explicit status for queued, blocked, submitted, confirmed and failed work.
+
+Invoices, payments, stock movements, accounting postings, approvals, access changes and other high-impact actions must not be treated as complete while offline. Keep their existing authenticated server-side transaction and approval controls.
+
+## Acceptance criteria for full offline PWA
+
+- A user who has completed a successful online setup can close and reopen the installed PWA without a network connection and reach the safe client shell.
+- No authenticated HTML, tokens, API responses or private business records are present in shared service-worker caches.
+- Previously cached tenant data is available only after the correct local unlock and only within its user/business/branch scope.
+- Sign-out and identity/scope changes lock decrypted data and cannot expose another account's cache.
+- Reconnect performs server revalidation and conflict review; it never silently posts queued financial operations.
+- Tests cover offline launch, deep links, asset version changes, storage failure/eviction, cross-account isolation, revoked access, concurrent tabs, duplicate retries and uncertain server responses.
+- Live verification is performed on an isolated published Worker before any production rollout.
+
+## Current status
+
+Stage A is under review in PR #324. Its CI and Cloudflare package validation have passed. The PR is not merged and has not been deployed. Stages B–D are not implemented or verified. No production database schema or business data changes are part of this plan.
