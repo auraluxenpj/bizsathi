@@ -87,11 +87,17 @@ BEGIN
   ASSERT (SELECT count(*) FROM public.record_change_executions WHERE request_id=edit_request_id AND outcome='executed')=1,
     'Exactly one successful execution evidence row is recorded';
 
-  -- Approved deactivation is a reversible business status change, not a hard delete.
+  -- The requester creates the deactivation request; the independent reviewer approves it.
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
+  SET LOCAL ROLE authenticated;
   deactivate_request_id:=public.request_party_record_change(
     v_business_id,deactivation_customer_id,'delete',NULL,
     'Customer record is no longer active','party-deactivate-key-'||deactivation_customer_id
   );
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',reviewer_id,'role','authenticated')::text,true);
+  SET LOCAL ROLE authenticated;
   deactivate_decision_id:=public.decide_record_change_request(
     deactivate_request_id,'approved','Independent reviewer approved deactivation'
   );
