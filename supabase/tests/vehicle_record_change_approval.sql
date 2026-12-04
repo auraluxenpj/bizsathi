@@ -9,8 +9,8 @@ BEGIN
   WHERE scope_kind='business' AND domain_code='vehicles'
     AND action_code IN ('vehicle_edit','vehicle_deactivate','driver_edit','driver_deactivate')
     AND operation IN ('edit','delete') AND permission_key='expenses.edit'
-    AND is_active=false;
-  ASSERT action_count=4, 'All four vehicle/driver approval actions are registered but inactive';
+    AND is_active=true;
+  ASSERT action_count=4, 'All four verified vehicle/driver approval actions are active';
 
   ASSERT to_regprocedure('public.request_vehicle_record_change(uuid,text,uuid,text,jsonb,text,text)') IS NOT NULL,
     'Vehicle/driver approval request adapter exists';
@@ -52,10 +52,8 @@ BEGIN
   ASSERT NOT has_table_privilege('authenticated','public.record_change_executions','INSERT'),
     'Execution evidence is written only through domain adapters';
 
-  ASSERT NOT EXISTS (
-    SELECT 1 FROM public.record_change_action_registry
-    WHERE scope_kind='business' AND domain_code='vehicles' AND is_active
-  ), 'No vehicle approval action is enabled before the UI and legacy-writer migration';
+  ASSERT (SELECT count(*) FROM public.record_change_action_registry WHERE scope_kind='business' AND domain_code='vehicles' AND is_active)=4,
+    'Only the four explicitly supported vehicle/driver actions are active';
 END
 $test$;
 ROLLBACK;
