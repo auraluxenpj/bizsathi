@@ -41,7 +41,7 @@ Do not claim full offline reopening until these browser checks pass.
 
 Only after the shell is proven, define a minimum data projection for explicitly supported modules. Each cache must be encrypted at rest and scoped to the authenticated user, business and active branch. It must have a visible last-updated time, freshness/expiry rules, storage-quota handling and a clear stale-data warning.
 
-Revalidate identity, membership, branch access and permissions with the server before any online operation. Lock decrypted data on sign-out, account/business/branch switch, explicit lock and session expiry. Never treat a cached permission decision as authorization.
+Revalidate identity, membership, branch access and permissions with the server before any online operation. Lock decrypted data on sign-out, account/business/branch switch, explicit lock and session expiry. Propagate lock-only signals to other same-origin tabs; never broadcast account identifiers, branch identifiers, keys or draft data. Never treat a cached permission decision as authorization.
 
 Do not cache the entire trading ledger, customer personal details, private documents or financial reports by default.
 
@@ -65,7 +65,7 @@ Invoices, payments, stock movements, accounting postings, approvals, access chan
 - A user who has completed a successful online setup can close and reopen the installed PWA without a network connection and reach the safe client shell.
 - No authenticated HTML, tokens, API responses or private business records are present in shared service-worker caches.
 - Previously cached tenant data is available only after the correct local unlock and only within its user/business/branch scope.
-- Sign-out and identity/scope changes lock decrypted data and cannot expose another account's cache.
+- Sign-out and identity/scope changes lock decrypted data in every open same-origin tab and cannot expose another account's cache.
 - Reconnect performs server revalidation and conflict review; it never silently posts queued financial operations.
 - POS offline drafting is blocked when its encrypted product/price/stock snapshot is older than 12 hours; existing drafts remain retained and reviewable.
 - Tests cover offline launch, deep links, asset version changes, storage failure/eviction, cross-account isolation, revoked access, concurrent tabs, duplicate retries and uncertain server responses.
@@ -73,4 +73,4 @@ Invoices, payments, stock movements, accounting postings, approvals, access chan
 
 ## Current status
 
-Stage A implementation is in draft PR #324. Stage B shell work is isolated in draft PR #325. Initial Stage C POS cache freshness safeguards are being developed in a stacked draft PR. No stage has been merged or deployed to production. No production database schema or business data changes are part of this plan.
+Stage A implementation is in draft PR #324. Stage B shell work is isolated in draft PR #325. Initial Stage C POS cache freshness safeguards are in draft PR #326. Cross-tab lock propagation is isolated in draft PR #327. No stage has been merged or deployed to production. No production database schema or business data changes are part of this plan.
