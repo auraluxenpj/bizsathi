@@ -31,7 +31,13 @@ BEGIN
  PERFORM public.set_financial_period_status(period,'closed');rejected:=false;BEGIN PERFORM public.post_commerce_document(req);EXCEPTION WHEN raise_exception THEN rejected:=true;END;ASSERT rejected,'Closed period denies queued sale';PERFORM public.set_financial_period_status(period,'open');
  rejected:=false;BEGIN PERFORM public.post_commerce_document(req||jsonb_build_object('lines',jsonb_build_array(jsonb_build_object('variantId',variant,'quantity',6,'price',100))));EXCEPTION WHEN raise_exception THEN rejected:=true;END;ASSERT rejected,'Insufficient stock denies queued sale';
  PERFORM set_config('request.jwt.claims',json_build_object('sub',staff_id,'role','authenticated')::text,true);PERFORM public.post_commerce_document(req);PERFORM public.post_commerce_document(req);
- ASSERT(SELECT count(*)FROM public.commerce_documents WHERE id=sale_id)=1,'Reconnect retries post once';ASSERT((SELECT coalesce(sum(quantity),0)FROM public.stock_movements WHERE business_id=business AND branch_id=br AND variant_id=variant)+(SELECT coalesce(sum(quantity),0)FROM public.commerce_stock_movements WHERE business_id=business AND branch_id=br AND variant_id=variant))=3,'Reconnect stock deducted once';ASSERT(SELECT sum(debit)-sum(credit)FROM public.commerce_journal_entries WHERE source_id=sale_id)=0,'Reconnect journal balances';
+ ASSERT(SELECT count(*)FROM public.commerce_documents WHERE id=sale_id)=1,'Reconnect retries post once';ASSERT((SELECT coalesce(sum(quantity),0)FROM public.stock_movements WHERE business_id=business AND branch_id=br AND variant_id=variant)+(SELECT coalesce(sum(quantity),0)FROM public.commerce_stock_movements WHERE business_id=business AND branch_id=br AND variant_id=variant))=3,'Reconnect stock deducted once';
+ -- Journal visibility is accountant/owner-only; verify the ledger as the owner, not the staff poster.
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
+ ASSERT( (SELECT count(*) FROM public.commerce_journal_entries WHERE source_id=sale_id)>0
+   AND (SELECT coalesce(sum(debit),0)-coalesce(sum(credit),0) FROM public.commerce_journal_entries WHERE source_id=sale_id)=0,
+   'Reconnect journal balances');
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',staff_id,'role','authenticated')::text,true);
  rejected:=false;BEGIN PERFORM public.post_commerce_document(req||jsonb_build_object('reference','Changed'));EXCEPTION WHEN raise_exception THEN rejected:=true;END;ASSERT rejected,'Changed uncertain request denied';
  RESET ROLE;SET CONSTRAINTS ALL IMMEDIATE;
 END $test$;
