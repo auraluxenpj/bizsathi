@@ -20,7 +20,7 @@ This branch reconstructs the shared approval engine as tracked source from the r
 
 The implementation is not a universal correction workflow. The party and quotation adapters are now tracked; the source-domain request/execution adapters for bill gallery, product variants, returns, HR, rentals, receipts, vouchers, stock, payment accounts, vehicles, attachments and storefront synchronization are still missing from this branch. Their action rows remain inactive. Each domain needs its own validated payload contract, source-version check, dependency guard, business/branch/workspace scope check, handler, list/read resolver and regression suite.
 
-The staging database contains later domain-specific functions and triggers, but those SQL migration sources were not present in Git. This migration does not copy those later adapters into production-ready code from database introspection alone.
+The staging database contains later domain-specific functions and triggers, but those SQL migration sources were not present in Git. Migration 0186 now tracks the party request/list/decision/execution adapter as source, but deliberately leaves every party action inactive and does not install a global party-update trigger. Activating it safely requires migrating the customer/supplier UI and auditing every legacy and service-role writer first. This avoids either bypassing approval or breaking existing party updates. The staging-only quotation and bill-gallery adapters still need their own tracked source and regression suites.
 
 ## Validation and release
 
