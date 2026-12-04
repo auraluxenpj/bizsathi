@@ -694,6 +694,13 @@
       "when": 1796300027000,
       "tag": "0192_vehicle_odometer_guard_null_safe",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1796300028000,
+      "tag": "0193_vehicle_odometer_trigger_depth_guard",
+      "breakpoints": true
     }
   ]
 }
