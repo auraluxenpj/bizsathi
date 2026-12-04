@@ -17,7 +17,7 @@ if (!html.includes("/assets/")) {
 }
 // The root route is the public sign-in screen. A route-neutral shell must not
 // embed that page's form or any authenticated workspace content.
-if (/<form\\b/i.test(html) || /Sign in to continue to your business workspace/i.test(html)) {
+if (/<form\b/i.test(html) || /Sign in to continue to your business workspace/i.test(html)) {
   throw new Error("PWA shell contains route-specific sign-in UI instead of the pending shell");
 }
 for (const marker of ["Your BizSathi Nepal business and authorized branch overview", "Welcome back", "Total sales"]) {
