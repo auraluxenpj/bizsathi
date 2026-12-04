@@ -47,13 +47,8 @@ BEGIN
   INSERT INTO public.vehicle_loan_payments(business_id,loan_id,payment_date,amount,principal_component,interest_component,created_by)
   VALUES(b,loan_id,current_date,5000,4500,500,owner_id) RETURNING id INTO emi_id;
 
-  RESET ROLE;
-  UPDATE public.record_change_action_registry SET is_active=true
-  WHERE domain_code='vehicle_financials' AND action_code IN
-    ('activity_edit','activity_void','loan_edit','loan_void','emi_edit','emi_void');
   ASSERT (SELECT count(*) FROM public.record_change_action_registry WHERE domain_code='vehicle_financials' AND is_active)=6,
-    'All six staged vehicle financial actions are active inside this isolated test transaction';
-  SET LOCAL ROLE authenticated;
+    'All six vehicle financial approval actions are active';
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
   request_id:=public.request_vehicle_financial_record_change(
@@ -108,7 +103,7 @@ BEGIN
   -- Once an activity has a voucher link, even an approved edit request is refused.
   -- This fixture uses a posted record created in the separate accounting integration test.
   INSERT INTO public.vehicle_activity_logs(business_id,vehicle_id,activity_type,activity_date,amount,description,created_by)
-  VALUES(b,vehicle_id,'fuel',current_date,100,'Posted record fixture',owner_id) RETURNING id INTO activity_id;
+  VALUES(b,vehicle_id,'fuel',current_date,100,'Posted record fixture',reviewer_id) RETURNING id INTO activity_id;
   voucher_id:=public.post_vehicle_activity_voucher(b,activity_id,bank_id);
   ASSERT EXISTS(SELECT 1 FROM public.vehicle_accounting_links WHERE vehicle_accounting_links.activity_id=activity_id AND vehicle_accounting_links.voucher_id=voucher_id),
     'Posted activity fixture has a real accounting voucher link';
