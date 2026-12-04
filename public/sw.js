@@ -60,13 +60,13 @@ self.addEventListener("fetch", (event) => {
   if (!isBuildAsset && !isPwaAsset) return;
 
   event.respondWith(caches.match(request).then((cached) => {
-    const network = fetch(request).then((response) => {
+    if (cached) return cached;
+    return fetch(request).then((response) => {
       if (response.ok && response.type === "basic") {
         const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        return caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).then(() => response);
       }
       return response;
     });
-    return cached || network;
   }));
 });
