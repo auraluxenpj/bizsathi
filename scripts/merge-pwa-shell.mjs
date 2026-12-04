@@ -76,7 +76,7 @@ try {
     throw new Error("Production Worker entry changed while merging the PWA shell");
   }
 
-  const localAssetRefs = [...new Set(savedShellHtml.match(/\/assets\/[^"'\\s<>)]*/g) || [])];
+  const localAssetRefs = [...new Set(savedShellHtml.match(/\/assets\/[^"'\s<>)]*/g) || [])];
   if (localAssetRefs.length === 0) throw new Error("The shell does not reference any local application assets");
   for (const assetRef of localAssetRefs) {
     const cleanRef = assetRef.split(/[?#]/, 1)[0];
