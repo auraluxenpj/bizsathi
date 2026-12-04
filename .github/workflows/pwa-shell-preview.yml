@@ -23,6 +23,9 @@ jobs:
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_preview_placeholder
       SUPABASE_URL: https://preview-placeholder.supabase.co
       SUPABASE_PUBLISHABLE_KEY: sb_publishable_preview_placeholder
+      # cf previews deploy establishes isPreview=true; this flag selects the
+      # static shell without passing --mode through TanStack Start's CLI path.
+      BIZSATHI_PWA_SHELL_BUILD: "true"
       CF_SEND_TELEMETRY: "false"
     steps:
       - name: Check out main
@@ -63,7 +66,6 @@ jobs:
         run: |
           set -euo pipefail
           output="$("$RUNNER_TEMP/cf-cli/node_modules/.bin/cf" previews deploy \
-            --mode pwa-shell \
             --preview-name bizsathi-pwa-shell)"
           printf '%s\n' "$output" | tee "$RUNNER_TEMP/bizsathi-pwa-preview.json"
           preview_url="$(jq -r '.preview_urls[0] // .deployment_urls[0] // empty' "$RUNNER_TEMP/bizsathi-pwa-preview.json")"
