@@ -97,10 +97,10 @@ export function parseCatalogueCsv(text:string, businessId:string, googleSheetMod
    const rowSizes=r['sizes']?.trim() || (googleSheetMode&&explicitSizeList?explicit.split(',').map(value=>value.trim()).join(', '):'') || (googleSheetMode&&explicitIsSize?explicit:'') || (googleSheetMode&&sizeColumn?sizeColumn:'') || catalogueSizesForVariant(variantName,r['category']).join(', ');
    return {
      ...r,
-     product_name: (r['product_name']?.trim() || group || r['sku']?.trim() || ''),
-     product_name_supplied: !!r['product_name']?.trim() || !!group,
+     product_name: (group || r['product_name']?.trim() || r['sku']?.trim() || ''),
+     ...(googleSheetMode ? { product_name_supplied: !!r['product_name']?.trim() || !!group } : {}),
      variant_name:variantName,
-     variant_name_supplied: !!explicit || !!sizeColumn,
+     ...(googleSheetMode ? { variant_name_supplied: !!explicit || !!sizeColumn } : {}),
      sizes:rowSizes,
      sku: r['sku']?.trim() || '',
      model_code: r['model_code']?.trim() || '',
