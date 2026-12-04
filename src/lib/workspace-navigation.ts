@@ -13,60 +13,59 @@ export function isBillingStaff(can: (permission: string) => boolean) {
 export function shouldRedirectBillingStaff(pathname: string) { return pathname !== '/pos' && pathname !== '/rental'; }
 export const dashboardItem: WorkspaceItem = { name: 'Dashboard', to: '/dashboard', icon: LayoutDashboard };
 export const workspaceGroups: WorkspaceGroup[] = [
- { name: 'Sales & POS', icon: Receipt, items: [
-  { name: 'Barcode POS', to: '/pos', icon: ScanBarcode }, { name: 'Sale Invoices', to: '/sales', icon: Receipt },
+ { name: 'Sales', icon: Receipt, items: [
+  { name: 'Quick Billing (Barcode POS)', to: '/pos', icon: ScanBarcode }, { name: 'Sale Bills', to: '/sales', icon: Receipt },
   { name: 'Sale Returns', to: '/sales', search: { kind: 'sale_return' }, icon: RotateCcw },
   { name: 'Quotations & Estimates', to: '/quotations', icon: FileText },
   { name: 'Transaction Book', to: '/transactions', icon: ClipboardList, note: 'Search confirmed bills, payments and returns in one chronological register' },
  ] },
  { name: 'Purchases', icon: ShoppingCart, items: [
-  { name: 'Purchase Invoices', to: '/purchases', icon: ShoppingCart },
+  { name: 'Purchase Bills', to: '/purchases', icon: ShoppingCart },
   { name: 'Purchase Orders', to: '/purchase-orders', icon: ClipboardList },
   { name: 'Purchase Returns', to: '/purchases', search: { kind: 'purchase_return' }, icon: RotateCcw },
-  { name: 'Suppliers', to: '/contacts', search: { kind: 'supplier' }, icon: Truck },
+  
  ] },
- { name: 'Stock & Inventory', icon: Warehouse, items: [
+ { name: 'Products & Stock', icon: Warehouse, items: [
   { name: 'Products', to: '/products', icon: Package }, { name: 'Categories', to: '/categories', icon: FolderTree },
   { name: 'Brands', icon: Tag, unavailable: true },
   { name: 'Barcode Studio', to: '/products', search: { tool: 'barcode' }, icon: ScanBarcode },
-  { name: 'Physical Inventory Count', to: '/inventory', search: { tool: 'count' }, icon: ClipboardCheck, note: 'Scan barcodes or enter physical quantities, then save and submit the count' },
-  { name: 'Batch & Expiry', icon: Clock, unavailable: true }, { name: 'Stock Adjustments', to: '/inventory', search: { tool: 'adjust' }, icon: SlidersHorizontal },
+  { name: 'Count Stock', to: '/inventory', search: { tool: 'count' }, icon: ClipboardCheck, note: 'Scan barcodes or enter physical quantities, then save and submit the count' },
+  { name: 'Batch & Expiry', icon: Clock, unavailable: true }, { name: 'Correct Stock', to: '/inventory', search: { tool: 'adjust' }, icon: SlidersHorizontal },
   { name: 'Stocktake Sessions', icon: ClipboardCheck, unavailable: true }, { name: 'Quarantine & Disposal', to: '/inventory', search: { tool: 'dispose' }, icon: ShieldAlert, note: 'Disposal available; quarantine not available' },
  ] },
- { name: 'Customers & Loyalty', icon: Users, items: [
-  { name: 'Customers', to: '/parties', icon: Users }, { name: 'Customer Contacts', to: '/contacts', search: { kind: 'customer' }, icon: Users }, { name: 'Membership & Loyalty', to: '/membership', icon: Award },
+ { name: 'Customers & Suppliers', icon: Users, items: [
+  { name: 'Customers', to: '/parties', icon: Users }, { name: 'Suppliers', to: '/contacts', search: { kind: 'supplier' }, icon: Truck }, { name: 'Customer Contacts', to: '/contacts', search: { kind: 'customer' }, icon: Users }, { name: 'Membership & Loyalty', to: '/membership', icon: Award },
  ] },
- { name: 'Money Centre', icon: Wallet, items: [
+ { name: 'Money & Accounts', icon: Wallet, items: [
   { name: 'Cash Drawer', to: '/cash-counters', icon: Banknote }, { name: 'Cash & Bank Accounts', to: '/cash-bank', icon: Building2 },
-  { name: 'Operating Expenses', to: '/expenses', icon: Wallet }, report('Payment Vouchers', 'ledger', FileText, 'vouchers'),
-  report('Double-Entry & GL', 'ledger', Calculator),
+  { name: 'Operating Expenses', to: '/expenses', icon: Wallet }, report('Record Money Paid', 'ledger', FileText, 'vouchers'),
+  report('Detailed Accounts (Advanced)', 'ledger', Calculator),
   report('Cash & Bank Statement', 'cashbook', Banknote),
  ] },
  { name: 'Reporting', icon: BarChart3, items: [
   report('Customer Ledger', 'customer', Users), report('Supplier Ledger', 'supplier', Truck),
-  report('Net Profit P&L', 'profit', TrendingUp), report('Cost of Sale', 'sales', Calculator, 'cost'), report('Sale Detail', 'sales', Receipt),
-  report('Purchase Detail', 'purchases', ShoppingCart), report('Current Stock', 'valuation', Boxes), report('Low Stock & Reorder', 'lowstock', ListFilter), report('Stock Adjustment', 'stock', SlidersHorizontal),
+  report('Profit Report', 'profit', TrendingUp), report('Cost of Sale', 'sales', Calculator, 'cost'), report('Sale Detail', 'sales', Receipt),
+  report('Purchase Detail', 'purchases', ShoppingCart), report('Current Stock', 'valuation', Boxes), report('Low Stock', 'lowstock', ListFilter), report('Stock Adjustment', 'stock', SlidersHorizontal),
   report('Day Book', 'daybook', ClipboardList),
   report('Cash in Hand Statement', 'cash', Banknote),
   report('Bank & Wallet Statement', 'bank', Building2),
   report('Staff Activity', 'staff', UserCog),
  ] },
- { name: 'HR & People Management', icon: UserCog, items: [
-  { name: 'HR & People Management', to: '/hrm', icon: UserCog, note: 'Employee records, attendance, leave, shifts and payroll' },
+ { name: 'Staff & Team', icon: UserCog, items: [
+  { name: 'Staff & Attendance', to: '/hrm', icon: UserCog, note: 'Employee records, attendance, leave, shifts and payroll' },
   { name: 'Employees & Branch Access', to: '/businesses', search: { panel: 'users' }, icon: Users, note: 'Manage AURALUXE branches, employees and branch assignments' },
   { name: 'Roles & Permissions', to: '/businesses', search: { panel: 'roles' }, icon: ShieldCheck, note: 'Manage custom access roles, employee role assignments and position defaults' },
  ] },
- { name: 'Settings', icon: Settings, items: [
+ { name: 'Settings & Security', icon: Settings, items: [
   { name: 'Auraluxe & App Settings', to: '/sales', search: { panel: 'settings' }, icon: Settings },
- ] },
- { name: 'Property Management', icon: Building2, items: [
-  { name: 'Rental Property Management', to: '/rental', icon: Building2, note: 'Separate rental workspace for properties, tenants, rent, utilities and invoices' },
-  { name: 'Vehicle Management', to: '/vehicles', icon: CarFront, note: 'Manage vehicles, drivers, trips, fuel, EV charging and vehicle loans' },
- ] },
- { name: 'Security', icon: LockKeyhole, items: [
   { name: 'Security Findings', to: '/security', icon: ShieldAlert },
   { name: 'Review History', to: '/security-history', icon: ClipboardList },
  ] },
+ { name: 'Business Tools', icon: Building2, items: [
+  { name: 'Rental Property Management', to: '/rental', icon: Building2, note: 'Separate rental workspace for properties, tenants, rent, utilities and invoices' },
+  { name: 'Vehicle Management', to: '/vehicles', icon: CarFront, note: 'Manage vehicles, drivers, trips, fuel, EV charging and vehicle loans' },
+ ] },
+ /* legacy groups consolidated above */
 ];
 const selectors = ['view', 'focus', 'kind', 'tool', 'panel'];
 export function workspaceItemActive(item: WorkspaceItem, pathname: string, search: Record<string, unknown>) {
