@@ -51,7 +51,7 @@ BEGIN
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
   request_id:=public.request_vehicle_financial_record_change(
-    b,'activity',v_activity_id,'edit',jsonb_build_object('amount',2500,'description','Corrected fuel amount'),
+    b,'activity',activity_id,'edit',jsonb_build_object('amount',2500,'description','Corrected fuel amount'),
     'Correct the recorded fuel amount','vehicle-activity-edit-01');
   ASSERT public.can_read_record_change_request(request_id),'Requester can read own financial change request';
   ASSERT (SELECT source_snapshot->>'amount' FROM public.record_change_requests WHERE id=request_id)='2000.00',
@@ -61,7 +61,7 @@ BEGIN
   execution_id:=public.execute_vehicle_financial_record_change(request_id,'vehicle-financial-exec-01');
   ASSERT (SELECT outcome FROM public.record_change_executions WHERE id=execution_id)='executed',
     'Approved unposted activity edit executes';
-  ASSERT (SELECT amount FROM public.vehicle_activity_logs WHERE id=v_activity_id)=2500,
+  ASSERT (SELECT amount FROM public.vehicle_activity_logs WHERE id=activity_id)=2500,
     'Approved activity edit updates amount';
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
@@ -100,7 +100,7 @@ BEGIN
     'Voiding is soft and retains the source row';
 
   -- Once an activity has a voucher link, even an approved edit request is refused.
-  -- This fixture uses a posted record created in the separate accounting integration test.
+  -- This fixture posts a new activity through the production voucher RPC.
   INSERT INTO public.vehicle_activity_logs(business_id,vehicle_id,activity_type,activity_date,amount,description,created_by)
   VALUES(b,vehicle_id,'fuel',current_date,100,'Posted record fixture',reviewer_id) RETURNING id INTO activity_id;
   voucher_id:=public.post_vehicle_activity_voucher(b,activity_id,bank_id);
