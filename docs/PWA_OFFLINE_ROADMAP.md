@@ -77,4 +77,7 @@ Invoices, payments, stock movements, accounting postings, approvals, access chan
 
 ## Current status
 
-Stage A foundation, Stage B shell prototype, POS cache freshness safeguards, cross-tab lock propagation and storage-quota error handling have been merged to `main` through PRs #324–#328. Browser storage-persistence status reporting is isolated in the current draft PR. These changes have not been deployed to production. No production database schema or business data changes are part of this plan.
+- PRs #324–#332 are merged to `main`: safe PWA foundation, isolated SPA-shell prototype/build checks, POS cache freshness safeguards, cross-tab lock propagation, IndexedDB quota handling, browser storage-persistence reporting, service-worker cache-boundary tests, and service-worker install/activation lifecycle tests.
+- The current increment adds focused tests for public-shell cache rejection cases (non-basic responses, non-HTML/failed responses, missing marker, form/input content, visible personalized content) and confirms optional shell-fetch failure does not block service-worker installation.
+- The shell prototype and service-worker safeguards remain unverified in a published isolated Worker. Full offline close/reopen, deep-link, update and rollback browser checks are still outstanding.
+- No production deployment, production database schema change, or business-data change has been performed as part of this PWA work.
