@@ -9,9 +9,13 @@ import { publicCloudDefines } from "./lib/public-cloud-env";
 
 export default defineConfig((env: ConfigEnv) => {
   const publicEnv = loadEnv(env.mode, process.cwd(), "VITE_");
-  // This dedicated mode exists only to generate and inspect the static PWA shell.
+  // Keep the shell build opt-in. The preview CLI owns the preview context, but
+  // its TanStack Start command path rejects --mode, so CI selects the shell
+  // through this explicit environment flag instead.
   // Never bake the shell flags into the normal production Worker build.
-  const isPwaShellBuild = env.mode === "pwa-shell";
+  const isPwaShellBuild =
+    env.mode === "pwa-shell" ||
+    process.env.BIZSATHI_PWA_SHELL_BUILD === "true";
 
   return {
     define: {
