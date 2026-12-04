@@ -71,6 +71,13 @@ jobs:
           console.log(`Drizzle journal covers all ${files.length} SQL migration files.`);
           NODE
 
+      - name: Disable unused Inbucket service in the disposable test stack
+        run: |
+          cat >> supabase/config.toml <<'EOF'
+          [inbucket]
+          enabled = false
+          EOF
+
       - name: Start isolated local Supabase stack
         run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,inbucket
 
