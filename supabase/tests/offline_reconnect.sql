@@ -1,7 +1,7 @@
 -- Run ONLY in the isolated PostgreSQL test database; all records roll back.
 BEGIN;
 DO $test$
-DECLARE owner_id uuid:=gen_random_uuid();staff_id uuid:=gen_random_uuid();business uuid:='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01';br uuid;variant uuid;period uuid;req jsonb;sale_id uuid:=gen_random_uuid();rejected boolean;
+DECLARE owner_id uuid:=gen_random_uuid();staff_id uuid:=gen_random_uuid();business uuid:='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01';br uuid;variant uuid;period uuid;party uuid;req jsonb;sale_id uuid:=gen_random_uuid();rejected boolean;
 BEGIN
  INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)SELECT u,'offline+'||u||'@example.invalid',now(),'{}',now(),now()FROM unnest(ARRAY[owner_id,staff_id])u;
  -- Business creation is intentionally disabled for this single-workspace product.
@@ -11,13 +11,14 @@ BEGIN
  PERFORM public.seed_business_access_roles(business);
  INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
  VALUES(business,owner_id,'owner','active'),(business,staff_id,'staff','active');
+ INSERT INTO public.parties(business_id,kind,name)VALUES(business,'customer','Offline test customer')RETURNING id INTO party;
  PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
  SET LOCAL ROLE authenticated;
  INSERT INTO public.branches(business_id,code,name)VALUES(business,'LOCAL','Local')RETURNING id INTO br;
  INSERT INTO public.financial_periods(business_id,name,start_date,end_date)VALUES(business,'Open','2026-01-01','2026-12-31')RETURNING id INTO period;
  PERFORM public.save_catalogue_variant(business,'[{"product_name":"Test only","sku":"OFF","selling_price":100}]');SELECT id INTO variant FROM public.product_variants WHERE business_id=business;
  PERFORM public.post_stock_operation(business,gen_random_uuid(),variant,br,NULL,'opening',5,'OPEN','Test only');PERFORM public.set_branch_access(business,br,staff_id,true);
- req:=jsonb_build_object('businessId',business,'id',sale_id,'branchId',br,'periodId',period,'date','2026-10-27','kind','sale','status','confirmed','reference','LOCAL-1','lines',jsonb_build_array(jsonb_build_object('variantId',variant,'quantity',2,'price',100,'discount',0,'taxRate',0)),'payments',jsonb_build_array(jsonb_build_object('id',gen_random_uuid(),'method','bank','amount',200,'reference','LOCAL-1')));
+ req:=jsonb_build_object('businessId',business,'id',sale_id,'branchId',br,'periodId',period,'date','2026-10-27','kind','sale','status','confirmed','partyId',party,'mobile','9841234567','reference','LOCAL-1','lines',jsonb_build_array(jsonb_build_object('variantId',variant,'quantity',2,'price',100,'discount',0,'taxRate',0)),'payments',jsonb_build_array(jsonb_build_object('id',gen_random_uuid(),'method','bank','amount',200,'reference','LOCAL-1')));
  -- Reconnect must use current authority, not the previously cached grant.
  PERFORM public.set_branch_access(business,br,staff_id,false);PERFORM set_config('request.jwt.claims',json_build_object('sub',staff_id,'role','authenticated')::text,true);
  rejected:=false;BEGIN PERFORM public.post_commerce_document(req);EXCEPTION WHEN raise_exception THEN rejected:=true;END;ASSERT rejected,'Revoked branch denies queued confirmation';
