@@ -8,15 +8,17 @@ This branch reconstructs the shared approval engine as tracked source from the r
 
 - `0185_record_change_approval_foundation.sql`: action registry, request/decision/execution evidence tables, unique/idempotency constraints, queue indexes, RLS read policies, actor/authority guards, append-only triggers, fail-closed snapshot visibility and the decision RPC.
 - `0186_party_record_change_adapter.sql`: restores the party request, inbox, approval and execution handlers; requires an execution-context row for every existing-party update; records versioned before/after evidence; and uses inactive status instead of hard deletion.
+- `0187_quotation_record_change_adapter.sql`: restores quotation request, inbox, approval and execution handlers; enforces branch scope and optimistic revision checks; requires an approved transaction-bound capability for edits; and preserves the separate quotation-to-sale conversion capability.
 - On a clean install, the shared foundation seeds all nine known action keys as inactive. Migration 0186 activates only the five party actions after their request, decision, execution and read handlers are present. Bill-gallery, quotation, variant and other actions remain disabled until their adapters are tracked.
 - Registry seeding uses `ON CONFLICT DO NOTHING`, so replay against an already-populated database does not overwrite an existing activation flag or handler mapping.
 - `supabase/tests/record_change_approval_foundation.sql` tests independent review, self-approval denial, one final decision, append-only evidence, restricted client writes and fail-closed unknown-domain reads.
 - `supabase/tests/party_record_change_approval.sql` tests direct-update denial, idempotent requests/execution, approval, approved deactivation without hard deletion and cross-business rejection.
+- `supabase/tests/quotation_record_change_approval.sql` tests direct-edit denial, requester self-approval denial, independent approval, idempotent execution, revision advancement and the authorized quotation inbox.
 - The isolated SQL workflow runs both tests after ordered migration replay.
 
 ## Deliberately not included yet
 
-The implementation is not a universal correction workflow. The party adapter is now tracked; the source-domain request/execution adapters for quotations, bill gallery, product variants, returns, HR, rentals, receipts, vouchers, stock, payment accounts, vehicles, attachments and storefront synchronization are still missing from this branch. Their action rows remain inactive. Each domain needs its own validated payload contract, source-version check, dependency guard, business/branch/workspace scope check, handler, list/read resolver and regression suite.
+The implementation is not a universal correction workflow. The party and quotation adapters are now tracked; the source-domain request/execution adapters for bill gallery, product variants, returns, HR, rentals, receipts, vouchers, stock, payment accounts, vehicles, attachments and storefront synchronization are still missing from this branch. Their action rows remain inactive. Each domain needs its own validated payload contract, source-version check, dependency guard, business/branch/workspace scope check, handler, list/read resolver and regression suite.
 
 The staging database contains later domain-specific functions and triggers, but those SQL migration sources were not present in Git. This migration does not copy those later adapters into production-ready code from database introspection alone.
 
