@@ -23,13 +23,14 @@ describe('Catalogue preview identity matching', () => {
     { id: 'v1', sku: 'AL-1', model_code: 'M1', barcode: '123 456' },
     { id: 'v2', sku: 'AL-2', model_code: 'M2', barcode: '234567' },
     { id: 'v3', sku: 'AL-3', model_code: 'M2', barcode: '234567' },
+    { id: 'v4', sku: 'AL-4', model_code: 'M4', barcode: '456789' },
   ];
   it('prefers exact SKU and falls back to a unique model-code and barcode pair', () => {
     const matches = resolveCataloguePreviewMatches([
       { sku: ' al-1 ', model_code: 'WRONG', barcode: '999' },
-      { sku: 'NEW-SKU', model_code: 'm1', barcode: '123456' },
+      { sku: 'NEW-SKU', model_code: 'm4', barcode: '456 789' },
     ], existing);
-    expect(matches.map(item => item?.id ?? null)).toEqual(['v1', 'v1']);
+    expect(matches.map(item => item?.id ?? null)).toEqual(['v1', 'v4']);
   });
   it('does not resolve ambiguous pairs or rows without both fallback identifiers', () => {
     const matches = resolveCataloguePreviewMatches([
