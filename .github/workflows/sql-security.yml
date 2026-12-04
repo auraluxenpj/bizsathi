@@ -142,6 +142,7 @@ jobs:
             supabase/tests/quotation_record_change_approval.sql \
             supabase/tests/inventory_costing_security.sql \
             supabase/tests/cashier_rls.sql \
+            supabase/tests/offline_reconnect.sql \
             supabase/tests/website_inventory_reservations.sql \
             supabase/tests/auraluxe_catalogue_authority.sql \
             supabase/tests/auraluxe_catalogue_mapping_persistence.sql \
