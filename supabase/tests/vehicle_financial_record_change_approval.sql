@@ -6,7 +6,7 @@ DECLARE
   requester_id uuid:=gen_random_uuid();
   reviewer_id uuid:=gen_random_uuid();
   b uuid:='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01';
-  br uuid; vehicle_id uuid; activity_id uuid; loan_id uuid; emi_id uuid;
+  br uuid; per uuid; bank_id uuid; vehicle_id uuid; activity_id uuid; loan_id uuid; loan_no_payments uuid; emi_id uuid; voucher_id uuid;
   request_id uuid; decision_id uuid; execution_id uuid; denied boolean;
 BEGIN
   INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
@@ -31,23 +31,29 @@ BEGIN
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
   INSERT INTO public.branches(business_id,code,name) VALUES(b,'MAIN','Main') RETURNING id INTO br;
+  INSERT INTO public.financial_periods(business_id,name,start_date,end_date) VALUES(b,'Open',current_date-30,current_date+30) RETURNING id INTO per;
   INSERT INTO public.branch_memberships(business_id,branch_id,user_id,granted_by)
   VALUES(b,br,owner_id,owner_id),(b,br,requester_id,owner_id),(b,br,reviewer_id,owner_id);
   SET LOCAL ROLE authenticated;
+  bank_id:=public.create_payment_account(b,br,per,gen_random_uuid(),'Vehicle Test Bank','bank',0,current_date);
   INSERT INTO public.vehicle_records(business_id,branch_id,registration_number,make_model,created_by)
   VALUES(b,br,'BA 2 PA 9998','Approval Test Vehicle',owner_id) RETURNING id INTO vehicle_id;
   INSERT INTO public.vehicle_activity_logs(business_id,vehicle_id,activity_type,activity_date,amount,description,created_by)
   VALUES(b,vehicle_id,'fuel',current_date,2000,'Initial fuel',owner_id) RETURNING id INTO activity_id;
   INSERT INTO public.vehicle_loans(business_id,vehicle_id,lender,principal,annual_interest_rate,start_date,emi_amount,disbursement_method,created_by)
   VALUES(b,vehicle_id,'Test Lender',100000,10,current_date,5000,'direct_to_seller',owner_id) RETURNING id INTO loan_id;
+  INSERT INTO public.vehicle_loans(business_id,vehicle_id,lender,principal,annual_interest_rate,start_date,emi_amount,disbursement_method,created_by)
+  VALUES(b,vehicle_id,'Loan Without EMI',50000,8,current_date,2500,'direct_to_seller',owner_id) RETURNING id INTO loan_no_payments;
   INSERT INTO public.vehicle_loan_payments(business_id,loan_id,payment_date,amount,principal_component,interest_component,created_by)
   VALUES(b,loan_id,current_date,5000,4500,500,owner_id) RETURNING id INTO emi_id;
 
+  RESET ROLE;
   UPDATE public.record_change_action_registry SET is_active=true
   WHERE domain_code='vehicle_financials' AND action_code IN
     ('activity_edit','activity_void','loan_edit','loan_void','emi_edit','emi_void');
   ASSERT (SELECT count(*) FROM public.record_change_action_registry WHERE domain_code='vehicle_financials' AND is_active)=6,
     'All six staged vehicle financial actions are active inside this isolated test transaction';
+  SET LOCAL ROLE authenticated;
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
   request_id:=public.request_vehicle_financial_record_change(
@@ -78,14 +84,14 @@ BEGIN
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
   request_id:=public.request_vehicle_financial_record_change(
-    b,'loan',loan_id,'edit',jsonb_build_object('emi_amount',5100),
+    b,'loan',loan_no_payments,'edit',jsonb_build_object('emi_amount',2600),
     'Correct the scheduled EMI amount','vehicle-loan-edit-01');
   PERFORM set_config('request.jwt.claims',json_build_object('sub',reviewer_id,'role','authenticated')::text,true);
   PERFORM public.decide_record_change_request(request_id,'approved','Verified loan schedule');
   execution_id:=public.execute_vehicle_financial_record_change(request_id,'vehicle-financial-exec-03');
   ASSERT (SELECT outcome FROM public.record_change_executions WHERE id=execution_id)='executed',
     'Approved unposted loan edit executes';
-  ASSERT (SELECT emi_amount FROM public.vehicle_loans WHERE id=loan_id)=5100,
+  ASSERT (SELECT emi_amount FROM public.vehicle_loans WHERE id=loan_no_payments)=2600,
     'Approved loan edit updates EMI schedule';
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
@@ -103,8 +109,9 @@ BEGIN
   -- This fixture uses a posted record created in the separate accounting integration test.
   INSERT INTO public.vehicle_activity_logs(business_id,vehicle_id,activity_type,activity_date,amount,description,created_by)
   VALUES(b,vehicle_id,'fuel',current_date,100,'Posted record fixture',owner_id) RETURNING id INTO activity_id;
-  INSERT INTO public.vehicle_accounting_links(business_id,activity_id,voucher_id,created_by)
-  VALUES(b,activity_id,gen_random_uuid(),owner_id);
+  voucher_id:=public.post_vehicle_activity_voucher(b,activity_id,bank_id);
+  ASSERT EXISTS(SELECT 1 FROM public.vehicle_accounting_links WHERE activity_id=activity_id AND voucher_id=voucher_id),
+    'Posted activity fixture has a real accounting voucher link';
   PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
   denied:=false;
   BEGIN
