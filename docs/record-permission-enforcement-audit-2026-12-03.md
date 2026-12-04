@@ -177,3 +177,12 @@ The earlier "Required implementation pattern" language recommending direct edit/
 The shared workflow must not directly mutate arbitrary tables. Each record family requires an explicit server/database handler that rechecks business/branch scope, permissions, approval separation, current state/version, dependencies and idempotency. Pending and rejected requests are no-ops against source data. Approved changes are applied transactionally and append-only audited. Posted/ledger-impacting records remain immutable and must use their domain-specific reversal, return, void, adjustment or replacement handler.
 
 Coverage is not yet complete. The initial audit above remains a source-level inventory, not proof of universal enforcement. Before release, add a per-record-family matrix covering UI, server function, RPC, RLS/grants/triggers, lifecycle/dependencies, audit evidence and security tests. No universal completion claim is permitted until every user-creatable record family is mapped and tested.
+
+
+## Vehicle branch-boundary regression validation (2026-12-04)
+
+- PR #316 head `275c6ec730949e9eaa23243e28575602b04f45cf` adds `0184_vehicle_branch_scope_security.sql`.
+- Vehicle master, activity, loan, EMI and accounting-link visibility are constrained by the vehicle's accessible branch; inserts are checked against the same branch boundary. SECURITY DEFINER boolean helpers prevent related-table SELECT RLS from being an accidental prerequisite for child-row insert checks.
+- The SQL regression fixture includes an accountant with business-level expense permission but no membership in the vehicle's branch and asserts that this actor cannot read or create vehicle records, activity, loans or EMI payments.
+- Latest-head CI, Cloudflare migration/package validation, complete ordered migration replay in disposable local Supabase, and Stage 1/2 SQL security tests all passed.
+- Staging application and end-to-end staging verification remain blocked until staging's manually applied record-change migrations and tracked repository migration chain are reconciled. This validation did not mutate staging or production.
