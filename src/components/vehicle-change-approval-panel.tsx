@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
@@ -18,7 +18,7 @@ type Vehicle = {
 };
 type Driver = {
   id: string; full_name: string; phone: string | null;
-  licence_number: string | null; licence_expiry: string | null; notes?: string | null;
+  licence_number: string | null; licence_expiry: string | null; notes?: string | null; status: string;
 };
 type ApprovalRequest = {
   request_id: string; source_record_id: string; action_code: string; operation: string;
@@ -81,7 +81,7 @@ export function VehicleChangeApprovalPanel({businessId,userId,canEdit,vehicles,d
     });
   }
 
-  async function submitRequest(e:React.FormEvent) {
+  async function submitRequest(e:FormEvent) {
     e.preventDefault();
     if(!recordKind||!recordId)return;
     setBusy('request');
