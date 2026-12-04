@@ -76,12 +76,7 @@ CREATE POLICY vehicle_activity_logs_insert ON public.vehicle_activity_logs
   WITH CHECK (
     public.has_permission(business_id,'expenses.create')
     AND created_by=auth.uid()
-    AND EXISTS (
-      SELECT 1 FROM public.vehicle_records vr
-      WHERE vr.business_id=vehicle_activity_logs.business_id
-        AND vr.id=vehicle_activity_logs.vehicle_id
-        AND public.can_access_branch(vr.business_id,vr.branch_id)
-    )
+    AND public.can_access_vehicle(business_id,vehicle_id)
   );
 
 DROP POLICY IF EXISTS vehicle_loans_read ON public.vehicle_loans;
@@ -98,12 +93,7 @@ CREATE POLICY vehicle_loans_insert ON public.vehicle_loans
   WITH CHECK (
     public.has_permission(business_id,'expenses.create')
     AND created_by=auth.uid()
-    AND EXISTS (
-      SELECT 1 FROM public.vehicle_records vr
-      WHERE vr.business_id=vehicle_loans.business_id
-        AND vr.id=vehicle_loans.vehicle_id
-        AND public.can_access_branch(vr.business_id,vr.branch_id)
-    )
+    AND public.can_access_vehicle(business_id,vehicle_id)
   );
 
 DROP POLICY IF EXISTS vehicle_loan_payments_read ON public.vehicle_loan_payments;
@@ -120,15 +110,7 @@ CREATE POLICY vehicle_loan_payments_insert ON public.vehicle_loan_payments
   WITH CHECK (
     public.has_permission(business_id,'expenses.create')
     AND created_by=auth.uid()
-    AND EXISTS (
-      SELECT 1
-      FROM public.vehicle_loans vl
-      JOIN public.vehicle_records vr
-        ON vr.business_id=vl.business_id AND vr.id=vl.vehicle_id
-      WHERE vl.business_id=vehicle_loan_payments.business_id
-        AND vl.id=vehicle_loan_payments.loan_id
-        AND public.can_access_branch(vr.business_id,vr.branch_id)
-    )
+    AND public.can_access_vehicle_loan(business_id,loan_id)
   );
 
 DROP POLICY IF EXISTS vehicle_accounting_links_read ON public.vehicle_accounting_links;
