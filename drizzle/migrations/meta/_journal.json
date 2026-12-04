@@ -603,6 +603,41 @@
       "when": 1796300014000,
       "tag": "0178_revoke_client_truncate_schema_wide",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1796300015000,
+      "tag": "0180_guard_tagged_payment_account_rpcs",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1796300016000,
+      "tag": "0181_vehicle_management_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1796300017000,
+      "tag": "0182_vehicle_accounting_integration",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1796300018000,
+      "tag": "0183_vehicle_loan_accounting",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1796300019000,
+      "tag": "0184_vehicle_branch_scope_security",
+      "breakpoints": true
     }
   ]
 }
