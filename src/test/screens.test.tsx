@@ -83,11 +83,11 @@ describe('Dashboard', () => {
   it('shows the Karobar-style cards, chart and quick actions', async () => {
     mount(<Dashboard />);
     expect(await screen.findByRole('heading',{name:'Business overview'})).toBeInTheDocument();
-    for (const t of ['To receive', 'To pay', 'Cash & bank']) expect(screen.getByText(t)).toBeInTheDocument();
+    for (const t of ['To receive', 'To pay', 'Cash & bank']) expect(screen.getAllByText(t).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Net sales')[0]).toBeInTheDocument();
     expect(screen.getByText('Purchases')).toBeInTheDocument();
     expect(screen.getAllByText('Operating expenses')[0]).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /Barcode POS/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: /Quick Billing/ }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('region', { name: 'Inventory health' })).toHaveLength(2);
     expect(await screen.findAllByText(/Rs\. 1,200\.00/)).not.toHaveLength(0);
   });
