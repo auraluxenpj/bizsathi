@@ -66,4 +66,4 @@ The approval engine is partially present in staging but is not reproducible from
 
 - Registered the existing SQL migrations 0180–0184 in `drizzle/migrations/meta/_journal.json` without executing them against any database.
 - Added a CI guard that fails if any migration in the reconciled 0180+ sequence lacks a matching journal tag. Historical pre-0180 migration files are not all journaled.
-- The next isolated SQL workflow run must pass this guard and the full migration replay before the correction is considered validated.
+- The isolated SQL workflow passed on commit `a4b831e1d422019aa0dfb108ec048e974f4425fd`: the 0180+ journal guard, complete ordered migration replay and all Stage 1/2 SQL security tests succeeded.
