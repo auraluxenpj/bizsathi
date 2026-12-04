@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { useCan } from '@/lib/permission-checklist';
+import { VehicleChangeApprovalPanel } from '@/components/vehicle-change-approval-panel';
 import type { ReactNode } from 'react';
 import { CarFront, Fuel, Plus, Users, Wallet } from 'lucide-react';
 
@@ -25,6 +26,7 @@ export function VehicleWorkspace(){
  const businessId=businesses.find(b=>b.id===selectedBusinessId)?.id??businesses[0]?.id??'';
  const client=useQueryClient();
  const canCreate=useCan(businessId)('expenses.create');
+ const canEdit=useCan(businessId)('expenses.edit');
  const load=useServerFn(getVehicleWorkspace), addVehicle=useServerFn(saveVehicle), addDriver=useServerFn(saveVehicleDriver), addActivity=useServerFn(saveVehicleActivity), addLoan=useServerFn(saveVehicleLoan), addPayment=useServerFn(recordVehicleLoanPayment), postActivity=useServerFn(postVehicleActivityVoucher), postLoanDisbursement=useServerFn(postVehicleLoanDisbursement), postLoanEmi=useServerFn(postVehicleLoanEmiVoucher);
  const q=useQuery({queryKey:['vehicle-workspace',businessId],queryFn:()=>load({data:{businessId}}),enabled:!!businessId,retry:false});
  const [tab,setTab]=useState('summary');
