@@ -7,35 +7,35 @@
 CREATE OR REPLACE FUNCTION public.can_access_vehicle(_business_id uuid,_vehicle_id uuid)
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
-AS $
+AS $fn$
   SELECT auth.uid() IS NOT NULL AND EXISTS (
     SELECT 1 FROM public.vehicle_records vr
     WHERE vr.business_id=_business_id AND vr.id=_vehicle_id
       AND public.can_access_branch(vr.business_id,vr.branch_id)
   )
-$;
+$fn$;
 
 CREATE OR REPLACE FUNCTION public.can_access_vehicle_loan(_business_id uuid,_loan_id uuid)
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
-AS $
+AS $fn$
   SELECT auth.uid() IS NOT NULL AND EXISTS (
     SELECT 1 FROM public.vehicle_loans vl
     WHERE vl.business_id=_business_id AND vl.id=_loan_id
       AND public.can_access_vehicle(vl.business_id,vl.vehicle_id)
   )
-$;
+$fn$;
 
 CREATE OR REPLACE FUNCTION public.can_access_vehicle_loan_payment(_business_id uuid,_payment_id uuid)
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
-AS $
+AS $fn$
   SELECT auth.uid() IS NOT NULL AND EXISTS (
     SELECT 1 FROM public.vehicle_loan_payments vp
     WHERE vp.business_id=_business_id AND vp.id=_payment_id
       AND public.can_access_vehicle_loan(vp.business_id,vp.loan_id)
   )
-$;
+$fn$;
 
 REVOKE ALL ON FUNCTION public.can_access_vehicle(uuid,uuid) FROM PUBLIC,anon;
 REVOKE ALL ON FUNCTION public.can_access_vehicle_loan(uuid,uuid) FROM PUBLIC,anon;
