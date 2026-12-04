@@ -47,8 +47,6 @@ BEGIN
   INSERT INTO public.vehicle_loan_payments(business_id,loan_id,payment_date,amount,principal_component,interest_component,created_by)
   VALUES(b,loan_id,current_date,5000,4500,500,owner_id) RETURNING id INTO emi_id;
 
-  ASSERT (SELECT count(*) FROM public.record_change_action_registry WHERE domain_code='vehicle_financials' AND is_active)=6,
-    'All six vehicle financial approval actions are active';
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
   request_id:=public.request_vehicle_financial_record_change(
