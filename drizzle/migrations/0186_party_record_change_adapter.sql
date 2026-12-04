@@ -15,38 +15,6 @@ CREATE TABLE IF NOT EXISTS record_change_private.party_change_execution_context 
 );
 REVOKE ALL ON record_change_private.party_change_execution_context FROM PUBLIC,anon,authenticated;
 
-CREATE OR REPLACE FUNCTION public.guard_party_approved_change()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path=''
-AS $function$
-BEGIN
-  IF NEW.id IS DISTINCT FROM OLD.id
-     OR NEW.business_id IS DISTINCT FROM OLD.business_id
-     OR NEW.kind IS DISTINCT FROM OLD.kind
-     OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
-    RAISE EXCEPTION 'Party identity, tenant, type and creation history are immutable';
-  END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM record_change_private.party_change_execution_context c
-    WHERE c.backend_pid=pg_backend_pid()
-      AND c.transaction_id=txid_current()
-      AND c.party_id=OLD.id
-      AND c.actor_id=auth.uid()
-  ) THEN
-    RAISE EXCEPTION 'Existing party records can only be changed through an approved request'
-      USING ERRCODE='42501';
-  END IF;
-  RETURN NEW;
-END;
-$function$;
-
-DROP TRIGGER IF EXISTS parties_approval_guard ON public.parties;
-CREATE TRIGGER parties_approval_guard
-BEFORE UPDATE ON public.parties
-FOR EACH ROW EXECUTE FUNCTION public.guard_party_approved_change();
-
 CREATE OR REPLACE FUNCTION public.guard_party_record_change_request_insert()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -400,19 +368,10 @@ BEGIN
 END;
 $function$;
 
--- Activate only the party actions whose request, decision, execution, guard and read adapters are now tracked.
-UPDATE public.record_change_action_registry
-SET is_active=true
-WHERE scope_kind='business' AND domain_code='parties'
-  AND (action_code,operation,handler_key,permission_key) IN (
-    ('customer_edit','edit','parties.customer.edit','customers.edit'),
-    ('customer_credit_limit_edit','edit','parties.customer.credit_limit','customers.edit'),
-    ('customer_delete','delete','parties.customer.deactivate','customers.delete'),
-    ('supplier_edit','edit','parties.supplier.edit','suppliers.edit'),
-    ('supplier_delete','delete','parties.supplier.deactivate','suppliers.delete')
-  );
+-- Party actions intentionally remain inactive until the client UI and all legacy
+-- party writers are migrated. This prevents both unapproved legacy writes and
+-- an abrupt outage caused by enabling a trigger before those writers are ready.
 
-REVOKE ALL ON FUNCTION public.guard_party_approved_change() FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.guard_party_record_change_request_insert() FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.guard_party_deactivation_decision_insert() FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.request_party_record_change(uuid,uuid,text,jsonb,text,text) FROM PUBLIC,anon;
