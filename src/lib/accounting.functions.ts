@@ -17,7 +17,7 @@ export const getAccountingReport=createServerFn({method:'GET'}).middleware([requ
    if((r.data?.length??0)<1000)break;
   }
  }
- let catalogueVariants:import('./business-reports').ItemListVariant[]=[];let categories:string[]=[];let itemListCanViewCosts=false;
+ const catalogueVariants:import('./business-reports').ItemListVariant[]=[];let categories:string[]=[];let itemListCanViewCosts=false;
  if(data.view==='itemlist'){
   const access=await context.supabase.rpc('has_permission',{_business:data.businessId,_perm:'other.purchase_price'});itemListCanViewCosts=!access.error&&access.data===true;
   const selectFields=`id,business_id,name,sku,barcode,unit,selling_price,mrp,wholesale_price,reorder_level,is_active,products!product_variants_business_id_product_id_fkey(category)${itemListCanViewCosts?',purchase_price':''}`;
