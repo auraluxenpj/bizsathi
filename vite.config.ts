@@ -9,15 +9,25 @@ import { publicCloudDefines } from "./lib/public-cloud-env";
 
 export default defineConfig((env: ConfigEnv) => {
   const publicEnv = loadEnv(env.mode, process.cwd(), "VITE_");
+  // This dedicated mode exists only to generate and inspect the static PWA shell.
+  // Never bake the shell flags into the normal production Worker build.
+  const isPwaShellBuild = env.mode === "pwa-shell";
 
   return {
-    define: publicCloudDefines(publicEnv),
+    define: {
+      ...publicCloudDefines(publicEnv),
+      ...(isPwaShellBuild ? {
+        "process.env.TSS_PRERENDERING": JSON.stringify("true"),
+        "process.env.TSS_SHELL": JSON.stringify("true"),
+      } : {}),
+    },
     plugins: [
       cloudflare(),
       tailwindcss(),
       tsconfigPaths(),
       tanstackStart({
         server: { entry: "server" },
+        ...(isPwaShellBuild ? { spa: { enabled: true } } : {}),
       }),
       react(),
     ],

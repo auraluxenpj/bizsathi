@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "deploy": "cf deploy --force",
-    "cf-typegen": "cf workers types"
+    "cf-typegen": "cf workers types",
+    "build:pwa-shell": "vite build --mode pwa-shell && node scripts/verify-pwa-shell.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1"

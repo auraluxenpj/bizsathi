@@ -44,3 +44,28 @@ jobs:
 
       - name: Build production application
         run: bun run build
+
+      - name: Preserve production Build Output
+        run: |
+          mkdir -p "$RUNNER_TEMP/bizsathi-production-output"
+          cp -a .cloudflare/output/v1/. "$RUNNER_TEMP/bizsathi-production-output/"
+
+      - name: Build and verify isolated PWA shell prototype
+        run: bun run build:pwa-shell
+
+      - name: Restore production output and merge public PWA shell
+        run: node scripts/merge-pwa-shell.mjs "$RUNNER_TEMP/bizsathi-production-output"
+
+      - name: Verify merged PWA shell artifact path
+        run: |
+          test -s .cloudflare/output/v1/workers/default/assets/_shell.html
+          echo "Verified merged shell:"
+          ls -lh .cloudflare/output/v1/workers/default/assets/_shell.html
+
+      - name: Upload isolated PWA shell for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: bizsathi-pwa-shell-review
+          path: .cloudflare/output/v1/workers/default/assets/_shell.html
+          if-no-files-found: error
+          retention-days: 3
