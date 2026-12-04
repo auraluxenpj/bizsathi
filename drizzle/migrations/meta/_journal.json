@@ -638,6 +638,27 @@
       "when": 1796300019000,
       "tag": "0184_vehicle_branch_scope_security",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1796300020000,
+      "tag": "0185_record_change_approval_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1796300021000,
+      "tag": "0186_party_record_change_adapter",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1796300022000,
+      "tag": "0187_quotation_record_change_adapter",
+      "breakpoints": true
     }
   ]
 }
