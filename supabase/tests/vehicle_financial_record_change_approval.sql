@@ -6,7 +6,7 @@ DECLARE
   requester_id uuid:=gen_random_uuid();
   reviewer_id uuid:=gen_random_uuid();
   b uuid:='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01';
-  br uuid; per uuid; bank_id uuid; vehicle_id uuid; activity_id uuid; loan_id uuid; loan_no_payments uuid; emi_id uuid; voucher_id uuid;
+  br uuid; per uuid; bank_id uuid; vehicle_id uuid; v_activity_id uuid; loan_id uuid; loan_no_payments uuid; emi_id uuid; v_voucher_id uuid;
   request_id uuid; decision_id uuid; execution_id uuid; denied boolean;
 BEGIN
   INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
@@ -39,7 +39,7 @@ BEGIN
   INSERT INTO public.vehicle_records(business_id,branch_id,registration_number,make_model,created_by)
   VALUES(b,br,'BA 2 PA 9998','Approval Test Vehicle',owner_id) RETURNING id INTO vehicle_id;
   INSERT INTO public.vehicle_activity_logs(business_id,vehicle_id,activity_type,activity_date,amount,description,created_by)
-  VALUES(b,vehicle_id,'fuel',current_date,2000,'Initial fuel',owner_id) RETURNING id INTO activity_id;
+  VALUES(b,vehicle_id,'fuel',current_date,2000,'Initial fuel',owner_id) RETURNING id INTO v_activity_id;
   INSERT INTO public.vehicle_loans(business_id,vehicle_id,lender,principal,annual_interest_rate,start_date,emi_amount,disbursement_method,created_by)
   VALUES(b,vehicle_id,'Test Lender',100000,10,current_date,5000,'direct_to_seller',owner_id) RETURNING id INTO loan_id;
   INSERT INTO public.vehicle_loans(business_id,vehicle_id,lender,principal,annual_interest_rate,start_date,emi_amount,disbursement_method,created_by)
@@ -50,7 +50,7 @@ BEGIN
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
   request_id:=public.request_vehicle_financial_record_change(
-    b,'activity',activity_id,'edit',jsonb_build_object('amount',2500,'description','Corrected fuel amount'),
+    b,'activity',v_activity_id,'edit',jsonb_build_object('amount',2500,'description','Corrected fuel amount'),
     'Correct the recorded fuel amount','vehicle-activity-edit-01');
   ASSERT public.can_read_record_change_request(request_id),'Requester can read own financial change request';
   ASSERT (SELECT source_snapshot->>'amount' FROM public.record_change_requests WHERE id=request_id)='2000.00',
@@ -60,7 +60,7 @@ BEGIN
   execution_id:=public.execute_vehicle_financial_record_change(request_id,'vehicle-financial-exec-01');
   ASSERT (SELECT outcome FROM public.record_change_executions WHERE id=execution_id)='executed',
     'Approved unposted activity edit executes';
-  ASSERT (SELECT amount FROM public.vehicle_activity_logs WHERE id=activity_id)=2500,
+  ASSERT (SELECT amount FROM public.vehicle_activity_logs WHERE id=v_activity_id)=2500,
     'Approved activity edit updates amount';
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
@@ -102,7 +102,7 @@ BEGIN
   -- This fixture uses a posted record created in the separate accounting integration test.
   INSERT INTO public.vehicle_activity_logs(business_id,vehicle_id,activity_type,activity_date,amount,description,created_by)
   VALUES(b,vehicle_id,'fuel',current_date,100,'Posted record fixture',reviewer_id) RETURNING id INTO activity_id;
-  voucher_id:=public.post_vehicle_activity_voucher(b,activity_id,bank_id);
+  voucher_id:=public.post_vehicle_activity_voucher(b,v_activity_id,bank_id);
   ASSERT EXISTS(SELECT 1 FROM public.vehicle_accounting_links WHERE vehicle_accounting_links.activity_id=activity_id AND vehicle_accounting_links.voucher_id=voucher_id),
     'Posted activity fixture has a real accounting voucher link';
   PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
