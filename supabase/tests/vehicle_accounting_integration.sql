@@ -4,6 +4,7 @@ DO $test$
 DECLARE
   owner_id uuid:=gen_random_uuid();
   staff_id uuid:=gen_random_uuid();
+  branchless_accountant_id uuid:=gen_random_uuid();
   b uuid:='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01';
   br uuid; per uuid; bank_id uuid; vehicle_id uuid;
   expense_id uuid:=gen_random_uuid(); income_id uuid:=gen_random_uuid(); trip_id uuid:=gen_random_uuid();
@@ -11,12 +12,13 @@ DECLARE
 BEGIN
   INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
   VALUES(owner_id,'vehicle-accounting+'||owner_id||'@example.invalid',now(),'{}',now(),now()),
-        (staff_id,'vehicle-accounting-staff+'||staff_id||'@example.invalid',now(),'{}',now(),now());
+        (staff_id,'vehicle-accounting-staff+'||staff_id||'@example.invalid',now(),'{}',now(),now()),
+        (branchless_accountant_id,'vehicle-accounting-branchless+'||branchless_accountant_id||'@example.invalid',now(),'{}',now(),now());
   INSERT INTO public.businesses(id,name,created_by) VALUES(b,'Vehicle Accounting Test',owner_id);
   INSERT INTO public.business_settings(business_id) VALUES(b);
   PERFORM public.seed_business_access_roles(b);
   INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
-  VALUES(b,owner_id,'admin','active'),(b,staff_id,'staff','active');
+  VALUES(b,owner_id,'admin','active'),(b,staff_id,'staff','active'),(b,branchless_accountant_id,'accountant','active');
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
   INSERT INTO public.branches(business_id,code,name) VALUES(b,'MAIN','Main') RETURNING id INTO br;
   INSERT INTO public.financial_periods(business_id,name,start_date,end_date)
@@ -86,6 +88,46 @@ BEGIN
   denied:=false;
   BEGIN PERFORM public.post_vehicle_activity_voucher(b,expense_id,gen_random_uuid()); EXCEPTION WHEN OTHERS THEN denied:=true; END;
   ASSERT denied,'An account outside the business cannot be used';
+
+  -- A business accountant without branch membership must not read or create
+  -- vehicle records for another branch, even though expenses.create is granted.
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',branchless_accountant_id,'role','authenticated')::text,true);
+  ASSERT public.has_permission(b,'expenses.create'),'Accountant fixture has the expected business permission';
+  ASSERT NOT public.can_access_branch(b,br),'Accountant fixture has no access to the vehicle branch';
+  ASSERT (SELECT count(*) FROM public.vehicle_records WHERE business_id=b)=0,'Branchless accountant cannot read vehicle master rows';
+  ASSERT (SELECT count(*) FROM public.vehicle_activity_logs WHERE business_id=b)=0,'Branchless accountant cannot read vehicle activity';
+  ASSERT (SELECT count(*) FROM public.vehicle_loans WHERE business_id=b)=0,'Branchless accountant cannot read vehicle loans';
+  ASSERT (SELECT count(*) FROM public.vehicle_loan_payments WHERE business_id=b)=0,'Branchless accountant cannot read EMI payments';
+  ASSERT (SELECT count(*) FROM public.vehicle_accounting_links WHERE business_id=b)=0,'Branchless accountant cannot read activity accounting links';
+  ASSERT (SELECT count(*) FROM public.vehicle_loan_accounting_links WHERE business_id=b)=0,'Branchless accountant cannot read loan accounting links';
+
+  denied:=false;
+  BEGIN
+    INSERT INTO public.vehicle_records(business_id,branch_id,registration_number,make_model,created_by)
+    VALUES(b,br,'BA 2 PA 1111','Unauthorized Vehicle',branchless_accountant_id);
+  EXCEPTION WHEN OTHERS THEN denied:=true; END;
+  ASSERT denied,'Branchless accountant cannot create a vehicle in an inaccessible branch';
+
+  denied:=false;
+  BEGIN
+    INSERT INTO public.vehicle_activity_logs(business_id,vehicle_id,activity_type,activity_date,amount,created_by)
+    VALUES(b,vehicle_id,'fuel','2026-10-27',100,branchless_accountant_id);
+  EXCEPTION WHEN OTHERS THEN denied:=true; END;
+  ASSERT denied,'Branchless accountant cannot create activity for an inaccessible vehicle';
+
+  denied:=false;
+  BEGIN
+    INSERT INTO public.vehicle_loans(business_id,vehicle_id,lender,principal,annual_interest_rate,start_date,emi_amount,created_by)
+    VALUES(b,vehicle_id,'Unauthorized Lender',10000,5,'2026-10-27',500,branchless_accountant_id);
+  EXCEPTION WHEN OTHERS THEN denied:=true; END;
+  ASSERT denied,'Branchless accountant cannot create a loan for an inaccessible vehicle';
+
+  denied:=false;
+  BEGIN
+    INSERT INTO public.vehicle_loan_payments(business_id,loan_id,payment_date,amount,principal_component,interest_component,created_by)
+    VALUES(b,loan_direct,'2026-10-27',100,80,20,branchless_accountant_id);
+  EXCEPTION WHEN OTHERS THEN denied:=true; END;
+  ASSERT denied,'Branchless accountant cannot create EMI records for an inaccessible vehicle';
 END $test$;
 ROLLBACK;
 \echo VEHICLE ACCOUNTING INTEGRATION TESTS PASSED
