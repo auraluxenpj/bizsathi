@@ -85,7 +85,7 @@ describe('service worker public-shell install boundary', () => {
     ['interactive form', safeShell.replace('</body>', '<form><button>Sign in</button></form></body>')],
     ['input control', safeShell.replace('</body>', '<input name="email"/></body>')],
     ['visible body content', safeShell.replace('<!-- app mounts here -->', '<main>Private dashboard</main>')],
-    ['missing body element', safeShell.replace(/<body>[\\s\\S]*?<\\/body>/, '')],
+    ['missing body element', safeShell.replace('<body><!-- app mounts here --><script>/* bootstrap */</script></body>', '<div>no body element</div>')],
   ])('does not cache a shell with %s', async (_label, html) => {
     const worker = installWorker(htmlResponse(html));
     await worker.install();
