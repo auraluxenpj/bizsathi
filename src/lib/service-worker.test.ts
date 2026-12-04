@@ -4,7 +4,7 @@ import {runInNewContext} from 'node:vm';
 import {afterEach,expect,it,vi} from 'vitest';
 
 type Listener=(event:any)=>void;
-const publicShellHtml='<html><head><meta name="bizsathi-pwa-shell" content="public-static-v1"/></head><body></body></html>';
+const publicShellHtml='<html><head></head><body></body></html>';
 function workerHarness(){
  const listeners=new Map<string,Listener>();
  const stores=new Map<string,Map<string,unknown>>();
@@ -33,7 +33,7 @@ function request(url:string,mode='cors',method='GET'){return {url,mode,method};}
 
 afterEach(()=>vi.restoreAllMocks());
 
-it('pre-caches public identity assets and only the marked empty app shell',async()=>{
+it('pre-caches public identity assets and only the empty public app shell',async()=>{
  const h=workerHarness();let completion:Promise<unknown>|undefined;
  h.listeners.get('install')?.({waitUntil:(p:Promise<unknown>)=>{completion=p;}});
  await completion;
@@ -42,7 +42,7 @@ it('pre-caches public identity assets and only the marked empty app shell',async
  expect(h.fetchMock).toHaveBeenCalledWith('/_shell.html',{cache:'reload'});
 });
 
-it('does not cache unmarked or user-rendered HTML as the public shell',async()=>{
+it('does not cache user-rendered HTML as the public shell',async()=>{
  const h=workerHarness();
  h.fetchMock.mockResolvedValueOnce({ok:true,type:'basic',headers:{get:()=> 'text/html'},clone(){return this;},text:async()=>'<html><body><main>Private workspace</main></body></html>'});
  let completion:Promise<unknown>|undefined;
