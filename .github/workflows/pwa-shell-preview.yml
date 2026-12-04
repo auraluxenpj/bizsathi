@@ -28,6 +28,11 @@ jobs:
       - name: Check out main
         uses: actions/checkout@v4
 
+      - name: Set up Node.js for Cloudflare CLI
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
@@ -54,7 +59,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(./node_modules/.bin/cf previews deploy \
+          output="$(npx --yes --package=cf@1.0.0-rc.7 cf previews deploy \
             --mode pwa-shell \
             --preview-name bizsathi-pwa-shell)"
           printf '%s\n' "$output" | tee "$RUNNER_TEMP/bizsathi-pwa-preview.json"
