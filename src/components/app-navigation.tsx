@@ -19,6 +19,7 @@ import { isBillingStaff, shouldRedirectBillingStaff, workspaceGroups, workspaceI
 import { validateReportSearch } from '@/lib/report-filters';
 import { dashboardKind } from '@/lib/dashboard-profile';
 import { ScreenLockButton } from '@/components/screen-lock';
+import { NetworkStatus } from '@/components/network-status';
 import './sutra-ui-refresh.css';
 import './karobar-global-ui.css';
 import './karobar-workflow-polish.css';
@@ -99,6 +100,7 @@ export function AppNavigation({ children, pathname }: { children: ReactNode; pat
     {can('sales.create') && <Button asChild className="hidden h-10 shrink-0 sm:inline-flex"><Link to="/sales" search={{ new: '1' }}><Plus className="size-4" />Sale</Link></Button>}</>}
     {!isRentalRoute && workspaceMenu}
     {isRentalRoute && businesses.data?.length ? <Button asChild variant="outline" size="sm" className="shrink-0"><Link to="/dashboard">Auraluxe</Link></Button> : null}
+    <NetworkStatus />
     <ScreenLockButton />
     <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="h-10 min-h-10 shrink-0 gap-2 px-1 sm:px-2" aria-label="Account menu"><span className="flex size-8 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-xs font-semibold uppercase text-primary">{avatar ? <img src={avatar} alt="" className="size-full object-cover" /> : person.slice(0, 1) || 'A'}</span><span className="hidden max-w-24 truncate text-xs font-medium md:block">{person}</span><ChevronDown className="hidden size-3 md:block" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">{!billingStaff && <DropdownMenuItem asChild><Link to="/profile">My account</Link></DropdownMenuItem>}<DropdownMenuItem onSelect={signOut}><LogOut className="size-4" />Sign out</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
    </div>
