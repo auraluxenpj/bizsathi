@@ -4,8 +4,11 @@ DO $test$
 DECLARE owner_id uuid:=gen_random_uuid();staff_id uuid:=gen_random_uuid();business uuid;br uuid;variant uuid;period uuid;req jsonb;sale_id uuid:=gen_random_uuid();rejected boolean;
 BEGIN
  INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)SELECT u,'offline+'||u||'@example.invalid',now(),'{}',now(),now()FROM unnest(ARRAY[owner_id,staff_id])u;
- SET LOCAL ROLE authenticated;PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
- business:=public.create_business('Isolated offline tests');PERFORM public.add_business_member(business,staff_id,'staff');
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
+ -- create_business EXECUTE is intentionally revoked from authenticated clients;
+ -- seed this synthetic fixture as the disposable database owner, then test as authenticated.
+ business:=public.create_business('Isolated offline tests');
+ SET LOCAL ROLE authenticated;PERFORM public.add_business_member(business,staff_id,'staff');
  INSERT INTO public.branches(business_id,code,name)VALUES(business,'LOCAL','Local')RETURNING id INTO br;
  INSERT INTO public.financial_periods(business_id,name,start_date,end_date)VALUES(business,'Open','2026-01-01','2026-12-31')RETURNING id INTO period;
  PERFORM public.save_catalogue_variant(business,'[{"product_name":"Test only","sku":"OFF","selling_price":100}]');SELECT id INTO variant FROM public.product_variants WHERE business_id=business;
