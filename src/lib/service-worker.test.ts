@@ -23,7 +23,7 @@ function workerHarness(){
   delete:vi.fn(async(name:string)=>stores.delete(name)),
  };
  const self={location:{origin:'https://bizsathi.example'},clients:{claim:vi.fn(async()=>{})},skipWaiting:vi.fn(async()=>{}),addEventListener:(name:string,listener:Listener)=>listeners.set(name,listener)};
- const fetchMock=vi.fn(async()=>({ok:true,type:'basic',clone(){return this;}}));
+ const fetchMock=vi.fn(async()=>({ok:true,type:'basic',headers:{get:()=> 'text/html'},clone(){return this;}}));
  const source=readFileSync(new URL('../../public/sw.js',import.meta.url),'utf8');
  runInNewContext(source,{self,caches,fetch:fetchMock,URL,Promise});
  return {listeners,caches,stores,fetchMock};
@@ -32,12 +32,13 @@ function request(url:string,mode='cors',method='GET'){return {url,mode,method};}
 
 afterEach(()=>vi.restoreAllMocks());
 
-it('pre-caches only the offline page and public PWA identity assets',async()=>{
+it('pre-caches only public identity assets and optionally caches the public app shell',async()=>{
  const h=workerHarness();let completion:Promise<unknown>|undefined;
  h.listeners.get('install')?.({waitUntil:(p:Promise<unknown>)=>{completion=p;}});
  await completion;
- const urls=[...h.stores.get('bizsathi-static-v3')!.keys()];
- expect(urls).toEqual(['/offline.html','/manifest.webmanifest','/icons/bizsathi-icon.svg','/brand/bizsathi-logo.svg']);
+ const store=h.stores.get('bizsathi-static-v4')!;
+ expect([...store.keys()]).toEqual(['/offline.html','/manifest.webmanifest','/icons/bizsathi-icon.svg','/brand/bizsathi-logo.svg','/_shell.html']);
+ expect(h.fetchMock).toHaveBeenCalledWith('/_shell.html',{cache:'reload'});
 });
 
 it('never intercepts POSTs or authenticated API, auth, storage and RPC requests',()=>{
@@ -56,9 +57,20 @@ it('never intercepts POSTs or authenticated API, auth, storage and RPC requests'
  }
 });
 
-it('uses the branded offline fallback only when a navigation request fails',async()=>{
- const h=workerHarness();const fallback={html:'offline page'};
- h.stores.set('bizsathi-static-v3',new Map([['/offline.html',fallback]]));
+it('prefers the cached public app shell when a navigation request fails',async()=>{
+ const h=workerHarness();
+ const shell={html:'public app shell'};
+ h.stores.set('bizsathi-static-v4',new Map([['/_shell.html',shell],['/offline.html',{html:'offline page'}]]));
+ h.fetchMock.mockRejectedValueOnce(new Error('offline'));
+ let response:Promise<unknown>|undefined;
+ h.listeners.get('fetch')?.({request:request('https://bizsathi.example/dashboard','navigate'),respondWith:(p:Promise<unknown>)=>{response=p;}});
+ await expect(response).resolves.toBe(shell);
+});
+
+it('falls back to the branded offline page when the app shell is not cached',async()=>{
+ const h=workerHarness();
+ const fallback={html:'offline page'};
+ h.stores.set('bizsathi-static-v4',new Map([['/offline.html',fallback]]));
  h.fetchMock.mockRejectedValueOnce(new Error('offline'));
  let response:Promise<unknown>|undefined;
  h.listeners.get('fetch')?.({request:request('https://bizsathi.example/dashboard','navigate'),respondWith:(p:Promise<unknown>)=>{response=p;}});
@@ -70,9 +82,9 @@ it('caches same-origin build assets without caching navigational HTML',async()=>
  h.listeners.get('fetch')?.({request:request('https://bizsathi.example/assets/app.js'),respondWith:(p:Promise<unknown>)=>{response=p;}});
  await response;
  expect(h.fetchMock).toHaveBeenCalledTimes(1);
- expect(h.stores.get('bizsathi-static-v3')?.has('https://bizsathi.example/assets/app.js')).toBe(true);
+ expect(h.stores.get('bizsathi-static-v4')?.has('https://bizsathi.example/assets/app.js')).toBe(true);
  let navigationIntercepted=false;
  h.listeners.get('fetch')?.({request:request('https://bizsathi.example/dashboard','navigate'),respondWith:()=>{navigationIntercepted=true;}});
  expect(navigationIntercepted).toBe(true);
- expect(h.stores.get('bizsathi-static-v3')?.has('https://bizsathi.example/dashboard')).toBe(false);
+ expect(h.stores.get('bizsathi-static-v4')?.has('https://bizsathi.example/dashboard')).toBe(false);
 });
