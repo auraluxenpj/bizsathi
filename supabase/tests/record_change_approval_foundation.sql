@@ -1,0 +1,91 @@
+-- Isolated disposable PostgreSQL only. All fixtures and decisions roll back.
+BEGIN;
+DO $test$
+DECLARE
+  requester_id uuid:=gen_random_uuid();
+  reviewer_id uuid:=gen_random_uuid();
+  business_id uuid:=gen_random_uuid();
+  request_id uuid:=gen_random_uuid();
+  decision_id uuid;
+  denied boolean;
+BEGIN
+  INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
+  VALUES
+    (requester_id,'record-change-requester+'||requester_id||'@example.invalid',now(),'{}',now(),now()),
+    (reviewer_id,'record-change-reviewer+'||reviewer_id||'@example.invalid',now(),'{}',now(),now());
+
+  INSERT INTO public.businesses(id,name,created_by)
+  VALUES(business_id,'Record Change Approval Test',requester_id);
+  INSERT INTO public.business_settings(business_id) VALUES(business_id);
+  PERFORM public.seed_business_access_roles(business_id);
+  INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
+  VALUES
+    (business_id,requester_id,'admin','active'),
+    (business_id,reviewer_id,'admin','active');
+
+  INSERT INTO public.record_change_action_registry
+    (scope_kind,domain_code,action_code,operation,handler_key,payload_version,permission_key,is_active)
+  VALUES
+    ('business','test','test_edit','edit','test.record.edit',1,'customers.edit',true);
+
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
+  INSERT INTO public.record_change_requests(
+    id,scope_kind,business_id,action_id,source_record_id,source_version,
+    operation,reason,source_snapshot,proposed_snapshot,requested_by,idempotency_key
+  )
+  SELECT request_id,'business',business_id,a.id,gen_random_uuid(),'v1',
+    'edit','Test request reason',jsonb_build_object('value','before'),
+    jsonb_build_object('value','after'),requester_id,'request-key-'||request_id
+  FROM public.record_change_action_registry a
+  WHERE a.scope_kind='business' AND a.domain_code='test' AND a.action_code='test_edit';
+
+  -- Domain-specific snapshot resolvers are mandatory: unknown domains fail closed.
+  ASSERT NOT public.can_read_record_change_request(request_id),
+    'Unknown record domains must not expose snapshots or approval evidence';
+
+  SET LOCAL ROLE authenticated;
+  denied:=false;
+  BEGIN
+    PERFORM public.decide_record_change_request(request_id,'approved','Requester cannot approve');
+  EXCEPTION WHEN insufficient_privilege THEN denied:=true;
+  END;
+  ASSERT denied,'Requester cannot approve their own request';
+
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',reviewer_id,'role','authenticated')::text,true);
+  SET LOCAL ROLE authenticated;
+  decision_id:=public.decide_record_change_request(request_id,'approved','Independent authority approved');
+  ASSERT decision_id IS NOT NULL,'Independent authorized reviewer can approve';
+
+  denied:=false;
+  BEGIN
+    PERFORM public.decide_record_change_request(request_id,'rejected','Second final decision');
+  EXCEPTION WHEN unique_violation THEN denied:=true;
+  END;
+  ASSERT denied,'A request can have only one final decision';
+
+  RESET ROLE;
+  denied:=false;
+  BEGIN
+    UPDATE public.record_change_requests SET reason='tampered reason' WHERE id=request_id;
+  EXCEPTION WHEN insufficient_privilege THEN denied:=true;
+  END;
+  ASSERT denied,'Request evidence cannot be updated';
+
+  denied:=false;
+  BEGIN
+    DELETE FROM public.record_change_decisions WHERE id=decision_id;
+  EXCEPTION WHEN insufficient_privilege THEN denied:=true;
+  END;
+  ASSERT denied,'Decision evidence cannot be deleted';
+
+  ASSERT NOT has_table_privilege('authenticated','public.record_change_action_registry','SELECT'),
+    'Action registry is not directly readable by authenticated clients';
+  ASSERT NOT has_table_privilege('authenticated','public.record_change_requests','INSERT'),
+    'Requests are inserted only through trusted domain adapters';
+  ASSERT NOT has_table_privilege('authenticated','public.record_change_executions','INSERT'),
+    'Executions are inserted only through trusted domain handlers';
+END
+$test$;
+ROLLBACK;
+\echo RECORD CHANGE APPROVAL FOUNDATION TESTS PASSED
