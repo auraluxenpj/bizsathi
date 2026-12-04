@@ -7,6 +7,7 @@ DECLARE
   reviewer_id uuid:=gen_random_uuid();
   v_business_id uuid:='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01';
   branch_id uuid;
+  period_id uuid;
   party_id uuid;
   variant_id uuid;
   quotation_id uuid:=gen_random_uuid();
@@ -17,6 +18,7 @@ DECLARE
   decision_id uuid;
   execution_id uuid;
   execution_retry_id uuid;
+  sale_id uuid;
   denied boolean;
 BEGIN
   INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
@@ -54,6 +56,8 @@ BEGIN
     (v_business_id,branch_id,owner_id,owner_id),
     (v_business_id,branch_id,requester_id,owner_id),
     (v_business_id,branch_id,reviewer_id,owner_id);
+  INSERT INTO public.financial_periods(business_id,name,start_date,end_date)
+  VALUES(v_business_id,'Open','2026-01-01','2026-12-31') RETURNING id INTO period_id;
   INSERT INTO public.parties(business_id,kind,name,phone,address)
   VALUES(v_business_id,'customer','Quotation Customer','9812345678','Test Address')
   RETURNING id INTO party_id;
@@ -62,6 +66,7 @@ BEGIN
   SELECT id INTO variant_id FROM public.product_variants
   WHERE business_id=v_business_id AND sku='QA-QUOTATION-01';
   ASSERT variant_id IS NOT NULL,'Quotation test variant is created';
+  PERFORM public.post_stock_operation(v_business_id,gen_random_uuid(),variant_id,branch_id,NULL,'opening',10,'Opening','Quotation approval test stock');
 
   initial_request:=jsonb_build_object(
     'businessId',v_business_id,'id',quotation_id,'revision',0,'branchId',branch_id,
@@ -119,6 +124,16 @@ BEGIN
     'Exactly one successful quotation execution is recorded';
   ASSERT (SELECT count(*) FROM public.list_quotation_record_change_requests(v_business_id))=1,
     'Quotation approval inbox returns the authorized request';
+
+  -- The new edit guard must preserve the dedicated conversion capability.
+  sale_id:=public.convert_quotation(v_business_id,quotation_id,period_id,'2026-12-04');
+  ASSERT sale_id IS NOT NULL,'Approved quotation remains convertible';
+  ASSERT (SELECT status FROM public.quotations WHERE id=quotation_id)='converted',
+    'Quotation conversion marks the estimate converted';
+  ASSERT (SELECT sale_id FROM public.quotations WHERE id=quotation_id)=sale_id,
+    'Quotation conversion preserves the linked sale';
+  ASSERT (SELECT count(*) FROM public.commerce_documents WHERE quotation_id=quotation_id)=1,
+    'Quotation conversion creates exactly one linked draft sale';
 END
 $test$;
 ROLLBACK;
