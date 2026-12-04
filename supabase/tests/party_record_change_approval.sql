@@ -44,8 +44,8 @@ BEGIN
   SET LOCAL ROLE authenticated;
   INSERT INTO public.parties(id,business_id,kind,name,phone,email,address,pan_vat_number,category)
   VALUES
-    (customer_id,business_id,'customer','Original Customer','9800000000','','','','retail'),
-    (deactivation_customer_id,business_id,'customer','Deactivate Customer','9811111111','','','','retail');
+    (customer_id,v_business_id,'customer','Original Customer','9800000000','','','','retail'),
+    (deactivation_customer_id,v_business_id,'customer','Deactivate Customer','9811111111','','','','retail');
 
   -- Ordinary direct UPDATE is blocked; all existing-party changes require approved execution context.
   denied:=false;
@@ -101,7 +101,7 @@ BEGIN
   ASSERT EXISTS(SELECT 1 FROM public.parties WHERE id=deactivation_customer_id),
     'Deactivated customer record remains available for historical references';
 
-  ASSERT (SELECT count(*) FROM public.list_party_record_change_requests(business_id))=2,
+  ASSERT (SELECT count(*) FROM public.list_party_record_change_requests(v_business_id))=2,
     'Party approval inbox returns the two authorized requests';
 
   denied:=false;
