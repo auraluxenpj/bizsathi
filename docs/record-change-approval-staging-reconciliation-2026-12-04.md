@@ -46,7 +46,7 @@ The tracked repository does not currently contain the migration source that crea
 - The tracked `supabase/migrations` directory contains only catalogue/publication-related migrations; it does not contain the record-change foundation or its party, quotation, variant and bill-gallery migration sources.
 - The staging migration history includes the record-change foundation and subsequent adapter/hardening migration entries dated 2026-12-02. Those applied SQL sources are not present in the tracked repository.
 - Consequently, the isolated clean-database replay cannot reproduce the staging approval schema from the tracked repository alone. Staging is not a safe source of truth for enabling actions until these migrations are reconstructed, reviewed and replayed from Git.
-- The tracked Drizzle journal ends at `0178_revoke_client_truncate_schema_wide`, while SQL files `0180` through `0184` exist. The SQL-security workflow currently replays sorted `drizzle/migrations/*.sql` files directly, not via Drizzle's journal. The journal mismatch therefore needs a deliberate migration-tooling decision and validation; do not append journal entries mechanically or assume the current CI replay proves Drizzle CLI migration behavior.
+- The tracked Drizzle journal was found ending at `0178_revoke_client_truncate_schema_wide` while SQL files `0180` through `0184` existed. The journal has now been updated to register `0180` through `0184`, and the SQL-security workflow now checks that every tracked Drizzle SQL migration has a journal entry before replay. The workflow still applies the ordered SQL files directly for its isolated replay; this added check prevents future unregistered SQL files but does not claim to test a hosted Drizzle CLI migration run.
 
 ## Safe next sequence
 
@@ -60,3 +60,10 @@ The tracked repository does not currently contain the migration source that crea
 ## Release conclusion
 
 The approval engine is partially present in staging but is not reproducible from the tracked repository. Only bill-gallery metadata edit/delete are active in the observed registry. Universal authority-approved correction coverage is not complete. Keep PR #316 unmerged and do not apply approval or vehicle migrations to staging/production until the repository chain is reconciled and the required tests pass.
+
+
+## Drizzle journal correction (2026-12-04)
+
+- Registered the existing SQL migrations 0180–0184 in `drizzle/migrations/meta/_journal.json` without executing them against any database.
+- Added a CI guard that fails if any `drizzle/migrations/*.sql` file lacks a matching journal tag.
+- The next isolated SQL workflow run must pass this guard and the full migration replay before the correction is considered validated.
