@@ -208,7 +208,7 @@ BEGIN
     IF source_row.record_status<>'active' THEN RAISE EXCEPTION 'Voided activity cannot be changed'; END IF;
     IF _operation='edit' AND (_proposed IS NULL OR jsonb_typeof(_proposed)<>'object' OR _proposed='{}'::jsonb
       OR EXISTS(SELECT 1 FROM jsonb_object_keys(_proposed) k WHERE k NOT IN
-        ('driver_id','activity_type','activity_date','odometer','quantity','unit_rate','amount','location','description'))) THEN
+        ('driver_id','activity_type','activity_date','quantity','unit_rate','amount','location','description'))) THEN
       RAISE EXCEPTION 'Activity edit contains unsupported or empty fields';
     END IF;
     IF _operation='delete' AND _proposed IS NOT NULL THEN RAISE EXCEPTION 'Void request cannot contain an edit payload'; END IF;
@@ -341,7 +341,6 @@ BEGIN
         driver_id=CASE WHEN req.proposed_snapshot ? 'driver_id' THEN (req.proposed_snapshot->>'driver_id')::uuid ELSE driver_id END,
         activity_type=CASE WHEN req.proposed_snapshot ? 'activity_type' THEN req.proposed_snapshot->>'activity_type' ELSE activity_type END,
         activity_date=CASE WHEN req.proposed_snapshot ? 'activity_date' THEN (req.proposed_snapshot->>'activity_date')::date ELSE activity_date END,
-        odometer=CASE WHEN req.proposed_snapshot ? 'odometer' THEN (req.proposed_snapshot->>'odometer')::numeric ELSE odometer END,
         quantity=CASE WHEN req.proposed_snapshot ? 'quantity' THEN (req.proposed_snapshot->>'quantity')::numeric ELSE quantity END,
         unit_rate=CASE WHEN req.proposed_snapshot ? 'unit_rate' THEN (req.proposed_snapshot->>'unit_rate')::numeric ELSE unit_rate END,
         amount=CASE WHEN req.proposed_snapshot ? 'amount' THEN (req.proposed_snapshot->>'amount')::numeric ELSE amount END,
