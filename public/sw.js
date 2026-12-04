@@ -2,15 +2,20 @@
 const CACHE_NAME = "bizsathi-static-v4";
 const OFFLINE_URL = "/offline.html";
 const SHELL_URL = "/_shell.html";
+const SHELL_MARKER = '<meta name="bizsathi-pwa-shell" content="public-static-v1"/>';
 const PRECACHE = [OFFLINE_URL, "/manifest.webmanifest", "/icons/bizsathi-icon.svg", "/brand/bizsathi-logo.svg"];
 
 async function cachePublicShell(cache) {
   try {
     const response = await fetch(SHELL_URL, { cache: "reload" });
     const contentType = response.headers?.get?.("content-type") || "";
-    if (response.ok && response.type === "basic" && contentType.includes("text/html")) {
-      await cache.put(SHELL_URL, response);
-    }
+    if (!response.ok || response.type !== "basic" || !contentType.includes("text/html")) return;
+    const html = await response.clone().text();
+    if (!html.includes(SHELL_MARKER) || /<form\b|<input\b/i.test(html)) return;
+    const body = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] || "";
+    const visibleBody = body.replace(/<!--[\s\S]*?-->/g, "").replace(/<script\b[\s\S]*?<\/script>/gi, "").trim();
+    if (visibleBody) return;
+    await cache.put(SHELL_URL, response);
   } catch {
     // The shell is optional until the production build publishes it.
     // The static offline page remains the safe fallback.
