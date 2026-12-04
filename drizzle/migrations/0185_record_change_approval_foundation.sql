@@ -105,11 +105,7 @@ VALUES
   ('business','quotations','quotation_edit','edit','commerce.quotation.edit',1,'sales.edit',false),
   ('business','workspace','bill_meta_delete','delete','workspace.bill.meta.delete',1,'features.business_cards',false),
   ('business','workspace','bill_meta_edit','edit','workspace.bill.meta.edit',1,'features.business_cards',false)
-ON CONFLICT (scope_kind,domain_code,action_code) DO UPDATE
-SET handler_key=EXCLUDED.handler_key,
-    payload_version=EXCLUDED.payload_version,
-    permission_key=EXCLUDED.permission_key,
-    is_active=false;
+ON CONFLICT (scope_kind,domain_code,action_code) DO NOTHING;
 
 CREATE OR REPLACE FUNCTION public.guard_record_change_append_only()
 RETURNS trigger
