@@ -110,7 +110,7 @@ BEGIN
   INSERT INTO public.vehicle_activity_logs(business_id,vehicle_id,activity_type,activity_date,amount,description,created_by)
   VALUES(b,vehicle_id,'fuel',current_date,100,'Posted record fixture',owner_id) RETURNING id INTO activity_id;
   voucher_id:=public.post_vehicle_activity_voucher(b,activity_id,bank_id);
-  ASSERT EXISTS(SELECT 1 FROM public.vehicle_accounting_links WHERE activity_id=activity_id AND voucher_id=voucher_id),
+  ASSERT EXISTS(SELECT 1 FROM public.vehicle_accounting_links WHERE vehicle_accounting_links.activity_id=activity_id AND vehicle_accounting_links.voucher_id=voucher_id),
     'Posted activity fixture has a real accounting voucher link';
   PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
   denied:=false;
