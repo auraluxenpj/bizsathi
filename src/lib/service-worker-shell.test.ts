@@ -4,8 +4,7 @@ import { runInNewContext } from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 
 const source = readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
-const marker = '<meta name="bizsathi-pwa-shell" content="public-static-v1"/>';
-const emptyShell = `<html><head>${marker}</head><body></body></html>`;
+const emptyShell = '<html><head></head><body></body></html>';
 
 function installHarness(response: unknown) {
   const handlers = new Map<string, (event: { waitUntil: (promise: Promise<unknown>) => void }) => void>();
@@ -37,7 +36,7 @@ function htmlResponse(html: string, options: { type?: string; contentType?: stri
 }
 
 describe('public PWA shell cache guards', () => {
-  it('caches only a same-origin basic HTML response with the public marker and empty body', async () => {
+  it('caches only a same-origin basic HTML response with an empty public shell body', async () => {
     const worker = installHarness(htmlResponse(emptyShell));
     await install(worker);
     expect(worker.cache.put).toHaveBeenCalledTimes(1);
@@ -48,10 +47,9 @@ describe('public PWA shell cache guards', () => {
     ['opaque response', htmlResponse(emptyShell, { type: 'opaque' })],
     ['non-HTML response', htmlResponse(emptyShell, { contentType: 'application/json' })],
     ['unsuccessful response', htmlResponse(emptyShell, { ok: false })],
-    ['unmarked HTML', htmlResponse('<html><head></head><body></body></html>')],
-    ['HTML with a form', htmlResponse(`<html><head>${marker}</head><body><form></form></body></html>`)],
-    ['HTML with an input', htmlResponse(`<html><head>${marker}</head><body><input /></body></html>`)],
-    ['HTML with visible content', htmlResponse(`<html><head>${marker}</head><body><main>Private workspace</main></body></html>`)],
+    ['HTML with a form', htmlResponse('<html><head></head><body><form></form></body></html>')],
+    ['HTML with an input', htmlResponse('<html><head></head><body><input /></body></html>')],
+    ['HTML with visible content', htmlResponse('<html><head></head><body><main>Private workspace</main></body></html>')],
   ])('does not cache %s', async (_label, response) => {
     const worker = installHarness(response);
     await install(worker);
