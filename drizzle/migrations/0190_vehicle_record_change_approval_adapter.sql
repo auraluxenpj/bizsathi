@@ -290,7 +290,7 @@ BEGIN
       IF _proposed ? 'vehicle_type' AND (_proposed->>'vehicle_type') NOT IN ('car','motorcycle','scooter','van','pickup','truck','other') THEN RAISE EXCEPTION 'Vehicle type is invalid'; END IF;
       IF _proposed ? 'energy_type' AND (_proposed->>'energy_type') NOT IN ('petrol','diesel','electric','hybrid','cng','other') THEN RAISE EXCEPTION 'Vehicle energy type is invalid'; END IF;
       IF _proposed ? 'purchase_date' AND jsonb_typeof(_proposed->'purchase_date') NOT IN ('string','null') THEN RAISE EXCEPTION 'Vehicle purchase date is invalid'; END IF;
-      IF _proposed ? 'notes' AND jsonb_typeof(_proposed->'notes') NOT IN ('string','null') THEN RAISE EXCEPTION 'Vehicle notes are invalid'; END IF;
+      IF _proposed ? 'notes' AND (jsonb_typeof(_proposed->'notes') NOT IN ('string','null') OR char_length(coalesce(_proposed->>'notes',''))>1000) THEN RAISE EXCEPTION 'Vehicle notes are invalid'; END IF;
     ELSIF _proposed IS NOT NULL THEN RAISE EXCEPTION 'Vehicle deactivation cannot contain an edit payload';
     END IF;
   ELSE
@@ -310,10 +310,10 @@ BEGIN
         RAISE EXCEPTION 'Driver edit contains unsupported or empty fields';
       END IF;
       IF _proposed ? 'full_name' AND (jsonb_typeof(_proposed->'full_name')<>'string' OR char_length(btrim(_proposed->>'full_name')) NOT BETWEEN 1 AND 120) THEN RAISE EXCEPTION 'Driver name is invalid'; END IF;
-      IF _proposed ? 'phone' AND jsonb_typeof(_proposed->'phone') NOT IN ('string','null') THEN RAISE EXCEPTION 'Driver phone is invalid'; END IF;
-      IF _proposed ? 'licence_number' AND jsonb_typeof(_proposed->'licence_number') NOT IN ('string','null') THEN RAISE EXCEPTION 'Driver licence number is invalid'; END IF;
+      IF _proposed ? 'phone' AND (jsonb_typeof(_proposed->'phone') NOT IN ('string','null') OR char_length(coalesce(_proposed->>'phone',''))>30) THEN RAISE EXCEPTION 'Driver phone is invalid'; END IF;
+      IF _proposed ? 'licence_number' AND (jsonb_typeof(_proposed->'licence_number') NOT IN ('string','null') OR char_length(coalesce(_proposed->>'licence_number',''))>60) THEN RAISE EXCEPTION 'Driver licence number is invalid'; END IF;
       IF _proposed ? 'licence_expiry' AND jsonb_typeof(_proposed->'licence_expiry') NOT IN ('string','null') THEN RAISE EXCEPTION 'Driver licence expiry is invalid'; END IF;
-      IF _proposed ? 'notes' AND jsonb_typeof(_proposed->'notes') NOT IN ('string','null') THEN RAISE EXCEPTION 'Driver notes are invalid'; END IF;
+      IF _proposed ? 'notes' AND (jsonb_typeof(_proposed->'notes') NOT IN ('string','null') OR char_length(coalesce(_proposed->>'notes',''))>1000) THEN RAISE EXCEPTION 'Driver notes are invalid'; END IF;
     ELSIF _proposed IS NOT NULL THEN RAISE EXCEPTION 'Driver deactivation cannot contain an edit payload';
     END IF;
   END IF;
@@ -372,7 +372,13 @@ BEGIN
   IF NOT FOUND OR decision_row.actor_id<>auth.uid() THEN RAISE EXCEPTION 'The approving authority must execute this vehicle change' USING ERRCODE='42501'; END IF;
   SELECT * INTO action_row FROM public.record_change_action_registry WHERE id=req.action_id;
   IF NOT FOUND OR NOT action_row.is_active OR action_row.domain_code<>'vehicles'
-     OR action_row.operation<>req.operation OR action_row.permission_key<>'expenses.edit' THEN
+     OR action_row.operation<>req.operation OR action_row.permission_key<>'expenses.edit'
+     OR action_row.handler_key<>CASE action_row.action_code
+       WHEN 'vehicle_edit' THEN 'vehicles.vehicle.edit'
+       WHEN 'vehicle_deactivate' THEN 'vehicles.vehicle.deactivate'
+       WHEN 'driver_edit' THEN 'vehicles.driver.edit'
+       WHEN 'driver_deactivate' THEN 'vehicles.driver.deactivate'
+       ELSE NULL END THEN
     RAISE EXCEPTION 'Vehicle approval handler is not active or permission mapping changed' USING ERRCODE='42501';
   END IF;
   IF COALESCE(public.business_role_rank(req.business_id,auth.uid()),0)<80
