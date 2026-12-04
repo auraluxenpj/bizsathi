@@ -2,6 +2,7 @@ name: Isolated SQL security validation
 
 on:
   # Keep this filter aligned with main so migration-branch PRs run this security suite.
+  # Re-run against the complete tracked approval foundation and party adapter stack.
   pull_request:
     branches: [main, migration/cloudflare-workers-v2, feature/vehicle-management]
     paths:
