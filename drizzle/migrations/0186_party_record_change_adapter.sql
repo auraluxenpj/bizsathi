@@ -194,8 +194,8 @@ BEGIN
   IF _operation='edit' THEN
     IF _proposed IS NULL OR jsonb_typeof(_proposed)<>'object' OR _proposed='{}'::jsonb
        OR EXISTS (
-         SELECT 1 FROM jsonb_object_keys(_proposed) k
-         WHERE k NOT IN ('name','phone','email','address','pan_vat_number','category','credit_limit')
+         SELECT 1 FROM jsonb_object_keys(_proposed) AS keys(key)
+         WHERE key NOT IN ('name','phone','email','address','pan_vat_number','category','credit_limit')
        ) THEN
       RAISE EXCEPTION 'Party edit contains unsupported or empty fields';
     END IF;
