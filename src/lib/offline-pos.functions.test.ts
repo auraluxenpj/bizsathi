@@ -13,6 +13,8 @@ vi.mock('@/integrations/supabase/auth-middleware',()=>({requireSupabaseAuth:{}})
 
 import {checkOfflineSale,getOfflinePosCache} from './offline-pos.functions';
 
+const invoke=(fn:unknown,args:unknown)=> (fn as (input:unknown)=>Promise<unknown>)(args);
+
 const user='11111111-1111-4111-8111-111111111111';
 const business='22222222-2222-4222-8222-222222222222';
 const branch='33333333-3333-4333-8333-333333333333';
@@ -42,15 +44,15 @@ function fakeSupabase(options:{
     calls,
     rpc:vi.fn(async(name:string,args:unknown)=>({data:options.roles?.[name]??true,error:null})),
     from:vi.fn((table:string)=>{
-      const filters:Array<[string,unknown]>=[];let method='query';
+      const filters:Array<[string,unknown]>=[];
       const result=resultFor(table);
       const query={
         select(...args:unknown[]){calls.push({table,method:'select',args});return this;},
         eq(column:string,value:unknown){filters.push([column,value]);calls.push({table,method:'eq',args:[column,value]});return this;},
         order(...args:unknown[]){calls.push({table,method:'order',args});return this;},
         range(...args:unknown[]){calls.push({table,method:'range',args});return Promise.resolve({data:result,error:null});},
-        single(){method='single';return Promise.resolve({data:options.singles?.[table]??result,error:null});},
-        maybeSingle(){method='maybeSingle';return Promise.resolve({data:result,error:null});},
+        single(){return Promise.resolve({data:options.singles?.[table]??result,error:null});},
+        maybeSingle(){return Promise.resolve({data:result,error:null});},
         then(resolve:(value:unknown)=>unknown,reject?:(reason:unknown)=>unknown){return Promise.resolve({data:result,error:null}).then(resolve,reject);},
       };
       return query;
@@ -64,7 +66,7 @@ describe('authenticated offline POS server handlers',()=>{
 
   it('denies the offline cache when the user lacks staff role',async()=>{
     const db=fakeSupabase({roles:{has_business_role:false}});
-    const result=await (getOfflinePosCache as any)({data:{businessId:business,branchId:branch},context:{supabase:db,userId:user}});
+    const result=await invoke(getOfflinePosCache,{data:{businessId:business,branchId:branch},context:{supabase:db,userId:user}});
     expect(result).toEqual({ok:false,reason:'Sale access is no longer available. Encrypted drafts are retained.'});
     expect(db.from).not.toHaveBeenCalled();
     expect(mocks.setHeader).toHaveBeenCalledWith('Cache-Control','no-store');
@@ -123,7 +125,7 @@ describe('authenticated offline POS server handlers',()=>{
 
   it('returns null when the immutable sale identifier has no confirmed document yet',async()=>{
     const db=fakeSupabase({saleRow:null});
-    const result=await (checkOfflineSale as any)({data:request,context:{supabase:db,userId:user}});
+    const result=await invoke(checkOfflineSale,{data:request,context:{supabase:db,userId:user}});
     expect(result).toBeNull();
     expect(mocks.setHeader).toHaveBeenCalledWith('Cache-Control','no-store');
   });
