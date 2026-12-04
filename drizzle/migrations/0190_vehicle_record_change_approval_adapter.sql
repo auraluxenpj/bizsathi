@@ -253,7 +253,7 @@ DECLARE
   driver_row public.vehicle_drivers%ROWTYPE;
   action_row public.record_change_action_registry%ROWTYPE;
   existing_request public.record_change_requests%ROWTYPE;
-  action_code text;
+  v_action_code text;
   source_snapshot jsonb;
   source_version text;
   source_branch uuid;
@@ -276,7 +276,7 @@ BEGIN
     source_snapshot:=to_jsonb(vehicle_row);
     source_version:=vehicle_row.updated_at::text;
     source_branch:=vehicle_row.branch_id;
-    action_code:=CASE _operation WHEN 'edit' THEN 'vehicle_edit' ELSE 'vehicle_deactivate' END;
+    v_action_code:=CASE _operation WHEN 'edit' THEN 'vehicle_edit' ELSE 'vehicle_deactivate' END;
     IF _operation='edit' THEN
       IF _proposed IS NULL OR jsonb_typeof(_proposed)<>'object' OR _proposed='{}'::jsonb
          OR EXISTS(SELECT 1 FROM jsonb_object_keys(_proposed) k
@@ -302,7 +302,7 @@ BEGIN
     source_snapshot:=to_jsonb(driver_row);
     source_version:=driver_row.updated_at::text;
     source_branch:=NULL;
-    action_code:=CASE _operation WHEN 'edit' THEN 'driver_edit' ELSE 'driver_deactivate' END;
+    v_action_code:=CASE _operation WHEN 'edit' THEN 'driver_edit' ELSE 'driver_deactivate' END;
     IF _operation='edit' THEN
       IF _proposed IS NULL OR jsonb_typeof(_proposed)<>'object' OR _proposed='{}'::jsonb
          OR EXISTS(SELECT 1 FROM jsonb_object_keys(_proposed) k
@@ -320,7 +320,7 @@ BEGIN
 
   SELECT * INTO action_row FROM public.record_change_action_registry
   WHERE scope_kind='business' AND domain_code='vehicles'
-    AND action_code=action_code AND operation=_operation AND is_active;
+    AND action_code=v_action_code AND operation=_operation AND is_active;
   IF NOT FOUND THEN RAISE EXCEPTION 'Vehicle approval action is not active; the UI migration is not complete'; END IF;
 
   SELECT * INTO existing_request FROM public.record_change_requests
