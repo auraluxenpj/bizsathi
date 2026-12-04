@@ -4,7 +4,7 @@ DO $test$
 DECLARE
   requester_id uuid:=gen_random_uuid();
   reviewer_id uuid:=gen_random_uuid();
-  v_business_id uuid:=gen_random_uuid();
+  v_business_id uuid:='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01';
   customer_id uuid:=gen_random_uuid();
   deactivation_customer_id uuid:=gen_random_uuid();
   edit_request_id uuid;
