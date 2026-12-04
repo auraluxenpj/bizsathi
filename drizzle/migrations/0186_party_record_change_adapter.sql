@@ -404,7 +404,13 @@ $function$;
 UPDATE public.record_change_action_registry
 SET is_active=true
 WHERE scope_kind='business' AND domain_code='parties'
-  AND action_code IN ('customer_edit','customer_credit_limit_edit','customer_delete','supplier_edit','supplier_delete');
+  AND (action_code,operation,handler_key,permission_key) IN (
+    ('customer_edit','edit','parties.customer.edit','customers.edit'),
+    ('customer_credit_limit_edit','edit','parties.customer.credit_limit','customers.edit'),
+    ('customer_delete','delete','parties.customer.deactivate','customers.delete'),
+    ('supplier_edit','edit','parties.supplier.edit','suppliers.edit'),
+    ('supplier_delete','delete','parties.supplier.deactivate','suppliers.delete')
+  );
 
 REVOKE ALL ON FUNCTION public.guard_party_approved_change() FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.guard_party_record_change_request_insert() FROM PUBLIC,anon,authenticated;
