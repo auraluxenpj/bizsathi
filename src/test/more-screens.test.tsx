@@ -119,8 +119,14 @@ describe('Karobar-style screens', () => {
 
   it('dashboard quick actions keep existing destinations', async () => {
     mount(<Dashboard />);
-    expect(await screen.findByRole('link', { name: 'Barcode POS' })).toHaveAttribute('href','/pos');
-    expect(screen.getByRole('link', { name: 'Sale invoice' })).toHaveAttribute('href','/sales?new=%221%22');
-    expect(screen.getByRole('link', { name: 'Reports' })).toHaveAttribute('href','/reports');
+    const quickBillingLinks = await screen.findAllByRole('link', { name: 'Quick Billing' });
+    expect(quickBillingLinks.length).toBeGreaterThan(0);
+    expect(quickBillingLinks.every((link) => link.getAttribute('href') === '/pos')).toBe(true);
+    const newSaleLinks = screen.getAllByRole('link', { name: 'New Sale' });
+    expect(newSaleLinks.length).toBeGreaterThan(0);
+    expect(newSaleLinks.every((link) => link.getAttribute('href') === '/sales?new=%221%22')).toBe(true);
+    const reportLinks = screen.getAllByRole('link', { name: 'View Reports' });
+    expect(reportLinks.length).toBeGreaterThan(0);
+    expect(reportLinks.every((link) => link.getAttribute('href') === '/reports')).toBe(true);
   });
 });
