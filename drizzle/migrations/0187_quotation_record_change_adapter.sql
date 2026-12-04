@@ -58,10 +58,8 @@ BEGIN
 END;
 $function$;
 
-DROP TRIGGER IF EXISTS quotations_approval_guard ON public.quotations;
-CREATE TRIGGER quotations_approval_guard
-BEFORE UPDATE ON public.quotations
-FOR EACH ROW EXECUTE FUNCTION public.guard_quotation_approved_update();
+-- Do not install the quotation UPDATE guard until the client edit flow is migrated.
+-- Existing quotation editing and conversion must remain operational meanwhile.
 
 CREATE OR REPLACE FUNCTION public.can_read_record_change_request(_request_id uuid)
 RETURNS boolean
@@ -363,11 +361,8 @@ BEGIN
 END;
 $function$;
 
-UPDATE public.record_change_action_registry
-SET is_active=true
-WHERE scope_kind='business' AND domain_code='quotations'
-  AND action_code='quotation_edit' AND operation='edit'
-  AND handler_key='commerce.quotation.edit' AND permission_key='sales.edit';
+-- Keep quotation editing inactive until the quotation UI uses the approval request
+-- and execution RPCs. The source adapter is present but not yet wired into clients.
 
 REVOKE ALL ON FUNCTION public.guard_quotation_approved_update() FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.request_quotation_record_change(uuid,uuid,jsonb,text,text) FROM PUBLIC,anon;
