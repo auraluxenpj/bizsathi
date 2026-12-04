@@ -74,7 +74,7 @@ describe('authenticated offline POS server handlers',()=>{
 
   it('denies the offline cache when branch access is revoked',async()=>{
     const db=fakeSupabase({roles:{has_business_role:true,can_access_branch:false}});
-    const result=await (getOfflinePosCache as any)({data:{businessId:business,branchId:branch},context:{supabase:db,userId:user}});
+    const result=await invoke(getOfflinePosCache,{data:{businessId:business,branchId:branch},context:{supabase:db,userId:user}});
     expect(result.ok).toBe(false);
     expect(db.from).not.toHaveBeenCalled();
     expect(db.rpc).toHaveBeenCalledWith('can_access_branch',{_business_id:business,_branch_id:branch});
@@ -85,7 +85,7 @@ describe('authenticated offline POS server handlers',()=>{
       singles:{branches:{id:branch,name:'Closed branch',is_active:false},business_settings:{currency:'NPR',vat_registered:false,vat_rate:0}},
       rows:{financial_periods:[]},
     });
-    const result=await (getOfflinePosCache as any)({data:{businessId:business,branchId:branch},context:{supabase:db,userId:user}});
+    const result=await invoke(getOfflinePosCache,{data:{businessId:business,branchId:branch},context:{supabase:db,userId:user}});
     expect(result).toEqual({ok:false,reason:'Branch is inactive. Encrypted drafts are retained.'});
     expect(db.from).toHaveBeenCalledTimes(3);
     expect(db.from).not.toHaveBeenCalledWith('product_variants');
@@ -104,7 +104,7 @@ describe('authenticated offline POS server handlers',()=>{
         commerce_stock_movements:[{id:'2',variant_id:product,quantity:-1}],
       },
     });
-    const result=await (getOfflinePosCache as any)({data:{businessId:business,branchId:branch},context:{supabase:db,userId:user}});
+    const result=await invoke(getOfflinePosCache,{data:{businessId:business,branchId:branch},context:{supabase:db,userId:user}});
     expect(result.ok).toBe(true);
     expect(result.cache).toMatchObject({
       userId:user,businessId:business,branchId:branch,branchName:'Test branch',
@@ -132,7 +132,7 @@ describe('authenticated offline POS server handlers',()=>{
 
   it('confirms only the same actor, business, branch and exact original sale request',async()=>{
     const db=fakeSupabase({saleRow:{id:sale,status:'confirmed',kind:'sale',actor_id:user,request}});
-    const result=await (checkOfflineSale as any)({data:request,context:{supabase:db,userId:user}});
+    const result=await invoke(checkOfflineSale,{data:request,context:{supabase:db,userId:user}});
     expect(result).toEqual({id:sale});
     expect(db.calls.filter(call=>call.table==='commerce_documents'&&call.method==='eq')).toEqual(expect.arrayContaining([
       expect.objectContaining({args:['business_id',business]}),
@@ -143,12 +143,12 @@ describe('authenticated offline POS server handlers',()=>{
 
   it('rejects a matching identifier owned by a different actor',async()=>{
     const db=fakeSupabase({saleRow:{id:sale,status:'confirmed',kind:'sale',actor_id:'88888888-8888-4888-8888-888888888888',request}});
-    await expect((checkOfflineSale as any)({data:request,context:{supabase:db,userId:user}})).rejects.toThrow('different document');
+    await expect(invoke(checkOfflineSale,{data:request,context:{supabase:db,userId:user}})).rejects.toThrow('different document');
   });
 
   it('rejects a confirmed identifier when the stored request payload differs',async()=>{
     const db=fakeSupabase({saleRow:{id:sale,status:'confirmed',kind:'sale',actor_id:user,request:{...request,reference:'ALTERED'}}});
-    await expect((checkOfflineSale as any)({data:request,context:{supabase:db,userId:user}})).rejects.toThrow('different document');
+    await expect(invoke(checkOfflineSale,{data:request,context:{supabase:db,userId:user}})).rejects.toThrow('different document');
   });
 
   it('rejects an identifier that points to a non-sale or non-confirmed record',async()=>{
@@ -157,7 +157,7 @@ describe('authenticated offline POS server handlers',()=>{
       {id:sale,status:'confirmed',kind:'purchase',actor_id:user,request},
     ]){
       const db=fakeSupabase({saleRow:row});
-      await expect((checkOfflineSale as any)({data:request,context:{supabase:db,userId:user}})).rejects.toThrow('different document');
+      await expect(invoke(checkOfflineSale,{data:request,context:{supabase:db,userId:user}})).rejects.toThrow('different document');
     }
   });
 });
