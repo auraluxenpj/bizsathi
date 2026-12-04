@@ -680,6 +680,13 @@
       "when": 1796300025000,
       "tag": "0190_vehicle_record_change_approval_adapter",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1796300026000,
+      "tag": "0191_activate_vehicle_record_change_approval",
+      "breakpoints": true
     }
   ]
 }
