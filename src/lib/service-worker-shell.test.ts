@@ -47,6 +47,8 @@ describe('public PWA shell cache guards', () => {
     ['opaque response', htmlResponse(emptyShell, { type: 'opaque' })],
     ['non-HTML response', htmlResponse(emptyShell, { contentType: 'application/json' })],
     ['unsuccessful response', htmlResponse(emptyShell, { ok: false })],
+    ['HTML with a visible email', htmlResponse('<html><head></head><body></body><!-- user@example.com --></html>')],
+    ['HTML with a UUID', htmlResponse('<html><head></head><body></body><!-- 123e4567-e89b-42d3-a456-426614174000 --></html>')],
     ['HTML with a form', htmlResponse('<html><head></head><body><form></form></body></html>')],
     ['HTML with an input', htmlResponse('<html><head></head><body><input /></body></html>')],
     ['HTML with visible content', htmlResponse('<html><head></head><body><main>Private workspace</main></body></html>')],
