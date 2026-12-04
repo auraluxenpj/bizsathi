@@ -10,7 +10,7 @@ DECLARE
   period_id uuid;
   party_id uuid;
   variant_id uuid;
-  quotation_id uuid:=gen_random_uuid();
+  v_quotation_id uuid:=gen_random_uuid();
   initial_request jsonb;
   proposed_request jsonb;
   v_request_id uuid;
@@ -69,29 +69,29 @@ BEGIN
   PERFORM public.post_stock_operation(v_business_id,gen_random_uuid(),variant_id,branch_id,NULL,'opening',10,'Opening','Quotation approval test stock');
 
   initial_request:=jsonb_build_object(
-    'businessId',v_business_id,'id',quotation_id,'revision',0,'branchId',branch_id,
+    'businessId',v_business_id,'id',v_quotation_id,'revision',0,'branchId',branch_id,
     'partyId',party_id,'date','2026-12-04','expiresOn',NULL,'reference','EST-QA-1',
     'status','accepted','mobile','9812345678',
     'lines',jsonb_build_array(jsonb_build_object(
       'variantId',variant_id,'quantity',2,'price',123.45,'discount',6.78,'taxRate',0
     ))
   );
-  ASSERT public.save_quotation(initial_request)=quotation_id,'Initial quotation is created';
-  ASSERT (SELECT revision FROM public.quotations WHERE id=quotation_id)=1,'Initial quotation revision is one';
+  ASSERT public.save_quotation(initial_request)=v_quotation_id,'Initial quotation is created';
+  ASSERT (SELECT revision FROM public.quotations WHERE id=v_quotation_id)=1,'Initial quotation revision is one';
 
   RESET ROLE;
   PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
   SET LOCAL ROLE authenticated;
   proposed_request:=initial_request||jsonb_build_object('revision',1,'reference','EST-QA-1-APPROVED');
   v_request_id:=public.request_quotation_record_change(
-    v_business_id,quotation_id,proposed_request,
+    v_business_id,v_quotation_id,proposed_request,
     'Correct quotation reference after customer confirmation',
-    'quotation-edit-key-'||quotation_id
+    'quotation-edit-key-'||v_quotation_id
   );
   request_retry_id:=public.request_quotation_record_change(
-    v_business_id,quotation_id,proposed_request,
+    v_business_id,v_quotation_id,proposed_request,
     'Correct quotation reference after customer confirmation',
-    'quotation-edit-key-'||quotation_id
+    'quotation-edit-key-'||v_quotation_id
   );
   ASSERT v_request_id=request_retry_id,'Quotation request idempotency returns the original request';
 
@@ -113,12 +113,12 @@ BEGIN
   PERFORM set_config('request.jwt.claims',json_build_object('sub',reviewer_id,'role','authenticated')::text,true);
   SET LOCAL ROLE authenticated;
   decision_id:=public.decide_record_change_request(v_request_id,'approved','Independent authority approved quotation correction');
-  execution_id:=public.execute_quotation_record_change(v_request_id,'quotation-edit-exec-'||quotation_id);
-  execution_retry_id:=public.execute_quotation_record_change(v_request_id,'quotation-edit-exec-'||quotation_id);
+  execution_id:=public.execute_quotation_record_change(v_request_id,'quotation-edit-exec-'||v_quotation_id);
+  execution_retry_id:=public.execute_quotation_record_change(v_request_id,'quotation-edit-exec-'||v_quotation_id);
   ASSERT execution_id=execution_retry_id,'Quotation execution is idempotent';
-  ASSERT (SELECT reference FROM public.quotations WHERE id=quotation_id)='EST-QA-1-APPROVED',
+  ASSERT (SELECT reference FROM public.quotations WHERE id=v_quotation_id)='EST-QA-1-APPROVED',
     'Approved quotation reference is applied';
-  ASSERT (SELECT revision FROM public.quotations WHERE id=quotation_id)=2,
+  ASSERT (SELECT revision FROM public.quotations WHERE id=v_quotation_id)=2,
     'Approved quotation edit advances revision exactly once';
   ASSERT (SELECT count(*) FROM public.record_change_executions WHERE request_id=v_request_id AND outcome='executed')=1,
     'Exactly one successful quotation execution is recorded';
@@ -126,13 +126,13 @@ BEGIN
     'Quotation approval inbox returns the authorized request';
 
   -- The new edit guard must preserve the dedicated conversion capability.
-  sale_id:=public.convert_quotation(v_business_id,quotation_id,period_id,'2026-12-04');
+  sale_id:=public.convert_quotation(v_business_id,v_quotation_id,period_id,'2026-12-04');
   ASSERT sale_id IS NOT NULL,'Approved quotation remains convertible';
-  ASSERT (SELECT status FROM public.quotations WHERE id=quotation_id)='converted',
+  ASSERT (SELECT status FROM public.quotations WHERE id=v_quotation_id)='converted',
     'Quotation conversion marks the estimate converted';
-  ASSERT (SELECT sale_id FROM public.quotations WHERE id=quotation_id)=sale_id,
+  ASSERT (SELECT sale_id FROM public.quotations WHERE id=v_quotation_id)=sale_id,
     'Quotation conversion preserves the linked sale';
-  ASSERT (SELECT count(*) FROM public.commerce_documents WHERE quotation_id=quotation_id)=1,
+  ASSERT (SELECT count(*) FROM public.commerce_documents WHERE commerce_documents.quotation_id=v_quotation_id)=1,
     'Quotation conversion creates exactly one linked draft sale';
 END
 $test$;
