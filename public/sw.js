@@ -12,7 +12,9 @@ async function cachePublicShell(cache) {
     if (!response.ok || response.type !== "basic" || !contentType.includes("text/html")) return;
     const html = await response.clone().text();
     if (!html.includes(SHELL_MARKER) || /<form\b|<input\b/i.test(html)) return;
-    const body = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] || "";
+    const bodyMatch = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+    if (!bodyMatch) return;
+    const body = bodyMatch[1];
     const visibleBody = body.replace(/<!--[\s\S]*?-->/g, "").replace(/<script\b[\s\S]*?<\/script>/gi, "").trim();
     if (visibleBody) return;
     await cache.put(SHELL_URL, response);
