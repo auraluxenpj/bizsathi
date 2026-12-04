@@ -47,3 +47,11 @@ jobs:
 
       - name: Build and verify isolated PWA shell prototype
         run: bun run build:pwa-shell
+
+      - name: Upload isolated PWA shell for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: bizsathi-pwa-shell-review
+          path: .cloudflare/output/v1/workers/default/assets/_shell.html
+          if-no-files-found: error
+          retention-days: 3
