@@ -30,7 +30,7 @@ vi.mock('@/lib/inventory.functions', () => ({ getInventory: async () => ({ movem
 ] }) }));
 vi.mock('@/lib/inventory-queries', () => ({ businessQuery: { queryKey: ['businesses'], queryFn: async () => [{ id: ID.biz, name: 'Auraluxe', role: 'owner' }] } }));
 vi.mock('@/components/trading-settings', () => ({ TradingSettings: () => null }));
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { getUser: async () => ({ data: { user: { email: 'v@example.com', user_metadata: { full_name: 'Vikky' } } } }), signOut: vi.fn() } } }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { getUser: async () => ({ data: { user: { email: 'v@example.com', user_metadata: { full_name: 'Vikky' } } } }), signOut: vi.fn() } }));
 
 import { ReportsHub } from '@/components/reports-hub';
 import { Transactions } from '@/components/transactions';
@@ -119,8 +119,14 @@ describe('Karobar-style screens', () => {
 
   it('dashboard quick actions keep existing destinations', async () => {
     mount(<Dashboard />);
-    expect(await screen.findByRole('link', { name: 'Quick Billing' })).toHaveAttribute('href','/pos');
-    expect(screen.getByRole('link', { name: 'New Sale' })).toHaveAttribute('href','/sales?new=%221%22');
-    expect(screen.getByRole('link', { name: 'View Reports' })).toHaveAttribute('href','/reports');
+    const quickBillingLinks = await screen.findAllByRole('link', { name: 'Quick Billing' });
+    expect(quickBillingLinks.length).toBeGreaterThan(0);
+    expect(quickBillingLinks.every((link) => link.getAttribute('href') === '/pos')).toBe(true);
+    const newSaleLinks = screen.getAllByRole('link', { name: 'New Sale' });
+    expect(newSaleLinks.length).toBeGreaterThan(0);
+    expect(newSaleLinks.every((link) => link.getAttribute('href') === '/sales?new=%221%22')).toBe(true);
+    const reportLinks = screen.getAllByRole('link', { name: 'View Reports' });
+    expect(reportLinks.length).toBeGreaterThan(0);
+    expect(reportLinks.every((link) => link.getAttribute('href') === '/reports')).toBe(true);
   });
 });
