@@ -64,26 +64,27 @@ BEGIN
   WHERE c.backend_pid=pg_backend_pid() AND c.transaction_id=txid_current()
     AND c.source_kind=kind AND c.source_id=OLD.id AND c.actor_id=auth.uid();
   capability_found:=FOUND;
-  IF NOT capability_found AND kind='loan'
-     AND OLD.disbursement_voucher_id IS NULL
-     AND NEW.disbursement_voucher_id IS NOT NULL
-     AND OLD.disbursement_posted_at IS NULL
-     AND NEW.disbursement_posted_at IS NOT NULL
-     AND (new_json-'disbursement_voucher_id'-'disbursement_posted_at')
-         IS NOT DISTINCT FROM (old_json-'disbursement_voucher_id'-'disbursement_posted_at')
-     AND public.has_business_role(OLD.business_id,'accountant')
-     AND EXISTS (
-       SELECT 1 FROM public.vehicle_loan_accounting_links link
-       WHERE link.business_id=OLD.business_id AND link.source_kind='disbursement'
-         AND link.source_id=OLD.id AND link.voucher_id=NEW.disbursement_voucher_id
-     )
-     AND EXISTS (
-       SELECT 1 FROM public.accounting_vouchers voucher
-       WHERE voucher.business_id=OLD.business_id AND voucher.id=NEW.disbursement_voucher_id
-     ) THEN
-    -- The existing SECURITY DEFINER disbursement RPC may set only the two
-    -- voucher-link fields after inserting its matching immutable link.
-    RETURN NEW;
+  IF NOT capability_found AND kind='loan' THEN
+    IF OLD.disbursement_voucher_id IS NULL
+       AND NEW.disbursement_voucher_id IS NOT NULL
+       AND OLD.disbursement_posted_at IS NULL
+       AND NEW.disbursement_posted_at IS NOT NULL
+       AND (new_json-'disbursement_voucher_id'-'disbursement_posted_at')
+           IS NOT DISTINCT FROM (old_json-'disbursement_voucher_id'-'disbursement_posted_at')
+       AND public.has_business_role(OLD.business_id,'accountant')
+       AND EXISTS (
+         SELECT 1 FROM public.vehicle_loan_accounting_links link
+         WHERE link.business_id=OLD.business_id AND link.source_kind='disbursement'
+           AND link.source_id=OLD.id AND link.voucher_id=NEW.disbursement_voucher_id
+       )
+       AND EXISTS (
+         SELECT 1 FROM public.accounting_vouchers voucher
+         WHERE voucher.business_id=OLD.business_id AND voucher.id=NEW.disbursement_voucher_id
+       ) THEN
+      -- The existing SECURITY DEFINER disbursement RPC may set only the two
+      -- voucher-link fields after inserting its matching immutable link.
+      RETURN NEW;
+    END IF;
   END IF;
   IF NOT capability_found THEN RAISE EXCEPTION 'Vehicle financial records can only be changed through approved requests' USING ERRCODE='42501'; END IF;
   SELECT * INTO req FROM public.record_change_requests WHERE id=capability.request_id;
