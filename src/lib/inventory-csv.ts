@@ -100,6 +100,7 @@ export function parseCatalogueCsv(text:string, businessId:string, googleSheetMod
      product_name: (r['product_name']?.trim() || group || r['sku']?.trim() || ''),
      product_name_supplied: !!r['product_name']?.trim() || !!group,
      variant_name:variantName,
+     variant_name_supplied: !!explicit || !!sizeColumn,
      sizes:rowSizes,
      sku: r['sku']?.trim() || '',
      model_code: r['model_code']?.trim() || '',
