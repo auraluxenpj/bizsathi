@@ -318,6 +318,51 @@ BEGIN
 END;
 $function$;
 
+-- Preserve the dedicated conversion path under the same guarded quotation-update trigger.
+CREATE OR REPLACE FUNCTION public.convert_quotation(_business uuid,_id uuid,_period uuid,_date date)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path='public'
+AS $function$
+DECLARE
+  q public.quotations;
+  i uuid:=gen_random_uuid();
+  req jsonb;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended(_business::text,0));
+  SELECT * INTO q FROM public.quotations WHERE id=_id AND business_id=_business FOR UPDATE;
+  IF NOT FOUND OR NOT public.has_business_role(_business,'staff')
+     OR NOT public.can_access_branch(_business,q.branch_id) THEN
+    RAISE EXCEPTION 'Quotation access denied';
+  END IF;
+  IF q.sale_id IS NOT NULL THEN RETURN q.sale_id; END IF;
+  IF q.status='declined' OR (q.expires_on IS NOT NULL AND q.expires_on<_date) THEN
+    RAISE EXCEPTION 'Quotation declined or expired';
+  END IF;
+  IF public.normalize_member_mobile(q.customer->>'phone') IS NULL THEN
+    RAISE EXCEPTION 'Valid customer mobile required before conversion';
+  END IF;
+  INSERT INTO record_change_private.quotation_change_execution_context(
+    backend_pid,transaction_id,quotation_id,operation,request_id,actor_id
+  ) VALUES(pg_backend_pid(),txid_current(),q.id,'conversion',NULL,auth.uid());
+  UPDATE public.quotations
+  SET sale_id=i,status='converted',revision=revision+1,updated_at=now()
+  WHERE id=q.id;
+  DELETE FROM record_change_private.quotation_change_execution_context
+  WHERE backend_pid=pg_backend_pid() AND transaction_id=txid_current()
+    AND quotation_id=q.id AND operation='conversion' AND actor_id=auth.uid();
+  req:=jsonb_build_object(
+    'id',i,'businessId',_business,'branchId',q.branch_id,'periodId',_period,'date',_date,
+    'kind','sale','status','draft','sourceId',NULL,'partyId',q.party_id,
+    'mobile',q.customer->>'phone','reference','INV-Q-'||q.id::text,
+    'quotationId',q.id,'lines',q.lines,'payments','[]'::jsonb,'customerSnapshot',q.customer
+  );
+  PERFORM public.post_commerce_document(req);
+  RETURN i;
+END;
+$function$;
+
 UPDATE public.record_change_action_registry
 SET is_active=true
 WHERE scope_kind='business' AND domain_code='quotations'
