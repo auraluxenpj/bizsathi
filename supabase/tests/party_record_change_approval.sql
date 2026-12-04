@@ -2,6 +2,7 @@
 BEGIN;
 DO $test$
 DECLARE
+  owner_id uuid:=gen_random_uuid();
   requester_id uuid:=gen_random_uuid();
   reviewer_id uuid:=gen_random_uuid();
   v_business_id uuid:='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01';
@@ -19,19 +20,21 @@ DECLARE
 BEGIN
   INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
   VALUES
+    (owner_id,'record-change-owner+'||owner_id||'@example.invalid',now(),'{}',now(),now()),
     (requester_id,'party-change-requester+'||requester_id||'@example.invalid',now(),'{}',now(),now()),
     (reviewer_id,'party-change-reviewer+'||reviewer_id||'@example.invalid',now(),'{}',now(),now());
 
   INSERT INTO public.businesses(id,name,created_by)
-  VALUES(v_business_id,'Party Approval Test',requester_id);
+  VALUES(v_business_id,'Party Approval Test',owner_id);
   INSERT INTO public.business_settings(business_id) VALUES(v_business_id);
   PERFORM public.seed_business_access_roles(v_business_id);
   INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
   VALUES
+    (v_business_id,owner_id,'owner','active'),
     (v_business_id,requester_id,'admin','active'),
     (v_business_id,reviewer_id,'admin','active');
   INSERT INTO public.business_member_access_roles(business_id,user_id,role_id,assigned_by,is_default)
-  SELECT v_business_id,u.user_id,r.id,requester_id,true
+  SELECT v_business_id,u.user_id,r.id,owner_id,true
   FROM (VALUES (requester_id),(reviewer_id)) AS u(user_id)
   JOIN public.business_access_roles r ON r.business_id=v_business_id AND r.code='legacy_admin'
   ON CONFLICT (business_id,user_id,role_id) DO NOTHING;
