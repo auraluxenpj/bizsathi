@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { catalogueProblems, makeSkusUnique, parseCatalogueCsv } from './inventory-csv';
+import { catalogueProblems, makeSkusUnique, parseCatalogueCsv, resolveCataloguePreviewMatches } from './inventory-csv';
 const row = (product_name: string, variant_name: string, sku: string, barcode = '') => ({ product_name, variant_name, sku, barcode });
 // The shape of the sheet that failed to import: every size of a product shares one SKU.
 const sheet = ['M', 'L', 'XL', '2XL', '3XL'].map((v) => row('ANUSHREE01', v, 'AL-KURTI-001')).concat(['M', 'L'].map((v) => row('ANUSHREE03', v, 'AL-KURTI-003')));
@@ -18,6 +18,36 @@ describe('Catalogue import problems', () => {
   });
   it('reports no problems for a clean sheet', () => expect(catalogueProblems([row('A', 'M', 'S1'), row('A', 'L', 'S2')]).any).toBe(false));
 });
+describe('Catalogue preview identity matching', () => {
+  const existing = [
+    { id: 'v1', sku: 'AL-1', model_code: 'M1', barcode: '123 456' },
+    { id: 'v2', sku: 'AL-2', model_code: 'M2', barcode: '234567' },
+    { id: 'v3', sku: 'AL-3', model_code: 'M2', barcode: '234567' },
+    { id: 'v4', sku: 'AL-4', model_code: 'M4', barcode: '456789' },
+  ];
+  it('prefers exact SKU and falls back to a unique model-code and barcode pair', () => {
+    const matches = resolveCataloguePreviewMatches([
+      { sku: ' al-1 ', model_code: 'WRONG', barcode: '999' },
+      { sku: 'NEW-SKU', model_code: 'm4', barcode: '456 789' },
+    ], existing);
+    expect(matches.map(item => item?.id ?? null)).toEqual(['v1', 'v4']);
+  });
+  it('does not resolve ambiguous pairs or rows without both fallback identifiers', () => {
+    const matches = resolveCataloguePreviewMatches([
+      { sku: 'NEW-1', model_code: 'M2', barcode: '234567' },
+      { sku: 'NEW-2', model_code: 'M1', barcode: '' },
+    ], existing);
+    expect(matches).toEqual([null, null]);
+  });
+  it('marks multiple sheet rows targeting the same variant as unmatched', () => {
+    const matches = resolveCataloguePreviewMatches([
+      { sku: 'NEW-1', model_code: 'M1', barcode: '123456' },
+      { sku: 'NEW-2', model_code: 'M1', barcode: '123456' },
+    ], existing);
+    expect(matches).toEqual([null, null]);
+  });
+});
+
 describe('Making repeated SKUs unique', () => {
   it('adds the size to every row of a repeated SKU', () => {
     const { rows, changed } = makeSkusUnique(sheet);
