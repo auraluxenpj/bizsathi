@@ -149,7 +149,7 @@ BEGIN
     AND c.record_kind='vehicle' AND c.record_id=OLD.id AND c.actor_id=auth.uid();
   IF NOT FOUND THEN
     -- The only non-approval write is the existing odometer roll-up trigger.
-    IF pg_trigger_depth()>1
+    IF pg_trigger_depth()>0
        AND NEW.id=OLD.id AND NEW.business_id=OLD.business_id AND NEW.branch_id=OLD.branch_id
        AND NEW.registration_number=OLD.registration_number AND NEW.make_model=OLD.make_model
        AND NEW.vehicle_type=OLD.vehicle_type AND NEW.energy_type=OLD.energy_type
