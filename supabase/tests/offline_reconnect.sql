@@ -1,4 +1,5 @@
 -- Run ONLY in the isolated PostgreSQL test database; all records roll back.
+BEGIN;
 DO $test$
 DECLARE owner_id uuid:=gen_random_uuid();staff_id uuid:=gen_random_uuid();business uuid;br uuid;variant uuid;period uuid;req jsonb;sale_id uuid:=gen_random_uuid();rejected boolean;
 BEGIN
@@ -24,5 +25,7 @@ BEGIN
  PERFORM set_config('request.jwt.claims',json_build_object('sub',staff_id,'role','authenticated')::text,true);PERFORM public.post_commerce_document(req);PERFORM public.post_commerce_document(req);
  ASSERT(SELECT count(*)FROM public.commerce_documents WHERE id=sale_id)=1,'Reconnect retries post once';ASSERT((SELECT coalesce(sum(quantity),0)FROM public.stock_movements WHERE business_id=business AND branch_id=br AND variant_id=variant)+(SELECT coalesce(sum(quantity),0)FROM public.commerce_stock_movements WHERE business_id=business AND branch_id=br AND variant_id=variant))=3,'Reconnect stock deducted once';ASSERT(SELECT sum(debit)-sum(credit)FROM public.commerce_journal_entries WHERE source_id=sale_id)=0,'Reconnect journal balances';
  rejected:=false;BEGIN PERFORM public.post_commerce_document(req||jsonb_build_object('reference','Changed'));EXCEPTION WHEN raise_exception THEN rejected:=true;END;ASSERT rejected,'Changed uncertain request denied';
- RESET ROLE;SET CONSTRAINTS ALL IMMEDIATE;RAISE EXCEPTION 'OFFLINE RECONNECT TESTS PASSED';
+ RESET ROLE;SET CONSTRAINTS ALL IMMEDIATE;
 END $test$;
+ROLLBACK;
+\echo OFFLINE RECONNECT TESTS PASSED
