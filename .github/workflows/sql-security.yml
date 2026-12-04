@@ -43,6 +43,34 @@ jobs:
           # its local platform schema before the repository's Drizzle schema.
           mkdir -p supabase/migrations
 
+      - name: Verify current Drizzle SQL migrations are registered in the journal
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import { readFileSync, readdirSync } from 'node:fs';
+          import { basename } from 'node:path';
+
+          const directory = 'drizzle/migrations';
+          const files = readdirSync(directory)
+            .filter((file) => file.endsWith('.sql'))
+            .map((file) => basename(file, '.sql'))
+            // Older hand-authored migrations predate consistent journal entries.
+            // Enforce registration for the reconciled 0180+ migration sequence.
+            .filter((file) => file >= '0180_');
+          const journal = JSON.parse(
+            readFileSync(`${directory}/meta/_journal.json`, 'utf8'),
+          );
+          const registered = new Set(journal.entries.map((entry) => entry.tag));
+          const missing = files.filter((file) => !registered.has(file));
+
+          if (missing.length) {
+            console.error('Unregistered Drizzle SQL migrations:', missing.join(', '));
+            process.exit(1);
+          }
+
+          console.log(`Drizzle journal covers all ${files.length} SQL migration files.`);
+          NODE
+
       - name: Start isolated local Supabase stack
         run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,inbucket
 
@@ -98,6 +126,7 @@ jobs:
             supabase/tests/payment_accounts.sql \
             supabase/tests/voucher_isolation.sql \
             supabase/tests/other_income_vouchers.sql \
+            supabase/tests/vehicle_accounting_integration.sql \
             supabase/tests/inventory_costing_security.sql \
             supabase/tests/cashier_rls.sql \
             supabase/tests/website_inventory_reservations.sql \

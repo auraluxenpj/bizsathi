@@ -51,7 +51,7 @@ describe('workspace navigation preserves existing workflows', () => {
   expect(items('Reporting').map(item => item.name)).toEqual(expect.arrayContaining(['Customer Ledger', 'Supplier Ledger', 'Net Profit P&L', 'Current Stock', 'Day Book', 'Cash in Hand Statement', 'Bank & Wallet Statement', 'Staff Activity']));
   expect(items('HR & People Management').map(item => item.name)).toEqual(expect.arrayContaining(['HR & People Management', 'Employees & Branch Access', 'Roles & Permissions']));
   expect(items('Settings').map(item => item.name)).toEqual(['Auraluxe & App Settings']);
-  expect(items('Property Management').map(item => item.name)).toEqual(['Rental Property Management']);
+  expect(items('Property Management').map(item => item.name)).toEqual(['Rental Property Management', 'Vehicle Management']);
   expect(items('Security').map(item => item.name)).toEqual(['Security Findings', 'Review History']);
  });
 

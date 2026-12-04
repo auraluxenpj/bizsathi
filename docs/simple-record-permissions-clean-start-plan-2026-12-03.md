@@ -115,3 +115,37 @@ Counts are a dated baseline, not constants. Recompute before any reset.
 - The reset itself remains intentionally unexecuted. BizSathi is on the Supabase Free plan, and no independently restorable database export or separate export of the six product-image objects has been verified.
 - Before reset: create and verify a database dump/restore path and export/verify Storage object bytes plus metadata. Then review the final FK/dependency deletion order and perform the reset in a controlled transaction or staged batches with a restore checkpoint.
 - Preserve products, variants, sizes, SKUs, barcodes, stock balances/movements/costing history, product images, users, businesses, branches, roles, memberships, security/audit logs, and source documents needed for inventory provenance.
+
+
+## Product-direction correction — authority-approved record corrections
+
+This section supersedes the earlier statements above that universal approval is out of scope or that routine record edits/deletes should proceed directly.
+
+The user's explicit requirement is an authority-approved correction workflow across **all user-creatable records and entries in every BizSathi module**, not only financial vouchers. The existing role/permission system remains the authority for who may create, request, review and view records; this workflow adds approval of the requested correction and must not create a parallel role system.
+
+### Required lifecycle
+
+1. A creator or other permitted member submits an edit, cancel or delete request with a mandatory reason. The request captures the target business, branch/workspace, module, record type, record ID, operation, requester, timestamp, linked/dependent record references, and a minimal before/after snapshot or proposed patch.
+2. The request remains pending and does not mutate the source record, stock, accounting, payment, payroll, rental or other operational state.
+3. A separately authorized approver reviews it. Self-approval is prohibited. Approval/rejection records the reviewer, timestamp and decision reason. Rejection leaves the source record unchanged.
+4. Approval invokes the record-family-specific mutation handler inside one transaction. The handler rechecks tenant/branch scope, requester and reviewer authority, current record version/state, dependencies and idempotency. Stale requests must fail safely and require resubmission.
+5. Every request, decision and applied change is append-only audited. Before/after evidence and linked records must remain available after operational clean-start/reset.
+6. Posted or ledger-impacting records are never generically rewritten or hard-deleted. Their approved correction request must route to the existing domain-specific reversal, return, void, adjustment or replacement operation. Preserve original source evidence and its links.
+7. Draft/unposted records may be changed only through an approved, allowlisted record-family handler. Hard deletion is allowed only where the domain's dependency and retention rules explicitly permit it; otherwise use cancellation/soft-delete.
+
+### Coverage and implementation constraints
+
+- Scope: all user-creatable record families across sales, quotations, purchases, expenses, inventory master data, stock operations, parties, staff, accounts, notebook, HR, rental/property, vehicle management, and future modules.
+- The workflow must be business-scoped and branch/workspace-scoped where the source record is scoped. Reuse effective multi-role permissions and explicit member denials.
+- Do not expose arbitrary table names, SQL fragments or unrestricted JSON patches to clients. Use a server-side allowlist and a dedicated handler for each record family.
+- Do not infer that a module CRUD permission alone grants approval authority. Approval capability must be separately explicit and configurable through the existing authority/role model.
+- Keep specialized workflows (for example sale returns, payroll approval, rental lifecycle and accounting reversal) as the execution mechanism; the common queue may orchestrate them but must not bypass them.
+- No production schema/data changes or deployment are authorized by this documentation update.
+
+### Delivery sequence
+
+1. Inventory every user-creatable record family and map UI → server function → RPC → RLS/grants/triggers → dependencies and current lifecycle.
+2. Define the shared request/decision/audit contract and permission model; add isolated SQL tests for self-approval, unauthorized approver, tenant/branch isolation, stale snapshots, duplicate retries and rejection no-op.
+3. Implement the common queue and approval UI/API, then integrate each record family through explicit handlers. Track coverage in a checked-in matrix; do not claim universal coverage while any family remains unmapped.
+4. Add immutability tests proving posted financial, payment, stock, costing, payroll and loyalty evidence cannot be directly edited/deleted.
+5. Keep release blocked until the matrix is complete, CI and isolated SQL security tests pass, and staging end-to-end tests verify each lifecycle. No production deployment until separately approved.
