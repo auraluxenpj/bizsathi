@@ -48,6 +48,7 @@ const groups: { title: string; description: string; items: Item[] }[] = [
     description: 'Understand stock coming in, stock going out and what is available.',
     items: [
       { label: 'Stock In / Out', description: 'See each stock receipt, sale, return, adjustment and transfer.', icon: Package, view: 'stock' },
+      { label: 'Item List Report', description: 'Configurable catalogue and stock report. Inventory value is shown only when the cost ledger reconciles to stock quantity.', icon: Package, view: 'itemlist' },
       { label: 'Item Detail', description: 'Review one SKU’s stock movement and confirmed invoice-line history.', icon: Package, view: 'itemdetail' },
       { label: 'Available Stock & Low Stock', description: 'See current quantities, reorder levels and products needing replenishment.', icon: Package, view: 'lowstock' },
       { label: 'Size-wise Sales', description: 'Compare quantities sold and returned by product size.', icon: Package, view: 'sizes' },
