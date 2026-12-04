@@ -142,6 +142,31 @@ export function catalogueProblems(rows: SheetRow[]): CatalogueProblems {
   return { duplicateSkus, duplicateBarcodes, any: duplicateSkus.length + duplicateBarcodes.length > 0 };
 }
 
+/** Resolve sheet preview rows using the same identity rules as the matching-only import RPC. Exact SKU wins; fallback requires a unique model-code + barcode pair. Rows resolving to the same variant are all treated as unmatched. */
+export type CatalogueMatchIdentity = { id: string; sku: string; model_code: string | null; barcode: string | null };
+export function resolveCataloguePreviewMatches<T extends CatalogueMatchIdentity>(
+  rows: Pick<CatalogueRow, 'sku' | 'model_code' | 'barcode'>[],
+  existing: T[],
+): (T | null)[] {
+  const resolved = rows.map(row => {
+    const sku = row.sku.trim().toLowerCase();
+    const exact = existing.filter(item => item.sku.trim().toLowerCase() === sku);
+    if (exact.length === 1) return exact[0]!;
+    if (exact.length > 1) return null;
+    const model = row.model_code.trim().toLowerCase();
+    const barcode = row.barcode.replace(/\\s+/g, '').toLowerCase();
+    if (!model || !barcode) return null;
+    const fallback = existing.filter(item =>
+      (item.model_code ?? '').trim().toLowerCase() === model &&
+      (item.barcode ?? '').replace(/\\s+/g, '').toLowerCase() === barcode
+    );
+    return fallback.length === 1 ? fallback[0]! : null;
+  });
+  const uses = new Map<string, number>();
+  for (const item of resolved) if (item) uses.set(item.id, (uses.get(item.id) ?? 0) + 1);
+  return resolved.map(item => item && uses.get(item.id) === 1 ? item : null);
+}
+
 const suffixOf = (variant: string) => variant.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
 /** Gives each row of a repeated SKU its own SKU by adding the variant (size) name: AL-KURTI-001 becomes AL-KURTI-001-M, AL-KURTI-001-L. Other rows are untouched. */
