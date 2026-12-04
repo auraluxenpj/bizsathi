@@ -129,6 +129,7 @@ jobs:
             supabase/tests/vehicle_accounting_integration.sql \
             supabase/tests/record_change_approval_foundation.sql \
             supabase/tests/party_record_change_approval.sql \
+            supabase/tests/party_record_change_approval.sql \
             supabase/tests/inventory_costing_security.sql \
             supabase/tests/cashier_rls.sql \
             supabase/tests/website_inventory_reservations.sql \
