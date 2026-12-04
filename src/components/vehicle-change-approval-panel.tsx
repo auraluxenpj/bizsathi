@@ -14,7 +14,7 @@ import {
 
 type Vehicle = {
   id: string; registration_number: string; make_model: string;
-  vehicle_type: string; energy_type: string; purchase_date: string | null; notes: string | null;
+  vehicle_type: string; energy_type: string; purchase_date: string | null; notes: string | null; status: string;
 };
 type Driver = {
   id: string; full_name: string; phone: string | null;
