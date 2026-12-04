@@ -10,12 +10,12 @@ async function cachePublicShell(cache) {
     const contentType = response.headers?.get?.("content-type") || "";
     if (!response.ok || response.type !== "basic" || !contentType.includes("text/html")) return;
     const html = await response.clone().text();
-    if (!/<html[\\s>]/i.test(html) || !/<head[\\s>]/i.test(html) || !/<body[\\s>]/i.test(html) ||
-        /<form\\b|<input\\b/i.test(html) ||
-        /[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i.test(html) ||
-        /\\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\b/i.test(html)) return;
-    const body = html.match(/<body[^>]*>([\\s\\S]*?)<\\/body>/i)?.[1] || "";
-    const visibleBody = body.replace(/<!--[\\s\\S]*?-->/g, "").replace(/<script\\b[\\s\\S]*?<\\/script>/gi, "").trim();
+    if (!/<html[\s>]/i.test(html) || !/<head[\s>]/i.test(html) || !/<body[\s>]/i.test(html) ||
+        /<form\b|<input\b/i.test(html) ||
+        /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(html) ||
+        /\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/i.test(html)) return;
+    const body = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] || "";
+    const visibleBody = body.replace(/<!--[\s\S]*?-->/g, "").replace(/<script\b[\s\S]*?<\/script>/gi, "").trim();
     if (visibleBody) return;
     await cache.put(SHELL_URL, response);
   } catch {
