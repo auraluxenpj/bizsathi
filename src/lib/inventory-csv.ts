@@ -79,7 +79,7 @@ export function parseCatalogueCsv(text:string, businessId:string, googleSheetMod
  const parsed = Papa.parse<Record<string,string>>(text, {header:true,skipEmptyLines:'greedy',transformHeader:header=>normalizeHeader(header,googleSheetMode)});
  const firstError=parsed.errors[0];
  if(firstError) throw new Error(`CSV row ${ (firstError.row ?? 0)+2 }: ${firstError.message}`);
- if(!parsed.meta.fields?.includes('product_name') || !parsed.meta.fields.includes('sku')) throw new Error('CSV requires product_name and sku columns.');
+ if((!googleSheetMode && !parsed.meta.fields?.includes('product_name')) || !parsed.meta.fields?.includes('sku')) throw new Error(googleSheetMode ? 'Google Sheets import requires a sku column.' : 'CSV requires product_name and sku columns.');
  const hasSellingPriceColumn=parsed.meta.fields.includes('selling_price');
  if(googleSheetMode && hasSellingPriceColumn){
   const invalidPriceRow=parsed.data.findIndex(row=>!row['selling_price']?.trim() || !Number.isFinite(csvNumber(row['selling_price'])) || csvNumber(row['selling_price'])<0);
@@ -97,7 +97,8 @@ export function parseCatalogueCsv(text:string, businessId:string, googleSheetMod
    const rowSizes=r['sizes']?.trim() || (googleSheetMode&&explicitSizeList?explicit.split(',').map(value=>value.trim()).join(', '):'') || (googleSheetMode&&explicitIsSize?explicit:'') || (googleSheetMode&&sizeColumn?sizeColumn:'') || catalogueSizesForVariant(variantName,r['category']).join(', ');
    return {
      ...r,
-     ...(group&&!explicit?{product_name:group}:{}),
+     product_name: (r['product_name']?.trim() || group || r['sku']?.trim() || ''),
+     product_name_supplied: !!r['product_name']?.trim() || !!group,
      variant_name:variantName,
      sizes:rowSizes,
      sku: r['sku']?.trim() || '',
