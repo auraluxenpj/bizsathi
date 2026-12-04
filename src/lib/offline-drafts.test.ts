@@ -2,7 +2,7 @@
 import {beforeEach,describe,it,expect} from 'vitest';
 import {IDBFactory} from 'fake-indexeddb';
 import {webcrypto} from 'node:crypto';
-import {draftInput,retainAttempt,reviewConflicts,scopeKey,editableDraft,sameSaleRequest,clampOfflineQuantity,type DraftVault} from './offline-drafts';
+import {draftInput,retainAttempt,reviewConflicts,scopeKey,editableDraft,sameSaleRequest,clampOfflineQuantity,isOfflineCacheFresh,OFFLINE_CACHE_MAX_AGE_MS,type DraftVault} from './offline-drafts';
 import {OfflineVault,deriveVaultKey,encryptVault,decryptVault,lockOfflineVaults} from './offline-vault';
 import {documentInput} from './commerce-schemas';
 const user='11111111-1111-4111-8111-111111111111',business='22222222-2222-4222-8222-222222222222',branch='33333333-3333-4333-8333-333333333333',product='44444444-4444-4444-8444-444444444444',id='55555555-5555-4555-8555-555555555555',period='66666666-6666-4666-8666-666666666666';
@@ -12,6 +12,8 @@ const draft=draftInput.parse({id,reference:'LOCAL-1',date:'2026-10-27',createdAt
 const value:DraftVault={cache,drafts:[draft]};
 beforeEach(()=>{lockOfflineVaults();Object.defineProperty(globalThis,'indexedDB',{value:new IDBFactory(),configurable:true});Object.defineProperty(globalThis,'crypto',{value:webcrypto,configurable:true});});
 describe('offline draft rules',()=>{
+ it('allows offline drafting only while the catalogue snapshot is within 12 hours',()=>{const now=Date.parse('2026-12-04T12:00:00.000Z');expect(isOfflineCacheFresh({cachedAt:new Date(now-OFFLINE_CACHE_MAX_AGE_MS).toISOString()},now)).toBe(true);expect(isOfflineCacheFresh({cachedAt:new Date(now-OFFLINE_CACHE_MAX_AGE_MS-1).toISOString()},now)).toBe(false);expect(isOfflineCacheFresh({cachedAt:'not-a-date'},now)).toBe(false);});
+ it('rejects materially future-dated cache timestamps',()=>{const now=Date.parse('2026-12-04T12:00:00.000Z');expect(isOfflineCacheFresh({cachedAt:new Date(now+6*60*1000).toISOString()},now)).toBe(false);expect(isOfflineCacheFresh({cachedAt:new Date(now+2*60*1000).toISOString()},now)).toBe(true);});
  it('matches immutable requests despite database key order and rejects different sale content',()=>{const request=documentInput.parse({id,businessId:business,branchId:branch,periodId:period,date:draft.date,kind:'sale',status:'confirmed',mobile:'9841234567',reference:draft.reference,lines:draft.lines});expect(sameSaleRequest(request,Object.fromEntries(Object.entries(request).reverse()))).toBe(true);expect(sameSaleRequest(request,{...request,reference:'Another sale'})).toBe(false);});
  it('caps local draft quantities at cached branch stock',()=>{expect(clampOfflineQuantity(4,3)).toBe(3);expect(clampOfflineQuantity(2,3)).toBe(2);expect(clampOfflineQuantity(1,0)).toBe(0);expect(clampOfflineQuantity(Number.NaN,3)).toBe(0);});
  it('local work is not an attempted confirmed sale',()=>{expect(draft.request).toBeUndefined();expect(draft.state).toBe('local');expect(editableDraft(draft)).toBe(true);});

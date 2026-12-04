@@ -3,6 +3,13 @@ import {commerceLine,storedDocumentInput,type CommerceRequest} from './commerce-
 
 export const cacheInput=z.object({userId:z.string().uuid(),businessId:z.string().uuid(),branchId:z.string().uuid(),branchName:z.string(),cachedAt:z.string(),currency:z.string(),vatRegistered:z.boolean(),vatRate:z.number(),products:z.array(z.object({id:z.string().uuid(),name:z.string(),sku:z.string(),barcode:z.string().nullable(),price:z.number(),stock:z.number()})),periods:z.array(z.object({id:z.string().uuid(),name:z.string(),start:z.string(),end:z.string()}))});
 export type PosCache=z.infer<typeof cacheInput>;
+
+// Product, price, tax and stock snapshots are usable for offline drafting for 12 hours only.
+export const OFFLINE_CACHE_MAX_AGE_MS=12*60*60*1000;
+export function isOfflineCacheFresh(cache:Pick<PosCache,'cachedAt'>,now=Date.now()){
+ const cachedAt=Date.parse(cache.cachedAt);
+ return Number.isFinite(cachedAt)&&cachedAt<=now+5*60*1000&&now-cachedAt<=OFFLINE_CACHE_MAX_AGE_MS;
+}
 export const draftInput=z.object({id:z.string().uuid(),createdAt:z.string(),updatedAt:z.string(),state:z.enum(['local','review','uncertain','confirmed','attention']),reference:z.string().trim().min(1).max(200),mobile:z.string().max(40).optional(),date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),lines:z.array(commerceLine).min(1).max(100),baseline:cacheInput.optional(),request:storedDocumentInput.optional(),message:z.string().default('')});
 export type LocalDraft=z.infer<typeof draftInput>;
 export const vaultInput=z.object({cache:cacheInput,drafts:z.array(draftInput)});
