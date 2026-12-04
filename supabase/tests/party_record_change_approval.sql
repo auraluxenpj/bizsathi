@@ -30,6 +30,15 @@ BEGIN
   VALUES
     (business_id,requester_id,'admin','active'),
     (business_id,reviewer_id,'admin','active');
+  INSERT INTO public.business_member_access_roles(business_id,user_id,role_id,assigned_by,is_default)
+  SELECT business_id,u.user_id,r.id,requester_id,true
+  FROM (VALUES (requester_id),(reviewer_id)) AS u(user_id)
+  JOIN public.business_access_roles r ON r.business_id=business_id AND r.code='legacy_admin'
+  ON CONFLICT (business_id,user_id,role_id) DO NOTHING;
+  INSERT INTO public.business_access_role_permissions(business_id,role_id,permission)
+  SELECT business_id,r.id,'staff.edit' FROM public.business_access_roles r
+  WHERE r.business_id=business_id AND r.code='legacy_admin'
+  ON CONFLICT DO NOTHING;
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
   SET LOCAL ROLE authenticated;
