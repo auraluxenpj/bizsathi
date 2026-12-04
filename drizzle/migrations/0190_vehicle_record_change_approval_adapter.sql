@@ -32,6 +32,7 @@ CREATE OR REPLACE FUNCTION public.sync_vehicle_current_odometer()
 RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $odometer$
+DECLARE context_rows integer;
 BEGIN
   IF NEW.odometer IS NULL THEN RETURN NEW; END IF;
 
@@ -42,6 +43,9 @@ BEGIN
   WHERE v.business_id=NEW.business_id AND v.id=NEW.vehicle_id
     AND v.current_odometer<NEW.odometer
   ON CONFLICT (backend_pid,transaction_id,vehicle_id) DO NOTHING;
+  GET DIAGNOSTICS context_rows=ROW_COUNT;
+  RAISE NOTICE 'odometer capability insert rows=%, pid=%, txid=%, vehicle=%',
+    context_rows,pg_backend_pid(),txid_current(),NEW.vehicle_id;
 
   UPDATE public.vehicle_records
   SET current_odometer=NEW.odometer,updated_at=now()
@@ -180,6 +184,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $function$
 DECLARE
   capability record;
+  odometer_context_exists boolean;
   req public.record_change_requests%ROWTYPE;
   decision_row public.record_change_decisions%ROWTYPE;
 BEGIN
@@ -188,11 +193,14 @@ BEGIN
     AND c.record_kind='vehicle' AND c.record_id=OLD.id AND c.actor_id=auth.uid();
   IF NOT FOUND THEN
     -- The only non-approval write is the existing odometer roll-up trigger.
-    IF EXISTS (
-         SELECT 1 FROM record_change_private.vehicle_odometer_rollup_context c
-         WHERE c.backend_pid=pg_backend_pid() AND c.transaction_id=txid_current()
-           AND c.vehicle_id=OLD.id
-       )
+    SELECT EXISTS (
+      SELECT 1 FROM record_change_private.vehicle_odometer_rollup_context c
+      WHERE c.backend_pid=pg_backend_pid() AND c.transaction_id=txid_current()
+        AND c.vehicle_id=OLD.id
+    ) INTO odometer_context_exists;
+    RAISE NOTICE 'odometer guard context exists=%, pid=%, txid=%, vehicle=%',
+      odometer_context_exists,pg_backend_pid(),txid_current(),OLD.id;
+    IF odometer_context_exists
        AND NEW.id=OLD.id AND NEW.business_id=OLD.business_id AND NEW.branch_id=OLD.branch_id
        AND NEW.registration_number=OLD.registration_number AND NEW.make_model=OLD.make_model
        AND NEW.vehicle_type=OLD.vehicle_type AND NEW.energy_type=OLD.energy_type
