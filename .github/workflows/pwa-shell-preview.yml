@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           # Keep the CLI isolated from the app lockfile and run it with Node.js.
-          npm install --prefix "$RUNNER_TEMP/cf-cli" --no-save cf@1.0.0-rc.7
+          npm install --prefix "$RUNNER_TEMP/cf-cli" --no-save cf@latest
           "$RUNNER_TEMP/cf-cli/node_modules/.bin/cf" --version
 
       - name: Run unit and component tests
