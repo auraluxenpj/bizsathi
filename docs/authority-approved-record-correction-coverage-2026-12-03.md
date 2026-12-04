@@ -147,3 +147,20 @@ Still not complete: full end-to-end UI/server/RPC/policy mapping for all HR reco
 The BizSathi-side record-family inventory and major mutation/approval boundaries are now documented across commerce, inventory, accounting, HR, rental/property, attachments, notes, vehicles and Auraluxe website integration. This is an audit baseline, not proof that every individual UI/server/RPC path has been exhaustively reviewed or tested.
 
 The universal authority-approved correction engine is **not implemented**. Remaining pre-implementation work is to complete exact handler/UI/policy inventories for the remaining tables, inspect PR #287 and its SQL tests, inspect all domain approval RPCs for self-approval/stale-version/idempotency/audit guarantees, and agree the approval-authority permission and rental-workspace boundary. Only then can the shared schema and allowlisted domain handlers be safely implemented and tested. No production migrations, data changes, secret changes or deployment have been performed.
+
+
+## Staging drift verification (2026-12-04)
+
+A read-only inspection of Supabase project `bizsathi-staging` (`vtqrygqprjvlytwjdpov`) found a record-change request/decision schema and several experimental adapters in its migration history. These SQL changes are not present in the tracked `drizzle/migrations` directory on this feature branch and must not be treated as a releasable implementation.
+
+The staging registry currently contains nine action rows:
+- Active: bill-gallery metadata edit and delete.
+- Inactive: customer edit/deactivation, supplier edit/deactivation, customer credit-limit edit, quotation edit and product-variant edit.
+
+The inspected staging functions include request/decision and party/quotation execution RPCs, but inactive registry rows prevent those adapters from being used. The staging history also contains manually applied migration names not represented by repository migrations. Therefore:
+- Staging is schema-divergent from the checked-in migration chain.
+- The experimental record-change schema must be reconstructed/reviewed and committed as tracked migrations before reuse.
+- No universal coverage claim is valid: vehicle, stock, sales/purchase, payments, HR/payroll, rental, notes, attachments and storefront/sync still require tracked, tested domain adapters.
+- Do not copy the staging migration history blindly or assume that applying the feature branch to staging is safe until schema differences are reconciled.
+
+This was read-only inspection. No staging or production data/schema was changed.
