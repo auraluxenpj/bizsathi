@@ -16,11 +16,11 @@ const fail = (message: string, error?: { code?: string; message?: string }) => {
 };
 
 async function loadAllVehicleActivity(client: SupabaseClient, businessId: string) {
-  const rows: Array<{id:string;vehicle_id:string;driver_id:string|null;activity_type:string;activity_date:string;odometer:number|null;quantity:number|null;unit_rate:number|null;amount:number;location:string|null;description:string|null}> = [];
+  const rows: Array<{id:string;vehicle_id:string;driver_id:string|null;activity_type:string;activity_date:string;odometer:number|null;quantity:number|null;unit_rate:number|null;amount:number;location:string|null;description:string|null;updated_at:string;record_status:'active'|'voided';voided_at:string|null;voided_by:string|null}> = [];
   let offset = 0;
   while (true) {
     const { data, error } = await client.from('vehicle_activity_logs')
-      .select('id,vehicle_id,driver_id,activity_type,activity_date,odometer,quantity,unit_rate,amount,location,description')
+      .select('id,vehicle_id,driver_id,activity_type,activity_date,odometer,quantity,unit_rate,amount,location,description,updated_at,record_status,voided_at,voided_by')
       .eq('business_id', businessId).order('activity_date', { ascending: false }).range(offset, offset + 999);
     if (error) return { data: null, error };
     rows.push(...(data ?? []));
@@ -38,19 +38,23 @@ export const getVehicleWorkspace = createServerFn({ method: 'GET' })
       db(context.supabase).from('vehicle_records').select('id,branch_id,registration_number,make_model,vehicle_type,energy_type,purchase_date,opening_odometer,current_odometer,status,notes,created_at').eq('business_id',data.businessId).order('registration_number'),
       db(context.supabase).from('vehicle_drivers').select('id,full_name,phone,licence_number,licence_expiry,notes,status').eq('business_id',data.businessId).order('full_name'),
       loadAllVehicleActivity(context.supabase,data.businessId),
-      db(context.supabase).from('vehicle_loans').select('id,vehicle_id,lender,loan_reference,principal,annual_interest_rate,start_date,emi_amount,next_due_date,status,notes,disbursement_method,disbursement_account_id,disbursement_voucher_id').eq('business_id',data.businessId).order('start_date',{ascending:false}),
-      db(context.supabase).from('vehicle_loan_payments').select('id,loan_id,payment_date,amount,principal_component,interest_component,reference,notes').eq('business_id',data.businessId).order('payment_date',{ascending:false}).limit(300),
+      db(context.supabase).from('vehicle_loans').select('id,vehicle_id,lender,loan_reference,principal,annual_interest_rate,start_date,emi_amount,next_due_date,status,notes,disbursement_method,disbursement_account_id,disbursement_voucher_id,updated_at,voided_at,voided_by').eq('business_id',data.businessId).order('start_date',{ascending:false}),
+      db(context.supabase).from('vehicle_loan_payments').select('id,loan_id,payment_date,amount,principal_component,interest_component,reference,notes,updated_at,record_status,voided_at,voided_by').eq('business_id',data.businessId).order('payment_date',{ascending:false}).limit(300),
       db(context.supabase).from('vehicle_accounting_links').select('activity_id,voucher_id').eq('business_id',data.businessId),
       db(context.supabase).from('vehicle_loan_accounting_links').select('source_kind,source_id,voucher_id,payment_account_id').eq('business_id',data.businessId),
       db(context.supabase).rpc('has_business_role',{_business_id:data.businessId,_min_role:'accountant'}),
     ]);
     const error = [branches,vehicles,drivers,logs,loans,payments,accountingLinks,loanAccountingLinks].find(x=>x.error);
     if (error?.error) fail('Vehicle Management data could not be loaded. Check your business permissions.',error.error);
-    const approvalResult=await context.supabase.rpc('list_vehicle_record_change_requests',{_business_id:data.businessId});
+    const [approvalResult,financialApprovalResult]=await Promise.all([
+      context.supabase.rpc('list_vehicle_record_change_requests',{_business_id:data.businessId}),
+      context.supabase.rpc('list_vehicle_financial_record_change_requests',{_business_id:data.businessId}),
+    ]);
     if(approvalResult.error)fail('Vehicle approval requests could not be loaded. Check vehicle view access.',approvalResult.error);
+    if(financialApprovalResult.error)fail('Vehicle financial approval requests could not be loaded. Check vehicle view access.',financialApprovalResult.error);
     const accountResult=postingRole.data===true?await context.supabase.rpc('account_balances',{_business:data.businessId}):null;
     if(accountResult?.error)fail('Payment accounts could not be loaded for vehicle posting.',accountResult.error);
-    return { userId:context.userId, branches:branches.data??[], vehicles:vehicles.data??[], drivers:drivers.data??[], logs:logs.data??[], loans:loans.data??[], payments:payments.data??[], accountingLinks:accountingLinks.data??[], loanAccountingLinks:loanAccountingLinks.data??[], approvalRequests:approvalResult.data??[], canPostAccounting:postingRole.data===true, paymentAccounts:accountResult?.data?.accounts??[] };
+    return { userId:context.userId, branches:branches.data??[], vehicles:vehicles.data??[], drivers:drivers.data??[], logs:logs.data??[], loans:loans.data??[], payments:payments.data??[], accountingLinks:accountingLinks.data??[], loanAccountingLinks:loanAccountingLinks.data??[], approvalRequests:approvalResult.data??[], financialApprovalRequests:financialApprovalResult.data??[], canPostAccounting:postingRole.data===true, paymentAccounts:accountResult?.data?.accounts??[] };
   });
 
 const vehicleInput = z.object({
@@ -135,3 +139,30 @@ export const executeVehicleRecordChange=createServerFn({method:'POST'}).middlewa
   if(error||!executionId)fail('Approved vehicle change could not be executed. Check current authority and source version.',error??undefined);
   return {executionId:executionId as string};
 });
+
+const vehicleFinancialChangeInput=z.object({
+  businessId:id,recordKind:z.enum(['activity','loan','emi']),recordId:id,
+  operation:z.enum(['edit','delete']),proposed:z.record(z.unknown()).nullable(),
+  reason:z.string().trim().min(3).max(1000),idempotencyKey:z.string().min(8).max(160),
+});
+export const requestVehicleFinancialRecordChange=createServerFn({method:'POST'})
+  .middleware([requireSupabaseAuth]).inputValidator(vehicleFinancialChangeInput)
+  .handler(async({data,context})=>{
+    const {data:requestId,error}=await context.supabase.rpc('request_vehicle_financial_record_change',{
+      _business_id:data.businessId,_record_kind:data.recordKind,_record_id:data.recordId,
+      _operation:data.operation,_proposed:data.proposed,_reason:data.reason,_idempotency_key:data.idempotencyKey,
+    });
+    if(error||!requestId)fail('Vehicle financial change request could not be submitted. Posted vouchers require the reversal/replacement workflow.',error??undefined);
+    return {requestId:requestId as string};
+  });
+
+const executeVehicleFinancialChangeInput=z.object({requestId:id,idempotencyKey:z.string().min(8).max(160)});
+export const executeVehicleFinancialRecordChange=createServerFn({method:'POST'})
+  .middleware([requireSupabaseAuth]).inputValidator(executeVehicleFinancialChangeInput)
+  .handler(async({data,context})=>{
+    const {data:executionId,error}=await context.supabase.rpc('execute_vehicle_financial_record_change',{
+      _request_id:data.requestId,_idempotency_key:data.idempotencyKey,
+    });
+    if(error||!executionId)fail('Approved vehicle financial change could not be executed. Verify that the source is unposted and unchanged.',error??undefined);
+    return {executionId:executionId as string};
+  });
