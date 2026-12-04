@@ -21,7 +21,7 @@ function createWorker(cachedResponse: unknown = null) {
     keys: vi.fn(async () => []),
     delete: vi.fn(async () => true),
   };
-  const networkFetch = vi.fn(async () => ({ ok: true, type: 'basic' }));
+  const networkFetch = vi.fn(async () => ({ ok: true, type: 'basic', clone: () => ({ cached: true }) }));
   const self = {
     location: { origin: 'https://bizsathi.test' },
     addEventListener: (type: string, handler: unknown) => {
@@ -124,21 +124,20 @@ describe('service worker cache boundaries', () => {
   });
 
   it('caches a successful same-origin build asset only after network fetch', async () => {
-    const response = { ok: true, type: 'basic' };
-    const worker = createWorker();
-    worker.networkFetch.mockResolvedValue(response);
-
-    const { respondWith } = worker.handleFetch({
+    const cachedCopy = { cached: true };
+    const response = { ok: true, type: 'basic', clone: () => cachedCopy };
+    const request = {
       method: 'GET',
       url: 'https://bizsathi.test/assets/app-abc123.js',
       mode: 'cors',
-    });
+    };
+    const worker = createWorker();
+    worker.networkFetch.mockResolvedValue(response);
+
+    const { respondWith } = worker.handleFetch(request);
 
     await expect(respondWith.mock.calls[0]?.[0]).resolves.toBe(response);
     expect(worker.caches.open).toHaveBeenCalledWith('bizsathi-static-v4');
-    expect(worker.cache.put).toHaveBeenCalledWith(
-      'https://bizsathi.test/assets/app-abc123.js',
-      response,
-    );
+    expect(worker.cache.put).toHaveBeenCalledWith(request, cachedCopy);
   });
 });
