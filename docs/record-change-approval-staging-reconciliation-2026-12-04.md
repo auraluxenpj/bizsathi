@@ -1,0 +1,62 @@
+# Record-change approval staging reconciliation — 2026-12-04
+
+## Scope and safety
+
+This is a read-only audit of the connected BizSathi staging project `vtqrygqprjvlytwjdpov` and the repository branch `feature/vehicle-management`. No staging or production schema, data, migration history, registry rows, or permissions were changed.
+
+## Verified staging state
+
+The staging database contains the shared record-change foundation tables:
+
+- `record_change_action_registry`
+- `record_change_requests`
+- `record_change_decisions`
+- `record_change_executions`
+
+The four tables have RLS enabled. The action registry has no client-facing row policy. Requests, decisions and executions have read policies. Requests, decisions and executions have append-only UPDATE/DELETE guards. INSERT guards enforce actor identity and domain-specific authorization.
+
+The registry currently contains nine action rows:
+
+| Domain | Action | Operation | Active |
+|---|---|---|---|
+| workspace | bill_meta_edit | edit | yes |
+| workspace | bill_meta_delete | delete | yes |
+| parties | customer_edit | edit | no |
+| parties | customer_credit_limit_edit | edit | no |
+| parties | customer_delete (deactivation) | delete | no |
+| parties | supplier_edit | edit | no |
+| parties | supplier_delete (deactivation) | delete | no |
+| quotations | quotation_edit | edit | no |
+| inventory | variant_edit | edit | no |
+
+The party and quotation request/execution/list functions exist in staging, but their registry rows are inactive. The inventory variant action is also inactive. These actions must not be enabled until their complete tracked source, permissions, dependency rules and tests are in place.
+
+## Security behavior observed
+
+- Decision insertion is protected by a trigger that rejects requester self-approval. Business reviewers must have rank at least 80, rank no lower than the requester, the action's permission, and access to the source branch. Rental decisions use the rental workspace owner role.
+- Party and quotation execution requires an approved decision and the same actor who approved it. Execution rechecks current authority and permission. Party execution also rechecks the source `updated_at`; quotation execution rechecks its revision.
+- Execution records are append-only and include handler identity, outcome, before/after source versions, idempotency key and actor.
+- Snapshot reads fail closed for domains without an explicit source-domain resolver.
+- The inspected public SECURITY DEFINER functions are owned by `postgres`; their ACLs do not grant `anon` or `PUBLIC` execution. This is a positive observation, not a substitute for a complete function-by-function security review.
+
+## Repository reconciliation gap
+
+The tracked repository does not currently contain the migration source that creates this foundation and its adapters:
+
+- The tracked `supabase/migrations` directory contains only catalogue/publication-related migrations; it does not contain the record-change foundation or its party, quotation, variant and bill-gallery migration sources.
+- The staging migration history includes the record-change foundation and subsequent adapter/hardening migration entries dated 2026-12-02. Those applied SQL sources are not present in the tracked repository.
+- Consequently, the isolated clean-database replay cannot reproduce the staging approval schema from the tracked repository alone. Staging is not a safe source of truth for enabling actions until these migrations are reconstructed, reviewed and replayed from Git.
+- The tracked Drizzle journal ends at `0178_revoke_client_truncate_schema_wide`, while SQL files `0180` through `0184` exist. The SQL-security workflow currently replays sorted `drizzle/migrations/*.sql` files directly, not via Drizzle's journal. The journal mismatch therefore needs a deliberate migration-tooling decision and validation; do not append journal entries mechanically or assume the current CI replay proves Drizzle CLI migration behavior.
+
+## Safe next sequence
+
+1. Reconstruct the shared foundation and adapter migration sources as tracked, ordered repository migrations. Preserve the staging schema as evidence only; do not copy it wholesale.
+2. Audit every SECURITY DEFINER function, trigger, grant, RLS policy, unique constraint and foreign key in the reconstructed migrations. Use explicit `search_path`, actor checks, domain permission checks, branch/workspace checks, idempotency and append-only evidence.
+3. Add clean-install SQL tests for request, self-approval rejection, independent approval, rejection no-op, stale source, dependency conflicts, idempotent execution, cross-business/branch isolation and unauthorized direct writes.
+4. Reconcile migration tooling: document whether Drizzle CLI or the repository's ordered SQL replay is authoritative, then make the journal and CI agree without double-applying existing migrations.
+5. Add domain adapters one record family at a time. Never enable an action registry row before its handler and end-to-end tests are included in Git.
+6. Only after clean replay and review, plan a staging migration-history reconciliation and staging functional test. Production remains out of scope until separate release approval.
+
+## Release conclusion
+
+The approval engine is partially present in staging but is not reproducible from the tracked repository. Only bill-gallery metadata edit/delete are active in the observed registry. Universal authority-approved correction coverage is not complete. Keep PR #316 unmerged and do not apply approval or vehicle migrations to staging/production until the repository chain is reconciled and the required tests pass.
