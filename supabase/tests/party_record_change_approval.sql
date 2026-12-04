@@ -4,7 +4,7 @@ DO $test$
 DECLARE
   requester_id uuid:=gen_random_uuid();
   reviewer_id uuid:=gen_random_uuid();
-  business_id uuid:=gen_random_uuid();
+  v_business_id uuid:=gen_random_uuid();
   customer_id uuid:=gen_random_uuid();
   deactivation_customer_id uuid:=gen_random_uuid();
   edit_request_id uuid;
@@ -23,21 +23,21 @@ BEGIN
     (reviewer_id,'party-change-reviewer+'||reviewer_id||'@example.invalid',now(),'{}',now(),now());
 
   INSERT INTO public.businesses(id,name,created_by)
-  VALUES(business_id,'Party Approval Test',requester_id);
-  INSERT INTO public.business_settings(business_id) VALUES(business_id);
-  PERFORM public.seed_business_access_roles(business_id);
+  VALUES(v_business_id,'Party Approval Test',requester_id);
+  INSERT INTO public.business_settings(business_id) VALUES(v_business_id);
+  PERFORM public.seed_business_access_roles(v_business_id);
   INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
   VALUES
-    (business_id,requester_id,'admin','active'),
-    (business_id,reviewer_id,'admin','active');
+    (v_business_id,requester_id,'admin','active'),
+    (v_business_id,reviewer_id,'admin','active');
   INSERT INTO public.business_member_access_roles(business_id,user_id,role_id,assigned_by,is_default)
-  SELECT business_id,u.user_id,r.id,requester_id,true
+  SELECT v_business_id,u.user_id,r.id,requester_id,true
   FROM (VALUES (requester_id),(reviewer_id)) AS u(user_id)
-  JOIN public.business_access_roles r ON r.business_id=business_id AND r.code='legacy_admin'
+  JOIN public.business_access_roles r ON r.business_id=v_business_id AND r.code='legacy_admin'
   ON CONFLICT (business_id,user_id,role_id) DO NOTHING;
   INSERT INTO public.business_access_role_permissions(business_id,role_id,permission)
-  SELECT business_id,r.id,'staff.edit' FROM public.business_access_roles r
-  WHERE r.business_id=business_id AND r.code='legacy_admin'
+  SELECT v_business_id,r.id,'staff.edit' FROM public.business_access_roles r
+  WHERE r.business_id=v_business_id AND r.code='legacy_admin'
   ON CONFLICT DO NOTHING;
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
@@ -56,11 +56,11 @@ BEGIN
   ASSERT denied,'Direct party updates are blocked outside the approved execution handler';
 
   edit_request_id:=public.request_party_record_change(
-    business_id,customer_id,'edit',jsonb_build_object('name','Approved Customer','phone','9800000001'),
+    v_business_id,customer_id,'edit',jsonb_build_object('name','Approved Customer','phone','9800000001'),
     'Correct customer contact details','party-edit-key-'||customer_id
   );
   edit_request_retry_id:=public.request_party_record_change(
-    business_id,customer_id,'edit',jsonb_build_object('name','Approved Customer','phone','9800000001'),
+    v_business_id,customer_id,'edit',jsonb_build_object('name','Approved Customer','phone','9800000001'),
     'Correct customer contact details','party-edit-key-'||customer_id
   );
   ASSERT edit_request_id=edit_request_retry_id,'Request idempotency returns the original request';
@@ -86,7 +86,7 @@ BEGIN
 
   -- Approved deactivation is a reversible business status change, not a hard delete.
   deactivate_request_id:=public.request_party_record_change(
-    business_id,deactivation_customer_id,'delete',NULL,
+    v_business_id,deactivation_customer_id,'delete',NULL,
     'Customer record is no longer active','party-deactivate-key-'||deactivation_customer_id
   );
   deactivate_decision_id:=public.decide_record_change_request(
