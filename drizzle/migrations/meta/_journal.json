@@ -673,6 +673,41 @@
       "when": 1796300024000,
       "tag": "0189_vehicle_mutation_privilege_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1796300025000,
+      "tag": "0190_vehicle_record_change_approval_adapter",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1796300026000,
+      "tag": "0191_activate_vehicle_record_change_approval",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1796300027000,
+      "tag": "0192_vehicle_odometer_guard_null_safe",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1796300028000,
+      "tag": "0193_vehicle_odometer_trigger_depth_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1796300029000,
+      "tag": "0194_vehicle_odometer_rollup_clock_timestamp",
+      "breakpoints": true
     }
   ]
 }
