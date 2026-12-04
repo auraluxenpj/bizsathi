@@ -31,18 +31,18 @@ BEGIN
   INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
   VALUES
     (b,owner_id,'admin','active'),
-    (b,requester_id,'admin','active'),
+    (b,requester_id,'staff','active'),
     (b,reviewer_id,'admin','active');
   INSERT INTO public.business_member_access_roles(business_id,user_id,role_id,assigned_by,is_default)
   SELECT b,u.user_id,r.id,owner_id,true
-  FROM (VALUES(owner_id),(requester_id),(reviewer_id)) AS u(user_id)
-  JOIN public.business_access_roles r ON r.business_id=b AND r.code='legacy_admin'
+  FROM (VALUES(owner_id,'legacy_admin'),(requester_id,'legacy_staff'),(reviewer_id,'legacy_admin')) AS u(user_id,role_code)
+  JOIN public.business_access_roles r ON r.business_id=b AND r.code=u.role_code
   ON CONFLICT (business_id,user_id,role_id) DO NOTHING;
   INSERT INTO public.business_access_role_permissions(business_id,role_id,permission)
   SELECT b,r.id,p.permission
   FROM public.business_access_roles r
   CROSS JOIN (VALUES('expenses.view'),('expenses.create'),('expenses.edit')) AS p(permission)
-  WHERE r.business_id=b AND r.code='legacy_admin'
+  WHERE r.business_id=b AND r.code IN ('legacy_admin','legacy_staff')
   ON CONFLICT DO NOTHING;
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
