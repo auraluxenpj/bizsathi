@@ -5,6 +5,7 @@ const filter:ReportInput={businessId:'b',from:'2026-12-01',to:'2026-12-04',view:
 const snapshot:BusinessSnapshot={timezone:'Asia/Kathmandu',currency:'NPR',journals:[],documents:[],payments:[],vouchers:[],counters:[],parties:[],branches:[{id:'br',name:'Main'}],periods:[],users:[],variants:[{id:'v',business_id:'b',name:'Kurti',sku:'SKU-1',unit:'pcs',reorder_level:'2',is_active:true}],movements:[{id:'m',business_id:'b',branch_id:'br',variant_id:'v',quantity:'5',kind:'receive',reference:'OPEN',reason:'Opening',actor_id:'u',created_at:'2026-12-01T00:00:00Z',movement_date:'2026-12-01',source_id:'m',source_type:'stock'}]};
 const variant:ItemListVariant={id:'v',business_id:'b',name:'Kurti',sku:'SKU-1',barcode:'12345',unit:'pcs',selling_price:'1500',mrp:'1800',wholesale_price:'1200',reorder_level:'2',is_active:true,category:'Kurti Set',purchase_price:'900'};
 const cost=(quantity='5',value='4500',status:'valued'|'unvalued'|'blocked'='valued'):InventoryCostEventSnapshot=>({business_id:'b',branch_id:'br',variant_id:'v',event_type:'opening',quantity_delta:quantity,value_delta:value,unit_cost:'900',valuation_status:status,event_date:'2026-12-01',event_at:'2026-12-01T00:00:00Z',source_id:'m'});
+// Regression coverage for safe valuation display and catalogue filters.
 describe('Item List Report',()=>{
  it('shows verified inventory value only when cost quantity reconciles',()=>{
   const good=buildBusinessReport(snapshot,filter,[],new Map(),true,[cost()],[variant]);
