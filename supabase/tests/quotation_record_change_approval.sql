@@ -12,7 +12,7 @@ DECLARE
   quotation_id uuid:=gen_random_uuid();
   initial_request jsonb;
   proposed_request jsonb;
-  request_id uuid;
+  v_request_id uuid;
   request_retry_id uuid;
   decision_id uuid;
   execution_id uuid;
@@ -78,7 +78,7 @@ BEGIN
   PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
   SET LOCAL ROLE authenticated;
   proposed_request:=initial_request||jsonb_build_object('revision',1,'reference','EST-QA-1-APPROVED');
-  request_id:=public.request_quotation_record_change(
+  v_request_id:=public.request_quotation_record_change(
     v_business_id,quotation_id,proposed_request,
     'Correct quotation reference after customer confirmation',
     'quotation-edit-key-'||quotation_id
@@ -88,7 +88,7 @@ BEGIN
     'Correct quotation reference after customer confirmation',
     'quotation-edit-key-'||quotation_id
   );
-  ASSERT request_id=request_retry_id,'Quotation request idempotency returns the original request';
+  ASSERT v_request_id=request_retry_id,'Quotation request idempotency returns the original request';
 
   denied:=false;
   BEGIN
@@ -99,7 +99,7 @@ BEGIN
 
   denied:=false;
   BEGIN
-    PERFORM public.decide_record_change_request(request_id,'approved','Requester cannot approve');
+    PERFORM public.decide_record_change_request(v_request_id,'approved','Requester cannot approve');
   EXCEPTION WHEN insufficient_privilege THEN denied:=true;
   END;
   ASSERT denied,'Quotation requester cannot approve their own request';
@@ -107,15 +107,15 @@ BEGIN
   RESET ROLE;
   PERFORM set_config('request.jwt.claims',json_build_object('sub',reviewer_id,'role','authenticated')::text,true);
   SET LOCAL ROLE authenticated;
-  decision_id:=public.decide_record_change_request(request_id,'approved','Independent authority approved quotation correction');
-  execution_id:=public.execute_quotation_record_change(request_id,'quotation-edit-exec-'||quotation_id);
-  execution_retry_id:=public.execute_quotation_record_change(request_id,'quotation-edit-exec-'||quotation_id);
+  decision_id:=public.decide_record_change_request(v_request_id,'approved','Independent authority approved quotation correction');
+  execution_id:=public.execute_quotation_record_change(v_request_id,'quotation-edit-exec-'||quotation_id);
+  execution_retry_id:=public.execute_quotation_record_change(v_request_id,'quotation-edit-exec-'||quotation_id);
   ASSERT execution_id=execution_retry_id,'Quotation execution is idempotent';
   ASSERT (SELECT reference FROM public.quotations WHERE id=quotation_id)='EST-QA-1-APPROVED',
     'Approved quotation reference is applied';
   ASSERT (SELECT revision FROM public.quotations WHERE id=quotation_id)=2,
     'Approved quotation edit advances revision exactly once';
-  ASSERT (SELECT count(*) FROM public.record_change_executions WHERE request_id=request_id AND outcome='executed')=1,
+  ASSERT (SELECT count(*) FROM public.record_change_executions WHERE request_id=v_request_id AND outcome='executed')=1,
     'Exactly one successful quotation execution is recorded';
   ASSERT (SELECT count(*) FROM public.list_quotation_record_change_requests(v_business_id))=1,
     'Quotation approval inbox returns the authorized request';
