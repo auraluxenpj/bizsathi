@@ -35,6 +35,16 @@ BEGIN
     (income_id,b,vehicle_id,'income','2026-10-27',5000,'Trip income',owner_id),
     (trip_id,b,vehicle_id,'trip','2026-10-27',0,'Daily trip log',owner_id);
 
+  -- The odometer master follows the highest recorded reading, including trip-only logs.
+  UPDATE public.vehicle_records SET current_odometer=0 WHERE business_id=b AND id=vehicle_id;
+  UPDATE public.vehicle_activity_logs SET odometer=110 WHERE business_id=b AND id=trip_id;
+  ASSERT (SELECT current_odometer FROM public.vehicle_records WHERE business_id=b AND id=vehicle_id)=110,
+    'A newly recorded trip odometer updates the vehicle master';
+  INSERT INTO public.vehicle_activity_logs(business_id,vehicle_id,activity_type,activity_date,odometer,amount,description,created_by)
+  VALUES(b,vehicle_id,'trip','2026-10-26',105,0,'Historical trip log',owner_id);
+  ASSERT (SELECT current_odometer FROM public.vehicle_records WHERE business_id=b AND id=vehicle_id)=110,
+    'A lower historical odometer reading never rolls back the vehicle master';
+
   expense_voucher:=public.post_vehicle_activity_voucher(b,expense_id,bank_id);
   ASSERT public.post_vehicle_activity_voucher(b,expense_id,bank_id)=expense_voucher,'Expense posting is idempotent';
   ASSERT (SELECT kind FROM public.accounting_vouchers WHERE id=expense_voucher)='expense','Fuel posts as expense voucher';
