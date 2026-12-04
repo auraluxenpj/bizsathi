@@ -154,11 +154,11 @@ export function resolveCataloguePreviewMatches<T extends CatalogueMatchIdentity>
     if (exact.length === 1) return exact[0]!;
     if (exact.length > 1) return null;
     const model = row.model_code.trim().toLowerCase();
-    const barcode = row.barcode.replace(/\\s+/g, '').toLowerCase();
+    const barcode = row.barcode.replace(/\s+/g, '').toLowerCase();
     if (!model || !barcode) return null;
     const fallback = existing.filter(item =>
       (item.model_code ?? '').trim().toLowerCase() === model &&
-      (item.barcode ?? '').replace(/\\s+/g, '').toLowerCase() === barcode
+      (item.barcode ?? '').replace(/\s+/g, '').toLowerCase() === barcode
     );
     return fallback.length === 1 ? fallback[0]! : null;
   });
