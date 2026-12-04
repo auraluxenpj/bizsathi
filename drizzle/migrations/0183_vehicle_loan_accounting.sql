@@ -82,7 +82,7 @@ BEGIN
  IF NOT FOUND THEN RAISE EXCEPTION 'An open financial period covering the loan start date is required'; END IF;
  IF l.disbursement_method='business_account' THEN
    SELECT * INTO a FROM public.payment_accounts WHERE business_id=_business_id AND id=l.disbursement_account_id AND is_active;
-   IF NOT FOUND OR a.kind NOT IN ('bank','wallet','cash') THEN RAISE EXCEPTION 'Select an active business Bank, Wallet or Cash account'; END IF;
+   IF NOT FOUND OR a.branch_id IS DISTINCT FROM v.branch_id OR NOT public.can_access_branch(_business_id,a.branch_id) OR a.kind NOT IN ('bank','wallet','cash') THEN RAISE EXCEPTION 'Select an active Bank, Wallet or Cash account in the vehicle branch'; END IF;
    lines:=jsonb_build_array(
      jsonb_build_object('account',a.kind,'debit',l.principal::text,'credit','0'),
      jsonb_build_object('account','vehicle_loan_liability','debit','0','credit',l.principal::text));
@@ -144,7 +144,7 @@ BEGIN
    OR round(pay.principal_component+pay.interest_component,2)<>round(pay.amount,2)
    THEN RAISE EXCEPTION 'Enter both principal and interest components; their sum must equal the EMI amount'; END IF;
  SELECT * INTO a FROM public.payment_accounts WHERE business_id=_business_id AND id=_account_id AND is_active;
- IF NOT FOUND OR a.kind NOT IN ('bank','wallet','cash') THEN RAISE EXCEPTION 'Select an active business Bank, Wallet or Cash account'; END IF;
+ IF NOT FOUND OR a.branch_id IS DISTINCT FROM v.branch_id OR NOT public.can_access_branch(_business_id,a.branch_id) OR a.kind NOT IN ('bank','wallet','cash') THEN RAISE EXCEPTION 'Select an active Bank, Wallet or Cash account in the vehicle branch'; END IF;
  SELECT coalesce(sum(principal_component),0) INTO principal_paid FROM public.vehicle_loan_payments
   WHERE business_id=_business_id AND loan_id=l.id AND id<>_payment_id
     AND id IN (SELECT source_id FROM public.vehicle_loan_accounting_links WHERE business_id=_business_id AND source_kind='emi');
