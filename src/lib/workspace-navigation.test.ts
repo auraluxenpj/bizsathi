@@ -40,19 +40,18 @@ describe('workspace navigation preserves existing workflows', () => {
   const rows = dashboardTrends({ documents: [doc, { ...doc, kind: 'sale_return', total: 20.05 }, { ...doc, status: 'draft', total: 900 }, { ...doc, branch_id: 'two', total: 800 }], journals: [journal, { ...journal, debit: 0.2 }, { ...journal, branch_id: 'two', debit: 99 }] }, 'one', '2026-11-13', '2026-11-14');
   expect(rows).toEqual([{ date: '2026-11-13', revenue: 0, expense: 0 }, { date: '2026-11-14', revenue: 80.05, expense: 0.3 }]);
  });
- it('groups daily workflows into dedicated Sales, Purchases, Inventory, Finance and Reporting sections', () => {
-  expect(workspaceGroups.map(group => group.name)).toEqual(['Sales & POS', 'Purchases', 'Stock & Inventory', 'Customers & Loyalty', 'Money Centre', 'Reporting', 'HR & People Management', 'Settings', 'Property Management', 'Security']);
+ it('groups daily workflows into clear sections while retaining existing destinations', () => {
+  expect(workspaceGroups.map(group => group.name)).toEqual(['Sales', 'Purchases', 'Products & Stock', 'Customers & Suppliers', 'Money & Accounts', 'Reporting', 'Staff & Team', 'Settings & Security', 'Business Tools']);
   const items = (group: string) => workspaceGroups.find(entry => entry.name === group)?.items ?? [];
-  expect(items('Sales & POS').map(item => item.name)).toEqual(expect.arrayContaining(['Barcode POS', 'Sale Invoices', 'Sale Returns', 'Quotations & Estimates', 'Transaction Book']));
-  expect(items('Purchases').map(item => item.name)).toEqual(expect.arrayContaining(['Purchase Invoices', 'Purchase Orders', 'Purchase Returns', 'Suppliers']));
-  expect(items('Stock & Inventory').map(item => item.name)).toEqual(expect.arrayContaining(['Products', 'Categories', 'Barcode Studio', 'Stock Adjustments']));
-  expect(items('Customers & Loyalty').map(item => item.name)).toEqual(expect.arrayContaining(['Customers', 'Customer Contacts', 'Membership & Loyalty']));
-  expect(items('Money Centre').map(item => item.name)).toEqual(expect.arrayContaining(['Cash Drawer', 'Cash & Bank Accounts', 'Operating Expenses', 'Payment Vouchers', 'Cash & Bank Statement']));
-  expect(items('Reporting').map(item => item.name)).toEqual(expect.arrayContaining(['Customer Ledger', 'Supplier Ledger', 'Net Profit P&L', 'Current Stock', 'Day Book', 'Cash in Hand Statement', 'Bank & Wallet Statement', 'Staff Activity']));
-  expect(items('HR & People Management').map(item => item.name)).toEqual(expect.arrayContaining(['HR & People Management', 'Employees & Branch Access', 'Roles & Permissions']));
-  expect(items('Settings').map(item => item.name)).toEqual(['Auraluxe & App Settings']);
-  expect(items('Property Management').map(item => item.name)).toEqual(['Rental Property Management', 'Vehicle Management']);
-  expect(items('Security').map(item => item.name)).toEqual(['Security Findings', 'Review History']);
+  expect(items('Sales').map(item => item.name)).toEqual(expect.arrayContaining(['Quick Billing (Barcode POS)', 'Sale Bills', 'Sale Returns', 'Quotations & Estimates', 'Transaction Book']));
+  expect(items('Purchases').map(item => item.name)).toEqual(expect.arrayContaining(['Purchase Bills', 'Purchase Orders', 'Purchase Returns']));
+  expect(items('Products & Stock').map(item => item.name)).toEqual(expect.arrayContaining(['Products', 'Categories', 'Barcode Studio', 'Correct Stock']));
+  expect(items('Customers & Suppliers').map(item => item.name)).toEqual(expect.arrayContaining(['Customers', 'Suppliers', 'Customer Contacts', 'Membership & Loyalty']));
+  expect(items('Money & Accounts').map(item => item.name)).toEqual(expect.arrayContaining(['Cash Drawer', 'Cash & Bank Accounts', 'Operating Expenses', 'Record Money Paid', 'Cash & Bank Statement']));
+  expect(items('Reporting').map(item => item.name)).toEqual(expect.arrayContaining(['Customer Account History', 'Supplier Account History', 'Profit Report', 'Current Stock', 'Day Book', 'Cash in Hand Statement', 'Bank & Wallet Statement', 'Staff Activity']));
+  expect(items('Staff & Team').map(item => item.name)).toEqual(expect.arrayContaining(['Staff & Attendance', 'Employees & Branch Access', 'Roles & Permissions']));
+  expect(items('Settings & Security').map(item => item.name)).toEqual(['Auraluxe & App Settings', 'Security Findings', 'Review History']);
+  expect(items('Business Tools').map(item => item.name)).toEqual(['Rental Property Management', 'Vehicle Management']);
  });
 
 });
