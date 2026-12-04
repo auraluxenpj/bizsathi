@@ -36,7 +36,7 @@ export const getVehicleWorkspace = createServerFn({ method: 'GET' })
     const [branches, vehicles, drivers, logs, loans, payments, accountingLinks, loanAccountingLinks, postingRole] = await Promise.all([
       db(context.supabase).from('branches').select('id,name').eq('business_id',data.businessId).eq('is_active',true).order('name'),
       db(context.supabase).from('vehicle_records').select('id,branch_id,registration_number,make_model,vehicle_type,energy_type,purchase_date,opening_odometer,current_odometer,status,notes,created_at').eq('business_id',data.businessId).order('registration_number'),
-      db(context.supabase).from('vehicle_drivers').select('id,full_name,phone,licence_number,licence_expiry,status').eq('business_id',data.businessId).order('full_name'),
+      db(context.supabase).from('vehicle_drivers').select('id,full_name,phone,licence_number,licence_expiry,notes,status').eq('business_id',data.businessId).order('full_name'),
       loadAllVehicleActivity(context.supabase,data.businessId),
       db(context.supabase).from('vehicle_loans').select('id,vehicle_id,lender,loan_reference,principal,annual_interest_rate,start_date,emi_amount,next_due_date,status,notes,disbursement_method,disbursement_account_id,disbursement_voucher_id').eq('business_id',data.businessId).order('start_date',{ascending:false}),
       db(context.supabase).from('vehicle_loan_payments').select('id,loan_id,payment_date,amount,principal_component,interest_component,reference,notes').eq('business_id',data.businessId).order('payment_date',{ascending:false}).limit(300),
