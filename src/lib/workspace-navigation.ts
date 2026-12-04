@@ -1,4 +1,4 @@
-import { Award, Boxes, Receipt, RotateCcw, Warehouse, BarChart3, Settings, LayoutDashboard, Package, FolderTree, Tag, Truck, Users, ScanBarcode, ShoppingCart, ClipboardList, Clock, SlidersHorizontal, ClipboardCheck, ShieldAlert, Wallet, Banknote, Building2, CarFront, Calculator, TrendingUp, FileText, ListFilter, UserCog, ShieldCheck, LockKeyhole, type LucideIcon } from 'lucide-react';
+import { Award, Boxes, Receipt, RotateCcw, Warehouse, BarChart3, Settings, LayoutDashboard, Package, FolderTree, Tag, Truck, Users, ScanBarcode, ShoppingCart, ClipboardList, Clock, SlidersHorizontal, ClipboardCheck, ShieldAlert, Wallet, Banknote, Building2, CarFront, Calculator, TrendingUp, FileText, ListFilter, UserCog, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { validateReportSearch } from './report-filters';
 import { allPermissions } from './permissions';
 
@@ -43,7 +43,7 @@ export const workspaceGroups: WorkspaceGroup[] = [
   report('Cash & Bank Statement', 'cashbook', Banknote),
  ] },
  { name: 'Reporting', icon: BarChart3, items: [
-  report('Customer Ledger', 'customer', Users), report('Supplier Ledger', 'supplier', Truck),
+  report('Customer Account History', 'customer', Users), report('Supplier Account History', 'supplier', Truck),
   report('Profit Report', 'profit', TrendingUp), report('Cost of Sale', 'sales', Calculator, 'cost'), report('Sale Detail', 'sales', Receipt),
   report('Purchase Detail', 'purchases', ShoppingCart), report('Current Stock', 'valuation', Boxes), report('Low Stock', 'lowstock', ListFilter), report('Stock Adjustment', 'stock', SlidersHorizontal),
   report('Day Book', 'daybook', ClipboardList),
@@ -65,7 +65,6 @@ export const workspaceGroups: WorkspaceGroup[] = [
   { name: 'Rental Property Management', to: '/rental', icon: Building2, note: 'Separate rental workspace for properties, tenants, rent, utilities and invoices' },
   { name: 'Vehicle Management', to: '/vehicles', icon: CarFront, note: 'Manage vehicles, drivers, trips, fuel, EV charging and vehicle loans' },
  ] },
- /* legacy groups consolidated above */
 ];
 const selectors = ['view', 'focus', 'kind', 'tool', 'panel'];
 export function workspaceItemActive(item: WorkspaceItem, pathname: string, search: Record<string, unknown>) {
