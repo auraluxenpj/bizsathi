@@ -1,26 +1,31 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const shellPath = "dist/client/_shell.html";
-let html;
-try {
-  statSync(shellPath);
-  html = readFileSync(shellPath, "utf8");
-} catch {
-  const htmlFiles = [];
-  const walk = (directory) => {
-    if (!existsSync(directory)) return;
-    for (const entry of readdirSync(directory, { withFileTypes: true })) {
-      const path = join(directory, entry.name);
-      if (entry.isDirectory()) walk(path);
-      else if (entry.isFile() && entry.name.endsWith(".html")) htmlFiles.push(path);
+const candidateRoots = ["dist", ".cloudflare", ".output", "build"];
+const shellCandidates = [];
+const htmlFiles = [];
+const walk = (directory) => {
+  if (!existsSync(directory)) return;
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) walk(path);
+    else if (entry.isFile() && entry.name.endsWith(".html")) {
+      htmlFiles.push(path);
+      if (entry.name === "_shell.html") shellCandidates.push(path);
     }
-  };
-  walk("dist");
+  }
+};
+
+for (const root of candidateRoots) walk(root);
+
+if (shellCandidates.length !== 1) {
   throw new Error(
-    `PWA shell build did not produce ${shellPath}. HTML files emitted under dist: ${htmlFiles.join(", ") || "(none)"}`,
+    `Expected exactly one generated _shell.html; found ${shellCandidates.length}. HTML files found: ${htmlFiles.join(", ") || "(none)"}`,
   );
 }
+
+const shellPath = shellCandidates[0];
+const html = readFileSync(shellPath, "utf8");
 
 if (!html.includes("<html") || !html.includes("</html>")) {
   throw new Error("PWA shell is not a complete HTML document");
