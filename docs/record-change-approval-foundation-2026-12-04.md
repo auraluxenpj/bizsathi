@@ -7,10 +7,12 @@ This branch reconstructs the shared approval engine as tracked source from the r
 ## Included
 
 - `0185_record_change_approval_foundation.sql`: action registry, request/decision/execution evidence tables, unique/idempotency constraints, queue indexes, RLS read policies, actor/authority guards, append-only triggers, fail-closed snapshot visibility and the decision RPC.
-- Nine known action keys are seeded as inactive on a clean install. No edit/delete/cancel/correct action becomes usable merely because its registry row exists.
-- The migration uses `ON CONFLICT DO NOTHING` for registry seeds so a replay against an already-populated database does not overwrite an existing activation flag or handler mapping.
-- `supabase/tests/record_change_approval_foundation.sql`: tests the independent-reviewer rule, requester self-approval denial, one-final-decision invariant, append-only evidence, restricted client writes and fail-closed unknown-domain reads.
-- The isolated SQL workflow now runs the new test after ordered migration replay.
+- `0186_party_record_change_adapter.sql`: restores the party request, inbox, approval and execution handlers; requires an execution-context row for every existing-party update; records versioned before/after evidence; and uses inactive status instead of hard deletion.
+- On a clean install, the shared foundation seeds all nine known action keys as inactive. Migration 0186 activates only the five party actions after their request, decision, execution and read handlers are present. Bill-gallery, quotation, variant and other actions remain disabled until their adapters are tracked.
+- Registry seeding uses `ON CONFLICT DO NOTHING`, so replay against an already-populated database does not overwrite an existing activation flag or handler mapping.
+- `supabase/tests/record_change_approval_foundation.sql` tests independent review, self-approval denial, one final decision, append-only evidence, restricted client writes and fail-closed unknown-domain reads.
+- `supabase/tests/party_record_change_approval.sql` tests direct-update denial, idempotent requests/execution, approval, approved deactivation without hard deletion and cross-business rejection.
+- The isolated SQL workflow runs both tests after ordered migration replay.
 
 ## Deliberately not included yet
 
@@ -23,3 +25,8 @@ The staging database contains later domain-specific functions and triggers, but 
 A disposable clean database replay and the new security test must pass in CI before this foundation is considered validated. A successful CI run proves migration replay and the tested engine invariants only; it does not prove every domain has approved correction coverage.
 
 No Supabase staging or production changes were made. Keep this stacked PR in draft until the domain adapters and staging migration-history reconciliation are completed and reviewed.
+
+
+## Party adapter boundaries
+
+The party adapter covers customer and supplier contact-field edits, customer credit-limit edits as a separate action, and customer/supplier deactivation. It intentionally does not expose WhatsApp opt-in fields, business identity, record identity, tenant identity, party kind, creation history or hard-delete operations through its payload. It uses the current `updated_at` as the optimistic source version and returns a stale outcome rather than overwriting a concurrently changed party.
