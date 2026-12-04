@@ -136,6 +136,19 @@ BEGIN
     VALUES(b,loan_direct,'2026-10-27',100,80,20,branchless_accountant_id);
   EXCEPTION WHEN OTHERS THEN denied:=true; END;
   ASSERT denied,'Branchless accountant cannot create EMI records for an inaccessible vehicle';
+  -- Until the approved vehicle adapter is installed, direct mutation remains denied.
+  ASSERT NOT has_table_privilege('authenticated','public.vehicle_records','UPDATE'), 'Vehicle master direct updates remain denied';
+  ASSERT NOT has_table_privilege('authenticated','public.vehicle_records','DELETE'), 'Vehicle master direct deletes remain denied';
+  ASSERT NOT has_table_privilege('authenticated','public.vehicle_drivers','UPDATE'), 'Driver direct updates remain denied';
+  ASSERT NOT has_table_privilege('authenticated','public.vehicle_drivers','DELETE'), 'Driver direct deletes remain denied';
+  ASSERT NOT has_table_privilege('authenticated','public.vehicle_activity_logs','UPDATE'), 'Vehicle activity direct updates remain denied';
+  ASSERT NOT has_table_privilege('authenticated','public.vehicle_activity_logs','DELETE'), 'Vehicle activity direct deletes remain denied';
+  ASSERT NOT has_table_privilege('authenticated','public.vehicle_loans','UPDATE'), 'Vehicle loan direct updates remain denied';
+  ASSERT NOT has_table_privilege('authenticated','public.vehicle_loans','DELETE'), 'Vehicle loan direct deletes remain denied';
+  ASSERT NOT has_table_privilege('authenticated','public.vehicle_loan_payments','UPDATE'), 'Vehicle EMI direct updates remain denied';
+  ASSERT NOT has_table_privilege('authenticated','public.vehicle_loan_payments','DELETE'), 'Vehicle EMI direct deletes remain denied';
+  ASSERT NOT has_table_privilege('authenticated','public.vehicle_accounting_links','INSERT'), 'Activity accounting links cannot be forged by clients';
+  ASSERT NOT has_table_privilege('authenticated','public.vehicle_loan_accounting_links','INSERT'), 'Loan accounting links cannot be forged by clients';
 END $test$;
 ROLLBACK;
 \echo VEHICLE ACCOUNTING INTEGRATION TESTS PASSED
