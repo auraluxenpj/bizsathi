@@ -23,12 +23,17 @@ The existing interrupted-connectivity POS feature is separate: it stores encrypt
 
 The current TanStack Start application uses authenticated server-rendered routes and server functions. A generic navigation fallback cannot safely replay a personalized HTML response offline. A full offline launch therefore needs a deliberately designed client-rendered offline entry point or equivalent generated PWA shell, not a cache-first rule for authenticated pages.
 
+Repository inspection confirms that the app uses TanStack Start 1.168.60, Vite 8.1.5, and the Cloudflare Vite plugin. The official Cloudflare integration supports TanStack Start SSR, but that does not itself provide an offline SPA shell.
+
+**Build-integration caution:** Do not add `vite-plugin-pwa` as a quick fix. The TanStack Router issue tracker documents build-hook/environment integration problems for TanStack Start and reports that the PWA generation steps may not run in production builds. A documented workaround depends on build-output ordering and SPA mode; it is not a safe drop-in for this authenticated production app. First prove the exact client asset output and Worker packaging in an isolated build.
+
 Before implementation:
-1. Identify the supported PWA build integration for the current TanStack Start + Cloudflare Vite build and confirm it works in the production Worker output.
-2. Produce a minimal static client shell that contains no user, business, branch, permission or session data.
-3. Ensure the shell can load its exact versioned JS/CSS assets from cache and displays an offline-safe route.
-4. Keep login, password recovery, OAuth and server functions online-only.
-5. Verify install, first online launch, offline close/reopen, deep-link refresh, update activation and rollback in a published isolated test environment.
+1. Prototype the offline shell in an isolated branch/build without changing the live app's SSR or route behaviour.
+2. Confirm the shell and its exact versioned JS/CSS assets are emitted into the Cloudflare Worker static asset output.
+3. Produce a minimal static client shell that contains no user, business, branch, permission or session data.
+4. Ensure the shell can load its exact versioned JS/CSS assets from cache and displays an offline-safe route.
+5. Keep login, password recovery, OAuth and server functions online-only.
+6. Verify install, first online launch, offline close/reopen, deep-link refresh, update activation and rollback in a published isolated test environment.
 
 Do not claim full offline reopening until these browser checks pass.
 
@@ -65,4 +70,4 @@ Invoices, payments, stock movements, accounting postings, approvals, access chan
 
 ## Current status
 
-Stage A is under review in PR #324. Its CI and Cloudflare package validation have passed. The PR is not merged and has not been deployed. Stages B–D are not implemented or verified. No production database schema or business data changes are part of this plan.
+Stage A implementation is in draft PR #324. The latest CI run passed unit/component tests, lint, and production build; Cloudflare Worker build, package validation, and app test suite also passed. The PR is not merged and has not been deployed. Stages B–D are not implemented or verified. No production database schema or business data changes are part of this plan.
