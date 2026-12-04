@@ -29,15 +29,13 @@ BEGIN
   bank_id:=public.create_payment_account(b,br,per,gen_random_uuid(),'Vehicle Bank','bank',0,'2026-10-27');
   INSERT INTO public.vehicle_records(business_id,branch_id,registration_number,make_model,created_by)
   VALUES(b,br,'BA 2 PA 9999','Vehicle Test',owner_id) RETURNING id INTO vehicle_id;
-  INSERT INTO public.vehicle_activity_logs(id,business_id,vehicle_id,activity_type,activity_date,amount,description,created_by)
+  INSERT INTO public.vehicle_activity_logs(id,business_id,vehicle_id,activity_type,activity_date,odometer,amount,description,created_by)
   VALUES
-    (expense_id,b,vehicle_id,'fuel','2026-10-27',2500,'Fuel refill',owner_id),
-    (income_id,b,vehicle_id,'income','2026-10-27',5000,'Trip income',owner_id),
-    (trip_id,b,vehicle_id,'trip','2026-10-27',0,'Daily trip log',owner_id);
+    (expense_id,b,vehicle_id,'fuel','2026-10-27',90,2500,'Fuel refill',owner_id),
+    (income_id,b,vehicle_id,'income','2026-10-27',NULL,5000,'Trip income',owner_id),
+    (trip_id,b,vehicle_id,'trip','2026-10-27',110,0,'Daily trip log',owner_id);
 
   -- The odometer master follows the highest recorded reading, including trip-only logs.
-  UPDATE public.vehicle_records SET current_odometer=0 WHERE business_id=b AND id=vehicle_id;
-  UPDATE public.vehicle_activity_logs SET odometer=110 WHERE business_id=b AND id=trip_id;
   ASSERT (SELECT current_odometer FROM public.vehicle_records WHERE business_id=b AND id=vehicle_id)=110,
     'A newly recorded trip odometer updates the vehicle master';
   INSERT INTO public.vehicle_activity_logs(business_id,vehicle_id,activity_type,activity_date,odometer,amount,description,created_by)
