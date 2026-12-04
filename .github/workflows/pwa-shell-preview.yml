@@ -36,6 +36,14 @@ jobs:
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
 
+      - name: Install supported Cloudflare CLI with Node.js
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Keep the CLI isolated from the app lockfile and run it with Node.js.
+          npm install --prefix "$RUNNER_TEMP/cf-cli" --no-save cf@1.0.0-rc.7
+          "$RUNNER_TEMP/cf-cli/node_modules/.bin/cf" --version
+
       - name: Run unit and component tests
         run: bun run test
 
@@ -54,7 +62,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          output="$(./node_modules/.bin/cf previews deploy \
+          output="$("$RUNNER_TEMP/cf-cli/node_modules/.bin/cf" previews deploy \
             --mode pwa-shell \
             --preview-name bizsathi-pwa-shell)"
           printf '%s\n' "$output" | tee "$RUNNER_TEMP/bizsathi-pwa-preview.json"
