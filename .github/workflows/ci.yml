@@ -44,3 +44,6 @@ jobs:
 
       - name: Build production application
         run: bun run build
+
+      - name: Build and verify isolated PWA shell prototype
+        run: bun run build:pwa-shell
