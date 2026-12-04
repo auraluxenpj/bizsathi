@@ -47,6 +47,8 @@ Do not cache the entire trading ledger, customer personal details, private docum
 
 **Initial POS safeguard:** the existing encrypted POS cache is considered fresh for 12 hours. An invalid or older timestamp blocks adding products and creating/editing local drafts. Existing encrypted drafts remain readable and retained; users can refresh the scoped catalogue, prices, stock, VAT and access snapshot online. This TTL is a conservative drafting guard, not an authorization decision. Confirmation still requires a fresh server-side check and the existing authenticated posting path.
 
+**Storage quota safeguard:** IndexedDB quota failures during vault initialization, device-key storage or draft commits now produce an actionable message. The message explicitly states that the attempted change was not saved and existing encrypted drafts were not deleted. This does not automatically clear storage or evict user data.
+
 ### Stage D — controlled offline workflows
 
 Enable modules one at a time, starting with low-risk drafts. Every workflow must define:
@@ -73,4 +75,4 @@ Invoices, payments, stock movements, accounting postings, approvals, access chan
 
 ## Current status
 
-Stage A implementation is in draft PR #324. Stage B shell work is isolated in draft PR #325. Initial Stage C POS cache freshness safeguards are in draft PR #326. Cross-tab lock propagation is isolated in draft PR #327. No stage has been merged or deployed to production. No production database schema or business data changes are part of this plan.
+Stage A foundation, Stage B shell prototype, POS cache freshness safeguards and cross-tab lock propagation have been merged to `main` through PRs #324–#327. Storage-quota error handling is isolated in draft PR #328. These changes have not been deployed to production. No production database schema or business data changes are part of this plan.
