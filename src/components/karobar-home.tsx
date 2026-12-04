@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { Bell, Building2, ChevronRight, EyeOff, HandCoins, Package, Plus, ReceiptText, ShoppingCart, Wallet, Zap, BarChart3, type LucideIcon } from 'lucide-react';
+import { Bell, Building2, ChevronRight, EyeOff, HandCoins, Package, ReceiptText, ShoppingCart, Wallet, Zap, BarChart3, type LucideIcon } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 
 export type KarobarHomeProps = {
