@@ -1,8 +1,11 @@
 import {vaultInput,type DraftVault,scopeKey} from './offline-drafts';
+import {createOfflineVaultLockBridge} from './offline-vault-lock';
 
 type Envelope={scope:string;revision:number;salt:number[];iv:number[];cipher:number[];mode?:'device'|'passphrase'};
 const unlocked=new Set<OfflineVault>();
-export function lockOfflineVaults(){for(const vault of unlocked)vault.lock();if(typeof window!=='undefined')window.dispatchEvent(new Event('bizsathi-offline-lock'));}
+function lockLocalOfflineVaults(){for(const vault of unlocked)vault.lock();if(typeof window!=='undefined')window.dispatchEvent(new Event('bizsathi-offline-lock'));}
+const crossTabLock=typeof window!=='undefined'?createOfflineVaultLockBridge(lockLocalOfflineVaults):null;
+export function lockOfflineVaults(){lockLocalOfflineVaults();crossTabLock?.broadcastLock();}
 function database():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{const request=indexedDB.open('bizsathi-encrypted-pos',2);request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('vaults'))db.createObjectStore('vaults',{keyPath:'scope'});if(!db.objectStoreNames.contains('device-keys'))db.createObjectStore('device-keys',{keyPath:'scope'});};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(new Error('Local storage is unavailable. Draft was not saved.'));});}
 async function load(scope:string):Promise<Envelope|undefined>{const db=await database();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('vaults','readonly');const r=tx.objectStore('vaults').get(scope);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(new Error('Encrypted drafts could not be read.'));});}finally{db.close();}}
 async function loadDeviceKey(scope:string):Promise<CryptoKey|undefined>{const db=await database();try{return await new Promise((resolve,reject)=>{const r=db.transaction('device-keys','readonly').objectStore('device-keys').get(scope);r.onsuccess=()=>resolve((r.result as {key?:CryptoKey}|undefined)?.key);r.onerror=()=>reject(new Error('Device unlock key could not be read.'));});}finally{db.close();}}
