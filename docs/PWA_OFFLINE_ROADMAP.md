@@ -45,6 +45,8 @@ Revalidate identity, membership, branch access and permissions with the server b
 
 Do not cache the entire trading ledger, customer personal details, private documents or financial reports by default.
 
+**Initial POS safeguard:** the existing encrypted POS cache is considered fresh for 12 hours. An invalid or older timestamp blocks adding products and creating/editing local drafts. Existing encrypted drafts remain readable and retained; users can refresh the scoped catalogue, prices, stock, VAT and access snapshot online. This TTL is a conservative drafting guard, not an authorization decision. Confirmation still requires a fresh server-side check and the existing authenticated posting path.
+
 ### Stage D — controlled offline workflows
 
 Enable modules one at a time, starting with low-risk drafts. Every workflow must define:
@@ -65,9 +67,10 @@ Invoices, payments, stock movements, accounting postings, approvals, access chan
 - Previously cached tenant data is available only after the correct local unlock and only within its user/business/branch scope.
 - Sign-out and identity/scope changes lock decrypted data and cannot expose another account's cache.
 - Reconnect performs server revalidation and conflict review; it never silently posts queued financial operations.
+- POS offline drafting is blocked when its encrypted product/price/stock snapshot is older than 12 hours; existing drafts remain retained and reviewable.
 - Tests cover offline launch, deep links, asset version changes, storage failure/eviction, cross-account isolation, revoked access, concurrent tabs, duplicate retries and uncertain server responses.
 - Live verification is performed on an isolated published Worker before any production rollout.
 
 ## Current status
 
-Stage A implementation is in draft PR #324. The latest CI run passed unit/component tests, lint, and production build; Cloudflare Worker build, package validation, and app test suite also passed. The PR is not merged and has not been deployed. Stages B–D are not implemented or verified. No production database schema or business data changes are part of this plan.
+Stage A implementation is in draft PR #324. Stage B shell work is isolated in draft PR #325. Initial Stage C POS cache freshness safeguards are being developed in a stacked draft PR. No stage has been merged or deployed to production. No production database schema or business data changes are part of this plan.
