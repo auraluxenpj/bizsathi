@@ -1,0 +1,85 @@
+name: BizSathi isolated PWA shell preview
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bizsathi-pwa-shell-preview
+  cancel-in-progress: false
+
+jobs:
+  deploy-preview:
+    name: Build and publish isolated PWA shell preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: "3ecd048ec38302f3c4718c485b0e76d5"
+      # Preview builds must never compile production Supabase endpoints/keys.
+      VITE_SUPABASE_URL: https://preview-placeholder.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_preview_placeholder
+      SUPABASE_URL: https://preview-placeholder.supabase.co
+      SUPABASE_PUBLISHABLE_KEY: sb_publishable_preview_placeholder
+      CF_SEND_TELEMETRY: "false"
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run unit and component tests
+        run: bun run test
+
+      - name: Run ESLint
+        run: bun run lint
+
+      - name: Verify Cloudflare credentials are available
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+
+      - name: Deploy isolated PWA shell Worker Preview
+        id: preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          output="$(./node_modules/.bin/cf previews deploy \
+            --mode pwa-shell \
+            --preview-name bizsathi-pwa-shell)"
+          printf '%s\n' "$output" | tee "$RUNNER_TEMP/bizsathi-pwa-preview.json"
+          preview_url="$(jq -r '.preview_urls[0] // .deployment_urls[0] // empty' "$RUNNER_TEMP/bizsathi-pwa-preview.json")"
+          if [ -z "$preview_url" ]; then
+            echo "::error::Cloudflare did not return a preview URL."
+            exit 1
+          fi
+          echo "preview_url=$preview_url" >> "$GITHUB_OUTPUT"
+          echo "Isolated PWA preview URL: $preview_url"
+
+      - name: Verify public shell and offline assets
+        shell: bash
+        env:
+          PREVIEW_URL: ${{ steps.preview.outputs.preview_url }}
+        run: |
+          set -euo pipefail
+          shell="$RUNNER_TEMP/bizsathi-shell.html"
+          curl --fail --silent --show-error --location "$PREVIEW_URL/_shell.html" --output "$shell"
+          grep -Fq '<meta name="bizsathi-pwa-shell" content="public-static-v1"/>' "$shell"
+          if grep -Eiq '<form\b|<input\b|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b' "$shell"; then
+            echo "::error::Preview shell contains form controls or user-identifying content."
+            exit 1
+          fi
+          for asset in /offline.html /sw.js /manifest.webmanifest; do
+            curl --fail --silent --show-error --location "$PREVIEW_URL$asset" --output /dev/null
+          done
+          echo "Public shell, offline fallback, service worker and manifest all respond successfully."
