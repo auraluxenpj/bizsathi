@@ -54,19 +54,32 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ./node_modules/.bin/cf previews deploy \
+          output="$(./node_modules/.bin/cf previews deploy \
             --mode pwa-shell \
-            --preview-name bizsathi-pwa-shell
-          echo "Preview deployment command completed."
+            --preview-name bizsathi-pwa-shell)"
+          printf '%s\n' "$output" | tee "$RUNNER_TEMP/bizsathi-pwa-preview.json"
+          preview_url="$(jq -r '.preview_urls[0] // .deployment_urls[0] // empty' "$RUNNER_TEMP/bizsathi-pwa-preview.json")"
+          if [ -z "$preview_url" ]; then
+            echo "::error::Cloudflare did not return a preview URL."
+            exit 1
+          fi
+          echo "preview_url=$preview_url" >> "$GITHUB_OUTPUT"
+          echo "Isolated PWA preview URL: $preview_url"
 
       - name: Verify public shell and offline assets
         shell: bash
+        env:
+          PREVIEW_URL: ${{ steps.preview.outputs.preview_url }}
         run: |
           set -euo pipefail
-          # The preview command prints its JSON result. Resolve its URL from the
-          # Cloudflare deployment output rather than assuming a preview hostname.
-          preview_json="$RUNNER_TEMP/bizsathi-pwa-preview.json"
-          # Re-run only the metadata lookup from the command log is not safe;
-          # the preview URL is emitted in the preceding step's action log.
-          echo "Check the Cloudflare preview URL in the deployment step output."
-          echo "The isolated preview is not a production deployment."
+          shell="$RUNNER_TEMP/bizsathi-shell.html"
+          curl --fail --silent --show-error --location "$PREVIEW_URL/_shell.html" --output "$shell"
+          grep -Fq '<meta name="bizsathi-pwa-shell" content="public-static-v1"/>' "$shell"
+          if grep -Eiq '<form\b|<input\b|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b' "$shell"; then
+            echo "::error::Preview shell contains form controls or user-identifying content."
+            exit 1
+          fi
+          for asset in /offline.html /sw.js /manifest.webmanifest; do
+            curl --fail --silent --show-error --location "$PREVIEW_URL$asset" --output /dev/null
+          done
+          echo "Public shell, offline fallback, service worker and manifest all respond successfully."
