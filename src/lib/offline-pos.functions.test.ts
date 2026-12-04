@@ -23,7 +23,7 @@ const period='66666666-6666-4666-8666-666666666666';
 const sale='55555555-5555-4555-8555-555555555555';
 const request={
   id:sale,businessId:business,branchId:branch,periodId:period,
-  date:'2026-12-04',kind:'sale' as const,status:'confirmed' as const,
+  date:'2026-12-04',kind:'sale' as const,status:'confirmed' as const,sourceId:null,partyId:null,
   reference:'OFFLINE-TEST-1',mobile:'9841234567',
   lines:[{variantId:product,quantity:2,price:100,discount:0,taxRate:0}],
   payments:[{id:'77777777-7777-4777-8777-777777777777',method:'bank' as const,amount:200,reference:'TEST-TXN',sessionId:null}],
