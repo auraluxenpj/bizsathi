@@ -52,15 +52,15 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     const barcodeWidth=Math.min(f.width-inset*2,barcodeHeight*(barcodeCanvas.width/barcodeCanvas.height));
     const barcodeX=x+(f.width-barcodeWidth)/2;
     // The first row of full-page VCR sheets sits inside the printer's top
-    // non-printable zone. Lower only that row's title/barcode/meta content;
-    // keep sticker boundaries and the bottom-anchored price row unchanged.
-    const firstRowOffset=firstRow&&(format==='a4-40'||format==='a4-48')?1.4:0;
+    // non-printable zone. Move only its title/barcode/meta content farther down;
+    // preserve sticker boundaries and the price position for every other row.
+    const firstRowOffset=firstRow&&(format==='a4-40'||format==='a4-48')?4.4:0;
     const nameFont=f.width<55?7.5:8.2;
     doc.setTextColor(23,23,23);
     doc.setFont('helvetica','bold');
     const name=fitPdfText(doc,product.name,f.width-inset*2,nameFont,4.5);
-    // Keep the first-row product title inside the printer's top printable area.
-    // The barcode and metadata positions stay fixed to preserve their approved alignment.
+    // Keep the first-row product title below the printer's top unprintable band.
+    // Barcode and metadata move with it as one content group to preserve spacing.
     doc.text(name,x+f.width/2,y+3.7+firstRowOffset,{align:'center'});
     doc.addImage(barcodeCanvas.toDataURL('image/png'),'PNG',barcodeX,y+4.2+firstRowOffset,barcodeWidth,barcodeHeight,undefined,'FAST');
 
@@ -84,7 +84,7 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     const chipPadding=1.8;
     const chipHeight=4.5;
     // Lift only the final row's price block clear of the printer's bottom non-printable area.
-    const priceY=y+f.height-4.3-(lastRow?1.2:0);
+    const priceY=y+f.height-4.3-(lastRow?4:0);
     doc.setFont('helvetica','normal');
     doc.setFontSize(mrpFontSize);
     let mrpWidth=mrpText?doc.getTextWidth(mrpText):0;
