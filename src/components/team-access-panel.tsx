@@ -259,7 +259,7 @@ export function TeamAccessPanel({
           </div>
         </section>
         <details name="team-access-sections" className="team-access-invite-card group rounded-xl border p-4 md:p-5">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold [&::-webkit-details-marker]:hidden"><span className="flex items-center gap-2"><UserPlus className="size-4 text-primary" />Invite team member</span><span className="flex items-center gap-2 text-xs font-normal text-muted-foreground">Create a secure, branch-locked invitation<ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" /></span></summary>
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold [&::-webkit-details-marker]:hidden"><span className="flex items-center gap-2"><UserPlus className="size-4 text-primary" />Add New Staff</span><span className="flex items-center gap-2 text-xs font-normal text-muted-foreground">Add staff with secure branch access<ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" /></span></summary>
           <div className="mt-4">
           <p className="mb-4 text-sm text-muted-foreground">Every invitation is locked to one branch, one email, one Nepal mobile number and one use. The recipient must confirm the email and verify that mobile with Supabase Auth before joining.</p>
           <label className="mb-3 block text-sm">Branch
