@@ -115,8 +115,8 @@ export function HrmWorkspace() {
   const overtimeFor = (record:any) => { if (!record.check_in || !record.check_out) return 0; const worked = Math.max(0, Math.floor((new Date(record.check_out).getTime()-new Date(record.check_in).getTime())/60000)-Number(attendancePolicy.unpaid_break_minutes||0)); return Math.max(0, worked-Number(attendancePolicy.workday_minutes||480)-Number(attendancePolicy.overtime_after_minutes||0)); };
 
   if (!businessId) return <main className="mx-auto max-w-6xl px-5 py-8"><h1 className="brand text-2xl">HR & People Management</h1><Empty>Link the AURALUXE business workspace to use HRM.</Empty></main>;
-  return <main className="mx-auto max-w-7xl px-4 py-6 md:px-8">
-    <header className="flex flex-wrap items-end justify-between gap-4 border-b pb-5">
+  return <main className="hrm-workspace mx-auto max-w-7xl px-4 py-6 md:px-8">
+    <header className="hrm-header flex flex-wrap items-end justify-between gap-4 border-b pb-5">
       <div><p className="text-xs font-semibold tracking-widest text-primary">SUTRA · PEOPLE OPERATIONS</p><h1 className="brand mt-2 text-3xl">HR & People Management</h1><p className="mt-1 text-sm text-muted-foreground">Employees, attendance, leave, shifts and payroll in one workspace.</p></div>
     </header>
     {message && <p role="status" className="mt-4 rounded-lg border p-3 text-sm">{message}</p>}
@@ -124,16 +124,16 @@ export function HrmWorkspace() {
     {data.isPending && <p role="status" className="py-12 text-center text-sm text-muted-foreground">Loading HR records…</p>}
     {data.error && <p role="alert" className="my-6 rounded-lg border border-destructive/40 p-4 text-sm text-destructive">{data.error.message}</p>}
     {data.data && <>
-      <section className="my-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="hrm-summary my-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
           {label:'Active employees',value:totals.employees,icon:Users},
           {label:'Today attendance records',value:totals.attendance,icon:Clock3},
           {label:'Pending leave requests',value:totals.pending,icon:CalendarDays},
           {label:'Payroll periods',value:totals.payroll,icon:Wallet},
-        ].map(item => <article key={item.label} className="rounded-xl border bg-card p-4"><div className="flex items-center justify-between text-sm text-muted-foreground"><span>{item.label}</span><item.icon className="size-4"/></div><p className="mt-3 text-2xl font-semibold tabular-nums">{item.value}</p></article>)}
+        ].map(item => <article key={item.label} className="hrm-summary-card rounded-xl border bg-card p-4"><div className="flex items-center justify-between text-sm text-muted-foreground"><span>{item.label}</span><item.icon className="size-4"/></div><p className="mt-3 text-2xl font-semibold tabular-nums">{item.value}</p></article>)}
       </section>
-      <Tabs defaultValue="employees" className="space-y-5">
-        <TabsList className="h-auto w-full flex-wrap justify-start gap-1">
+      <Tabs defaultValue="employees" className="hrm-tabs space-y-5">
+        <TabsList className="hrm-tabs-list h-auto w-full flex-wrap justify-start gap-1">
           <TabsTrigger value="employees">Employees</TabsTrigger><TabsTrigger value="attendance">Attendance</TabsTrigger><TabsTrigger value="leave">Leave</TabsTrigger><TabsTrigger value="shifts">Shifts</TabsTrigger>{(isAdmin||canPayroll)&&<TabsTrigger value="reports">Reports</TabsTrigger>}<TabsTrigger value="payroll">Payroll</TabsTrigger>
         </TabsList>
         <TabsContent value="employees" className="space-y-5">
