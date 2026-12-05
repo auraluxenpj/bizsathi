@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { ShieldCheck, Users, UserPlus, Ban, ClipboardList, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { RolePermissions } from '@/components/role-permissions';
 import { jobTitleCodes, jobTitles, type JobTitle } from '@/lib/job-titles';
 import { setBranchAccess, updateMember } from '@/lib/business.functions';
@@ -103,6 +104,8 @@ export function TeamAccessPanel({
   const [label, setLabel] = useState('');
   const [inviteLink, setInviteLink] = useState('');
   const [message, setMessage] = useState('');
+  const [addStaffOpen, setAddStaffOpen] = useState(false);
+  const [permissionOpen, setPermissionOpen] = useState(false);
 
   const currentGrant = delegations.data?.grants.find((g: { branch_id: string; manager_user_id: string }) =>
     g.branch_id === selectedBranchId && g.manager_user_id === userId);
@@ -238,18 +241,42 @@ export function TeamAccessPanel({
         </div>
       </details>
 
-      <details name="team-access-sections" className="team-access-invite-card group rounded-lg border px-4 py-3">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium [&::-webkit-details-marker]:hidden"><span>Add New Staff</span><ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
-        <div className="mt-4">
-          <label className="mb-3 block text-sm">Branch<select className="mt-1 h-10 w-full rounded-md border bg-background px-3" value={selectedBranchId} onChange={(e) => setBranchId(e.target.value)} disabled={!branches.length}>{branches.map((b) => <option key={b.id} value={b.id}>{b.name} ({b.code})</option>)}</select></label>
-          {availableTitles.length > 0 && <label className="mb-3 block text-sm">Role<select aria-label="Employee role" className="mt-1 h-10 w-full rounded-md border bg-background px-3" value={jobTitle} onChange={(e) => setJobTitle(e.target.value as JobTitle)}>{availableTitles.map((t) => <option key={t} value={t}>{titleLabel[t]}</option>)}</select></label>}
-          <label className="mb-3 block text-sm">Email<input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="email" autoComplete="email" maxLength={254} placeholder="staff@example.com" value={inviteeEmail} onChange={(e) => setInviteeEmail(e.target.value)} /></label>
-          <label className="mb-3 block text-sm">Mobile number<input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="96 / 97 / 98 series" value={inviteeMobile} onChange={(e) => setInviteeMobile(e.target.value)} /></label>
-          <label className="mb-3 block text-sm">Link expiry (days)<input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="number" min={1} max={maxAllowedDays} value={effectiveExpiryDays} onChange={(e) => setExpiryDays(Math.max(1, Math.min(Number(e.target.value) || 1, currentGrant?.max_invite_days ?? 30)))} /></label>
-          <Button className="w-full" disabled={!selectedBranchId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inviteeEmail.trim()) || !inviteMobileValid || !jobTitle || !availableTitles.includes(jobTitle) || !allowedInviteRoles.includes(inviteRole) || createInvite.isPending} onClick={() => createInvite.mutate()}><UserPlus className="mr-2 size-4" />{createInvite.isPending ? 'Creating…' : 'Add Staff'}</Button>
-          {inviteLink && <div className="mt-3 rounded-lg border p-3"><p className="mb-2 text-sm font-medium">Share invitation link</p><input aria-label="Team invitation link" readOnly className="h-10 w-full rounded-md border bg-background px-2 text-xs" value={inviteLink} /><div className="mt-2 flex gap-2"><Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(inviteLink); setMessage('Invitation link copied.'); }}>Copy link</Button><Button size="sm" variant="outline" onClick={() => { window.open(`https://wa.me/?text=${encodeURIComponent(`Join our team on Sutra: ${inviteLink}`)}`, '_blank', 'noopener,noreferrer'); }}>Share on WhatsApp</Button></div></div>}
-        </div>
-      </details>
+      <div className="flex justify-end">
+        <Dialog open={addStaffOpen} onOpenChange={setAddStaffOpen}>
+          <DialogTrigger asChild><Button className="bg-[#00B382] hover:bg-[#009f74]"><UserPlus className="mr-2 size-4" />Add New Staff</Button></DialogTrigger>
+          <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto rounded-lg p-0">
+            <DialogHeader className="border-b px-6 py-5"><DialogTitle className="text-xl">Add New Staff</DialogTitle></DialogHeader>
+            <div className="space-y-5 px-6 py-5">
+              {branches.length > 1 && <label className="block text-sm font-medium">Branch<select className="mt-2 h-11 w-full rounded-md border bg-background px-3 font-normal" value={selectedBranchId} onChange={(e) => setBranchId(e.target.value)}>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>}
+              <div><p className="mb-2 text-sm font-medium">Select Role</p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {availableTitles.map((t) => <button key={t} type="button" onClick={() => setJobTitle(t)} aria-pressed={jobTitle === t} className={`flex min-h-12 items-center justify-between rounded-md border px-4 py-3 text-left text-sm transition-colors ${jobTitle === t ? 'border-[#36C39C] bg-[#E4FBEE] text-[#15966f]' : 'border-[#E7E2E9] bg-white hover:bg-muted/40'}`}><span>{titleLabel[t]}</span><span className={`flex size-4 items-center justify-center rounded-full border ${jobTitle === t ? 'border-[#36C39C] bg-[#36C39C] text-white' : 'border-muted-foreground/40'}`}>{jobTitle === t ? '✓' : ''}</span></button>)}
+                </div>
+              </div>
+              <div className="space-y-3">
+                <label className="block text-sm font-medium">Email<input className="mt-2 h-11 w-full rounded-md border bg-background px-3 font-normal" type="email" autoComplete="email" maxLength={254} placeholder="staff@example.com" value={inviteeEmail} onChange={(e) => setInviteeEmail(e.target.value)} /></label>
+                <label className="block text-sm font-medium">Mobile number<input className="mt-2 h-11 w-full rounded-md border bg-background px-3 font-normal" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="96 / 97 / 98 series" value={inviteeMobile} onChange={(e) => setInviteeMobile(e.target.value)} /></label>
+              </div>
+              <div className="rounded-md bg-[#F0EDFC] px-4 py-3 text-sm">
+                <p>You can view or modify the staff permission access.</p>
+                <button type="button" className="mt-1 font-medium text-[#3562d8] underline underline-offset-2" onClick={() => setPermissionOpen(true)}>Manage Permissions</button>
+              </div>
+              {inviteLink && <div className="rounded-md border p-3"><p className="mb-2 text-sm font-medium">Invitation link</p><input aria-label="Team invitation link" readOnly className="h-10 w-full rounded-md border bg-background px-2 text-xs" value={inviteLink} /><div className="mt-2 flex gap-2"><Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(inviteLink); setMessage('Invitation link copied.'); }}>Copy link</Button><Button size="sm" variant="outline" onClick={() => { window.open(`https://wa.me/?text=${encodeURIComponent(`Join our team on Sutra: ${inviteLink}`)}`, '_blank', 'noopener,noreferrer'); }}>Share on WhatsApp</Button></div></div>}
+            </div>
+            <DialogFooter className="border-t px-6 py-4">
+              <Button variant="outline" onClick={() => setAddStaffOpen(false)}>Cancel</Button>
+              <Button className="bg-[#00B382] hover:bg-[#009f74]" disabled={!selectedBranchId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inviteeEmail.trim()) || !inviteMobileValid || !jobTitle || !availableTitles.includes(jobTitle) || !allowedInviteRoles.includes(inviteRole) || createInvite.isPending} onClick={() => createInvite.mutate()}>{createInvite.isPending ? 'Adding…' : 'Add Staff'}</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+        <Dialog open={permissionOpen} onOpenChange={setPermissionOpen}>
+          <DialogContent className="max-h-[88vh] max-w-6xl overflow-y-auto rounded-lg p-0">
+            <DialogHeader className="border-b px-6 py-4"><DialogTitle>{jobTitle ? titleLabel[jobTitle] : 'Staff'} Permissions</DialogTitle></DialogHeader>
+            <div className="px-6 py-2"><RolePermissions businessId={businessId} isOwner={isOwner} /></div>
+            <DialogFooter className="border-t px-6 py-4"><Button onClick={() => setPermissionOpen(false)} className="bg-[#00B382] hover:bg-[#009f74]">Done</Button></DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
 
       {message && <p role="status" className="border-l-2 border-primary pl-3 text-sm">{message}</p>}
 
