@@ -24,7 +24,11 @@ function Auth() {
       const isGoogleIdentity = user.app_metadata?.provider === 'google'
         || user.identities?.some((identity) => identity.provider === 'google');
 
-      if (isGoogleIdentity) {
+      const hasPendingInvitation = Boolean(
+        sessionStorage.getItem('bizsathi-team-token') || sessionStorage.getItem('bizsathi-invite'),
+      );
+
+      if (isGoogleIdentity && !hasPendingInvitation) {
         const { data: membership, error: membershipError } = await supabase
           .from('business_memberships')
           .select('business_id')
