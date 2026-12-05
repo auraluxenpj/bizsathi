@@ -13,9 +13,9 @@ type DraftEmployee = {
   onboarding_status: string; responsibilities?: string[] | null;
 };
 type DraftEmployeeInput = {
-  businessId: string; fullName: string; employeeNumber: string; branchId: string | null;
+  businessId: string; fullName: string; employeeNumber: string; branchId: string;
   jobTitle: JobTitle; authorityRoleCode: 'admin'|'accountant'|'branch_manager'|'staff'|'viewer'; employmentType: 'full_time'|'part_time'|'contract'|'temporary'|'intern';
-  designation: string; department: string; joiningDate: string | null; email: string; phone: string;
+  designation: string; department: string; joiningDate: string; email: string; phone: string;
   responsibilities: string[];
 };
 const field = 'mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm';
@@ -83,10 +83,10 @@ export function HrmDraftEmployeeProfiles({ businessId, branches, isAdmin }: { bu
       mutation.mutate({
         businessId, fullName: String(fd.get('fullName') || ''), employeeNumber: String(fd.get('employeeNumber') || ''),
         authorityRoleCode: String(fd.get('authorityRoleCode') || 'staff') as DraftEmployeeInput['authorityRoleCode'],
-        branchId: String(fd.get('branchId') || '') || null, jobTitle: title,
+        branchId: String(fd.get('branchId') || ''), jobTitle: title,
         employmentType: String(fd.get('employmentType') || 'full_time') as DraftEmployeeInput['employmentType'],
         designation: jobTitles[title].label, department: String(fd.get('department') || ''),
-        joiningDate: String(fd.get('joiningDate') || '') || null,
+        joiningDate: String(fd.get('joiningDate') || ''),
         email: String(fd.get('email') || ''), phone: String(fd.get('phone') || ''),
         responsibilities: fd.getAll('responsibilities').map(String),
       });
@@ -99,9 +99,9 @@ export function HrmDraftEmployeeProfiles({ businessId, branches, isAdmin }: { bu
       <label className="text-sm font-medium">Authority role<select required name="authorityRoleCode" defaultValue="staff" className={field}>{authorityRoles.map(role=><option key={role.value} value={role.value}>{role.label}</option>)}</select></label>
       <label className="text-sm font-medium">Department<select name="department" defaultValue="Store Operations" className={field}>{departments.map(dept=><option key={dept} value={dept}>{dept}</option>)}</select></label>
       <label className="text-sm font-medium">Employment type<select name="employmentType" defaultValue="full_time" className={field}><option value="full_time">Full time</option><option value="part_time">Part time</option><option value="contract">Contract</option><option value="temporary">Temporary</option><option value="intern">Intern</option></select></label>
-      <label className="text-sm font-medium">Joining date<input type="date" name="joiningDate" className={field}/></label>
-      <label className="text-sm font-medium">Email<input type="email" name="email" placeholder="Required before invitation" className={field} maxLength={254}/></label>
-      <label className="text-sm font-medium">Nepal mobile<input name="phone" type="tel" placeholder="98XXXXXXXX · required before invitation" className={field} maxLength={30}/></label>
+      <label className="text-sm font-medium">Joining date<input required type="date" name="joiningDate" className={field}/></label>
+      <label className="text-sm font-medium">Email<input required type="email" name="email" placeholder="Employee email" className={field} maxLength={254}/></label>
+      <label className="text-sm font-medium">Nepal mobile<input required name="phone" type="tel" placeholder="98XXXXXXXX" className={field} maxLength={30}/></label>
       <fieldset className="sm:col-span-2 lg:col-span-3 rounded-lg border p-3">
         <legend className="px-1 text-sm font-semibold">Responsibilities</legend>
         <p className="mb-3 text-xs text-muted-foreground">HR job duties only; application permissions are controlled separately by the selected position and authority role.</p>
