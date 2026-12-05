@@ -79,7 +79,7 @@ describe("SignIn email OTP", () => {
       </QueryClientProvider>,
     );
 
-    fireEvent.click(await screen.findByRole("button", { name: "Join with an invitation" }));
+    expect(await screen.findByLabelText("Full name")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Test Employee" } });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "employee@example.com" } });
     fireEvent.change(screen.getByLabelText("Mobile number"), { target: { value: "9812345678" } });
