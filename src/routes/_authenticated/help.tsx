@@ -109,8 +109,8 @@ function UserGuide() {
  const [language, setLanguage] = useState<Language>('en');
  const copy = guide[language];
  const contents = useMemo(() => copy.sections.map((section, index) => ({ title: section.title, id: `guide-section-${index + 1}` })), [copy.sections]);
- return <main className="mx-auto w-full max-w-5xl min-w-0 space-y-6 px-3 pb-28 pt-5 sm:px-6 lg:px-8">
-  <div className="flex flex-col gap-4 rounded-2xl border bg-card p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7 print:hidden">
+ return <main className="help-workspace mx-auto w-full max-w-5xl min-w-0 space-y-6 px-3 pb-28 pt-5 sm:px-6 lg:px-8">
+  <div className="help-hero flex flex-col gap-4 rounded-2xl border bg-card p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7 print:hidden">
    <div className="flex min-w-0 items-start gap-3"><span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><BookOpen className="size-5" /></span><div className="min-w-0"><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">How to Use Sutra</h1><p className="mt-1 text-sm text-muted-foreground">Complete user manual · 3 languages</p></div></div>
    <div className="flex flex-wrap gap-2">
     <label className="sr-only" htmlFor="guide-language">Select guide language</label>
@@ -121,33 +121,33 @@ function UserGuide() {
    </div>
   </div>
   <p className="text-sm text-muted-foreground print:hidden">{copy.note}</p>
-  <section className="rounded-2xl border bg-card p-5 sm:p-6">
+  <section className="help-overview rounded-2xl border bg-card p-5 sm:p-6">
    <h2 className="text-xl font-bold">{featureOverview[language].title}</h2>
    <p className="mt-2 text-sm leading-6 text-muted-foreground">{featureOverview[language].intro}</p>
    <div className="mt-5 grid gap-4 md:grid-cols-2">
-    {featureOverview[language].groups.map(group => <div key={group.title} className="rounded-xl bg-muted/40 p-4">
+    {featureOverview[language].groups.map(group => <div key={group.title} className="help-overview-group rounded-xl bg-muted/40 p-4">
      <h3 className="text-sm font-semibold">{group.title}</h3>
      <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-6 text-muted-foreground">{group.items.map(item => <li key={item}>{item}</li>)}</ul>
     </div>)}
    </div>
-   <div className="mt-5 rounded-xl border border-dashed p-4">
+   <div className="help-unavailable mt-5 rounded-xl border border-dashed p-4">
     <h3 className="text-sm font-semibold">{featureOverview[language].unavailableTitle}</h3>
     <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">{featureOverview[language].unavailable.map(item => <li key={item}>{item}</li>)}</ul>
    </div>
   </section>
-  <header className="rounded-2xl border bg-card p-5 sm:p-8">
+  <header className="help-manual-header rounded-2xl border bg-card p-5 sm:p-8">
    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Sutra by Auraluxe · User Manual</p>
    <h2 className="mt-3 text-2xl font-bold sm:text-3xl">{copy.title}</h2>
    <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{copy.subtitle}</p>
   </header>
-  <section className="rounded-2xl border bg-card p-5 print:hidden">
+  <section className="help-contents rounded-2xl border bg-card p-5 print:hidden">
    <h3 className="font-semibold">{copy.contents}</h3>
    <div className="mt-3 grid gap-2 sm:grid-cols-2">
-    {contents.map(item => <a key={item.id} href={`#${item.id}`} className="rounded-lg bg-muted/50 px-3 py-2 text-sm hover:bg-muted">{item.title}</a>)}
+    {contents.map(item => <a key={item.id} href={`#${item.id}`} className="help-contents-link rounded-lg bg-muted/50 px-3 py-2 text-sm hover:bg-muted">{item.title}</a>)}
    </div>
   </section>
   <div className="space-y-4">
-   {copy.sections.map((section, index) => <section id={`guide-section-${index + 1}`} key={section.title} className="scroll-mt-24 break-inside-avoid rounded-2xl border bg-card p-5 sm:p-6">
+   {copy.sections.map((section, index) => <section id={`guide-section-${index + 1}`} key={section.title} className="help-guide-section scroll-mt-24 break-inside-avoid rounded-2xl border bg-card p-5 sm:p-6">
     <h3 className="text-lg font-bold sm:text-xl">{section.title}</h3>
     <p className="mt-2 text-sm leading-6 text-muted-foreground">{section.intro}</p>
     <h4 className="mt-5 text-sm font-semibold">{language === 'en' ? 'Step-by-step instructions' : language === 'hi' ? 'चरण-दर-चरण निर्देश' : 'चरणबद्ध निर्देशन'}</h4>
@@ -156,7 +156,7 @@ function UserGuide() {
     <ul className="mt-2 list-disc space-y-2 pl-5 text-sm leading-6 text-muted-foreground">{section.tips.map(tip => <li key={tip} className="pl-1">{tip}</li>)}</ul>
    </section>)}
   </div>
-  <footer className="rounded-xl border bg-muted/30 p-4 text-xs leading-5 text-muted-foreground"> {language === 'en' ? 'This guide describes the current Sutra workflows at a general level. Menu visibility and available actions vary by role, branch assignment and enabled features. Follow your business’s approved accounting and operating policies.' : language === 'hi' ? 'यह मार्गदर्शिका Sutra की मौजूदा प्रक्रियाओं का सामान्य विवरण देती है। मेन्यू और उपलब्ध कार्य भूमिका, शाखा और सक्रिय सुविधाओं के अनुसार बदल सकते हैं। अपने व्यवसाय की स्वीकृत लेखा और संचालन नीतियों का पालन करें।' : 'यो मार्गदर्शिकाले Sutra का हालका कार्यप्रवाह सामान्य रूपमा वर्णन गर्छ। मेनु र उपलब्ध काम भूमिका, शाखा पहुँच र सक्रिय सुविधाअनुसार फरक हुन सक्छन्। आफ्नो व्यवसायका स्वीकृत लेखा तथा सञ्चालन नीति पालना गर्नुहोस्।'}</footer>
+  <footer className="help-guide-footer rounded-xl border bg-muted/30 p-4 text-xs leading-5 text-muted-foreground"> {language === 'en' ? 'This guide describes the current Sutra workflows at a general level. Menu visibility and available actions vary by role, branch assignment and enabled features. Follow your business’s approved accounting and operating policies.' : language === 'hi' ? 'यह मार्गदर्शिका Sutra की मौजूदा प्रक्रियाओं का सामान्य विवरण देती है। मेन्यू और उपलब्ध कार्य भूमिका, शाखा और सक्रिय सुविधाओं के अनुसार बदल सकते हैं। अपने व्यवसाय की स्वीकृत लेखा और संचालन नीतियों का पालन करें।' : 'यो मार्गदर्शिकाले Sutra का हालका कार्यप्रवाह सामान्य रूपमा वर्णन गर्छ। मेनु र उपलब्ध काम भूमिका, शाखा पहुँच र सक्रिय सुविधाअनुसार फरक हुन सक्छन्। आफ्नो व्यवसायका स्वीकृत लेखा तथा सञ्चालन नीति पालना गर्नुहोस्।'}</footer>
   <style>{`@media print { @page { size: A4; margin: 14mm; } body { background: white !important; } .app-sidebar, .app-topbar, .mobile-tab-bar { display: none !important; } .app-workspace { padding: 0 !important; } main { max-width: none !important; padding: 0 !important; } section { box-shadow: none !important; } a { color: inherit !important; text-decoration: none !important; } }`}</style>
  </main>;
 }
