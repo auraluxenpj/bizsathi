@@ -2241,3 +2241,40 @@
   .app-workspace .website-return-table { margin-inline: -.1rem; }
   .app-workspace .website-return-submit > button { width: 100%; }
 }
+
+
+/* Website stock sync: clearer operational sections and responsive review tables.
+   Presentation only; sync actions, quantities, confirmations and posting remain unchanged. */
+.app-workspace .website-stock-dialog { max-width: 54rem; border-color: #EEEAF0; border-radius: 11px; background: #FFFFFF; }
+.app-workspace .website-stock-heading { padding-bottom: .9rem; border-bottom: 1px solid #EEEAF0; }
+.app-workspace .website-stock-heading h2 { color: #29252E; font-size: 1.25rem; font-weight: 650; }
+.app-workspace .website-stock-branch { max-width: 34rem; font-weight: 600; }
+.app-workspace .website-stock-branch select { border-color: #DDD7E0; border-radius: 7px; background: #FFFFFF; }
+.app-workspace .website-stock-actions { padding: .9rem; border: 1px solid #EEEAF0; border-radius: 9px; background: #FBF9FB; }
+.app-workspace .website-stock-actions button { min-height: 2.35rem; font-size: .78rem; }
+.app-workspace .website-stock-review { padding: 1rem; border: 1px solid #EEEAF0; border-radius: 9px; background: #FFFFFF; }
+.app-workspace .website-stock-table { border: 1px solid #EEEAF0; border-radius: 8px; }
+.app-workspace .website-stock-table table { border-collapse: separate; border-spacing: 0; }
+.app-workspace .website-stock-table thead { background: #FBF9FB; }
+.app-workspace .website-stock-table th { padding: .7rem .75rem; font-size: .72rem; font-weight: 650; white-space: nowrap; }
+.app-workspace .website-stock-table td { padding: .7rem .75rem; border-top: 1px solid #EEEAF0; }
+.app-workspace .website-stock-result { padding: .9rem 1rem; border: 1px solid #EEEAF0; border-radius: 9px; background: #FBF9FB; }
+.app-workspace .website-stock-result h3 { color: #29252E; font-size: .9rem; font-weight: 650; }
+.dark .app-workspace .website-stock-dialog,
+.dark .app-workspace .website-stock-review { border-color: #39343D; background: #211E25; }
+.dark .app-workspace .website-stock-heading { border-color: #39343D; }
+.dark .app-workspace .website-stock-heading h2,
+.dark .app-workspace .website-stock-result h3 { color: #F2EFF3; }
+.dark .app-workspace .website-stock-branch select { border-color: #514A56; background: #29252E; }
+.dark .app-workspace .website-stock-actions,
+.dark .app-workspace .website-stock-result { border-color: #39343D; background: #29252E; }
+.dark .app-workspace .website-stock-table { border-color: #39343D; }
+.dark .app-workspace .website-stock-table thead { background: #29252E; }
+.dark .app-workspace .website-stock-table td { border-color: #39343D; }
+@media (max-width: 640px) {
+  .app-workspace .website-stock-overlay { padding: .65rem; }
+  .app-workspace .website-stock-dialog { padding: .9rem; }
+  .app-workspace .website-stock-actions { display: grid; grid-template-columns: minmax(0,1fr); gap: .5rem; }
+  .app-workspace .website-stock-actions button { width: 100%; justify-content: flex-start; white-space: normal; }
+  .app-workspace .website-stock-review { padding: .7rem; }
+}
