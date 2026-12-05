@@ -4,6 +4,7 @@ import { useServerFn } from '@tanstack/react-start';
 import { Button } from '@/components/ui/button';
 import { createHrmDraftEmployee, createHrmDraftEmployeeInvitation, getHrmDraftEmployees } from '@/lib/hrm-draft-employees.functions';
 import { jobTitles, type JobTitle } from '@/lib/job-titles';
+import { normalizeLoginMobile } from '@/lib/login-identifier';
 
 type BranchOption = { id: string; name: string; code?: string | null };
 type DraftEmployee = {
@@ -38,6 +39,7 @@ export function HrmDraftEmployeeProfiles({ businessId, branches, isAdmin }: { bu
   const [message, setMessage] = useState('');
   const [inviteLink, setInviteLink] = useState('');
   const [inviteEmployee, setInviteEmployee] = useState('');
+  const [invitePhone, setInvitePhone] = useState('');
   const query = useQuery({
     queryKey: ['hrm-draft-employees', businessId],
     queryFn: async () => await load({ data: { businessId } }) as DraftEmployee[],
@@ -55,10 +57,11 @@ export function HrmDraftEmployeeProfiles({ businessId, branches, isAdmin }: { bu
   });
   const inviteMutation = useMutation({
     mutationFn: (draftId: string) => sendInvite({ data: { businessId, draftId } }),
-    onSuccess: (result) => {
+    onSuccess: (result, draftId) => {
       setError('');
       setMessage('HR confirmation recorded. Share the private invitation link with the employee.');
       setInviteLink(`${window.location.origin}${result.path}`);
+      setInvitePhone(query.data?.find(row => row.id === draftId)?.phone ?? '');
       refresh();
     },
     onError: (e: Error) => { setMessage(''); setError(e.message); },
@@ -72,6 +75,7 @@ export function HrmDraftEmployeeProfiles({ businessId, branches, isAdmin }: { bu
       <p className="text-sm font-medium">Private employee invitation</p>
       <input aria-label="Employee invitation link" readOnly value={inviteLink} className={field}/>
       <div className="flex flex-wrap gap-2">
+        {normalizeLoginMobile(invitePhone) && <Button asChild type="button" size="sm" variant="outline"><a href={`https://wa.me/977${normalizeLoginMobile(invitePhone)}?text=${encodeURIComponent(`You are invited to join Auraluxe on BizSathi. Please open this secure, personal invitation link to verify your details, set your password and accept: ${inviteLink}`)}`} target="_blank" rel="noopener noreferrer">Share via WhatsApp</a></Button>}
         <Button type="button" size="sm" onClick={async () => { try { await navigator.clipboard.writeText(inviteLink); setMessage('Invitation link copied.'); } catch { setMessage('Select and copy the invitation link manually.'); } }}>Copy invitation link</Button>
         <Button type="button" size="sm" variant="outline" onClick={() => setInviteLink('')}>Close</Button>
       </div>
@@ -101,7 +105,7 @@ export function HrmDraftEmployeeProfiles({ businessId, branches, isAdmin }: { bu
       <label className="text-sm font-medium">Employment type<select name="employmentType" defaultValue="full_time" className={field}><option value="full_time">Full time</option><option value="part_time">Part time</option><option value="contract">Contract</option><option value="temporary">Temporary</option><option value="intern">Intern</option></select></label>
       <label className="text-sm font-medium">Joining date<input required type="date" name="joiningDate" className={field}/></label>
       <label className="text-sm font-medium">Email<input required type="email" name="email" placeholder="Employee email" className={field} maxLength={254}/></label>
-      <label className="text-sm font-medium">Nepal mobile<input required name="phone" type="tel" placeholder="98XXXXXXXX" className={field} maxLength={30}/></label>
+      <label className="text-sm font-medium">Nepal mobile<input required name="phone" type="tel" placeholder="96 / 97 / 98 series (10 digits)" className={field} maxLength={30}/></label>
       <fieldset className="sm:col-span-2 lg:col-span-3 rounded-lg border p-3">
         <legend className="px-1 text-sm font-semibold">Responsibilities</legend>
         <p className="mb-3 text-xs text-muted-foreground">HR job duties only; application permissions are controlled separately by the selected position and authority role.</p>
