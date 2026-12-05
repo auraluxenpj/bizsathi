@@ -185,15 +185,6 @@ DECLARE
   nepal_today date := (now() AT TIME ZONE 'Asia/Kathmandu')::date;
   v_sqlstate text;
 BEGIN
-  -- A revoked invitation must never become an active employee.
-  UPDATE public.hr_employee_drafts d
-    SET onboarding_status='revoked', updated_at=now()
-  WHERE d.onboarding_status='accepted'
-    AND EXISTS (
-      SELECT 1 FROM public.team_invitations i
-      WHERE i.hr_employee_draft_id=d.id AND i.revoked_at IS NOT NULL
-    );
-
   FOR r IN
     SELECT d.id AS draft_id,d.business_id,d.branch_id,d.employee_number,d.full_name,
       d.department,d.designation,d.employment_type,d.joining_date,d.responsibilities,d.created_by,
@@ -204,6 +195,8 @@ BEGIN
     JOIN auth.users au ON au.id=d.accepted_user_id
     WHERE d.onboarding_status='accepted'
       AND d.joining_date<=nepal_today
+      AND d.confirmed_by IS NOT NULL
+      AND d.confirmed_at IS NOT NULL
       AND i.revoked_at IS NULL
       AND au.email_confirmed_at IS NOT NULL
       AND au.phone_confirmed_at IS NOT NULL
@@ -243,7 +236,7 @@ BEGIN
     END IF;
 
     BEGIN
-      UPDATE public.profiles SET full_name=r.full_name,updated_at=now() WHERE id=r.accepted_user_id;
+      UPDATE public.profiles SET full_name=COALESCE(NULLIF(btrim(full_name),''),r.full_name),updated_at=now() WHERE id=r.accepted_user_id;
 
       INSERT INTO public.business_memberships(business_id,user_id,role_code,status,invited_by,job_title)
       VALUES (r.business_id,r.accepted_user_id,r.role_code,'active',r.invited_by,r.job_title);
