@@ -48,13 +48,23 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     doc.setLineWidth(0.25);
     doc.rect(x+0.55,y+0.55,f.width-1.1,f.height-1.1,'S');
     // Keep the approved VCR label geometry; only position text within the existing sticker.
-    const barcodeHeight=Math.min(10.5,Math.max(7.5,f.height*0.38));
-    const barcodeWidth=Math.min(f.width-inset*2,barcodeHeight*(barcodeCanvas.width/barcodeCanvas.height));
+    const baseBarcodeHeight=Math.min(10.5,Math.max(7.5,f.height*0.38));
+    // Keep barcode bar width unchanged when compacting the first/last row vertically.
+    const barcodeWidth=Math.min(f.width-inset*2,baseBarcodeHeight*(barcodeCanvas.width/barcodeCanvas.height));
     const barcodeX=x+(f.width-barcodeWidth)/2;
-    // The first row of full-page VCR sheets sits inside the printer's top
-    // non-printable zone. Move only its title/barcode/meta content farther down;
-    // preserve sticker boundaries and the price position for every other row.
-    const firstRowOffset=firstRow&&(format==='a4-40'||format==='a4-48')?4.4:0;
+    // VCR 40/48-up sheets reach the physical page edges. Reserve printer-safe
+    // top/bottom bands for the edge rows, then fit the barcode into the remaining
+    // vertical space so its metadata never collides with the selling-price chip.
+    const edgeFormat=format==='a4-40'||format==='a4-48';
+    const firstRowOffset=edgeFormat&&firstRow?4.4:0;
+    const lastRowOffset=edgeFormat&&lastRow?4:0;
+    const priceY=y+f.height-4.3-lastRowOffset;
+    const priceChipTop=priceY-3.15;
+    const barcodeY=y+4.2+firstRowOffset;
+    const maxBarcodeHeight=lastRowOffset||firstRowOffset
+      ? Math.max(5.2,priceChipTop-barcodeY-2.8)
+      : baseBarcodeHeight;
+    const barcodeHeight=Math.min(baseBarcodeHeight,maxBarcodeHeight);
     const nameFont=f.width<55?7.5:8.2;
     doc.setTextColor(23,23,23);
     doc.setFont('helvetica','bold');
@@ -62,7 +72,7 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     // Keep the first-row product title below the printer's top unprintable band.
     // Barcode and metadata move with it as one content group to preserve spacing.
     doc.text(name,x+f.width/2,y+3.7+firstRowOffset,{align:'center'});
-    doc.addImage(barcodeCanvas.toDataURL('image/png'),'PNG',barcodeX,y+4.2+firstRowOffset,barcodeWidth,barcodeHeight,undefined,'FAST');
+    doc.addImage(barcodeCanvas.toDataURL('image/png'),'PNG',barcodeX,barcodeY,barcodeWidth,barcodeHeight,undefined,'FAST');
 
     // Place the model/SKU line directly below the barcode and anchor the price row
     // to the bottom of each physical sticker so it cannot drift beyond short 48-up labels.
@@ -84,7 +94,7 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     const chipPadding=1.8;
     const chipHeight=4.5;
     // Lift only the final row's price block clear of the printer's bottom non-printable area.
-    const priceY=y+f.height-4.3-(lastRow?4:0);
+    // Shared priceY above keeps the price block inside the page-edge printable band.
     doc.setFont('helvetica','normal');
     doc.setFontSize(mrpFontSize);
     let mrpWidth=mrpText?doc.getTextWidth(mrpText):0;
