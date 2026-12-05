@@ -1,0 +1,29 @@
+/* Purchase list screen polish.
+   Presentation only: no document, stock, payment, tax, or permission behaviour changes. */
+.app-workspace .commerce-document-toolbar:not(.sales-document-toolbar) {
+  grid-template-columns: minmax(220px, 1.5fr) minmax(180px, 1fr) repeat(2, minmax(140px, .8fr));
+  align-items: center;
+  padding: .75rem;
+  border: 1px solid #EEEAF0;
+  border-radius: 12px;
+  background: #FFFFFF;
+  box-shadow: none;
+}
+.app-workspace .commerce-document-toolbar:not(.sales-document-toolbar) :where(input, select) {
+  min-width: 0;
+  min-height: 40px;
+}
+@media (max-width: 767px) {
+  .app-workspace .commerce-document-toolbar:not(.sales-document-toolbar) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  .app-workspace .commerce-document-toolbar:not(.sales-document-toolbar) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.dark .app-workspace .commerce-document-toolbar:not(.sales-document-toolbar) {
+  border-color: #39343D;
+  background: #211E25;
+}

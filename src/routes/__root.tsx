@@ -12,6 +12,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import "../purchase-workflow-polish.css";
 import { supabase, isSupabaseConfigured } from '@/integrations/supabase/client';
 import { AppNavigation } from '@/components/app-navigation';
 import { ScreenLockProvider } from '@/components/screen-lock';
