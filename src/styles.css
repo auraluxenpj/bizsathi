@@ -2144,3 +2144,82 @@ nav[aria-label="Main"] a[aria-current="page"] > span {
 @media (display-mode: standalone) {
   html, body { background-color: var(--app-sky) !important; }
 }
+
+
+/* Release 3: shared Karobar-familiar visual foundations.
+   Keep the existing semantic colour tokens intact until the source reference
+   palette can be sampled; this pass standardises typography and component rhythm. */
+:root {
+  --app-font-sans: "DM Sans", "Noto Sans Devanagari", "Roboto", Arial, sans-serif;
+  --app-control-radius: 0.5rem;
+  --app-panel-radius: 0.75rem;
+  --app-panel-shadow: 0 1px 3px rgb(16 24 40 / 6%);
+}
+html,
+body,
+button,
+input,
+select,
+textarea,
+[role="button"] {
+  font-family: var(--app-font-sans);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+body {
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.brand {
+  font-family: var(--app-font-sans);
+  font-weight: 700;
+}
+.app-workspace :where(h1, h2, h3, h4) {
+  letter-spacing: -0.015em;
+}
+.app-workspace :where(button, input, select, textarea) {
+  border-radius: var(--app-control-radius);
+}
+.app-workspace :where(input, select, textarea) {
+  min-height: 2.5rem;
+}
+.app-workspace :where(table) {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.app-workspace :where(th) {
+  font-weight: 600;
+}
+.app-workspace :where(td) {
+  font-weight: 400;
+}
+.app-workspace :where(.rounded-2xl.border.bg-card, .dashboard-panel) {
+  border-radius: var(--app-panel-radius);
+  box-shadow: var(--app-panel-shadow);
+}
+.app-sidebar,
+.app-topbar,
+.mobile-tab-bar,
+nav[aria-label="Mobile navigation"] {
+  font-family: var(--app-font-sans);
+}
+.app-sidebar :where(a, button),
+nav[aria-label="Mobile navigation"] :where(a, button),
+.mobile-tab-bar :where(a, button) {
+  font-weight: 500;
+}
+.app-sidebar :where(a[aria-current="page"]),
+nav[aria-label="Mobile navigation"] :where(a[aria-current="page"]),
+.mobile-tab-bar :where(a[aria-current="page"]) {
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-workspace *,
+  .app-sidebar *,
+  .app-topbar * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
