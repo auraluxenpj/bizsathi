@@ -2351,3 +2351,32 @@
     padding: .8rem .75rem;
   }
 }
+
+
+/* Membership & Loyalty: compact Karobar-style directory and member detail. */
+.app-workspace .membership-workspace { --membership-line: #eeeaf0; --membership-soft: #f7f8f7; }
+.dark .app-workspace .membership-workspace { --membership-line: #343d3a; --membership-soft: #202a26; }
+.app-workspace .membership-workspace .membership-header { padding-bottom: .25rem; }
+.app-workspace .membership-workspace .membership-summary { gap: .75rem; }
+.app-workspace .membership-workspace .membership-metric { min-width: 0; border-color: var(--membership-line); border-radius: 12px; box-shadow: 0 4px 14px -14px rgb(25 60 48 / 28%); }
+.app-workspace .membership-workspace .membership-metric > div:first-child { color: #64716c; }
+.app-workspace .membership-workspace .membership-metric > p:first-of-type { letter-spacing: -.025em; }
+.app-workspace .membership-workspace .membership-toolbar { gap: .75rem; border-color: var(--membership-line); border-radius: 12px; background: var(--membership-soft); }
+.app-workspace .membership-workspace .membership-directory { border-color: var(--membership-line); border-radius: 12px; }
+.app-workspace .membership-workspace .membership-directory > div:first-child { background: var(--membership-soft); }
+.app-workspace .membership-workspace .membership-directory thead { background: var(--membership-soft); }
+.app-workspace .membership-workspace .membership-directory tbody tr { transition: background-color .15s ease; }
+.app-workspace .membership-workspace .membership-directory tbody tr:hover { background: rgb(0 179 130 / 5%); }
+.app-workspace .membership-workspace .membership-detail-card { min-width: 0; border-color: var(--membership-line); border-radius: 14px; }
+.app-workspace .membership-workspace button:focus-visible,
+.app-workspace .membership-workspace input:focus-visible { outline: 2px solid #36c39c; outline-offset: 2px; }
+.dark .app-workspace .membership-workspace .membership-metric,
+.dark .app-workspace .membership-workspace .membership-toolbar,
+.dark .app-workspace .membership-workspace .membership-directory,
+.dark .app-workspace .membership-workspace .membership-detail-card { border-color: var(--membership-line); }
+@media (max-width: 640px) {
+ .app-workspace .membership-workspace { padding-top: .75rem; }
+ .app-workspace .membership-workspace .membership-toolbar > div:last-child { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+ .app-workspace .membership-workspace .membership-toolbar > div:last-child button { min-width: 0; padding-inline: .45rem; font-size: .72rem; }
+ .app-workspace .membership-workspace .membership-directory > div:first-child { align-items: flex-start; gap: .5rem; }
+}
