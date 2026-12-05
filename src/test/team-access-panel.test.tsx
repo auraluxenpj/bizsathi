@@ -56,7 +56,8 @@ describe('Team Access hierarchy panel', () => {
     </QueryClientProvider>);
     expect(screen.getByText('Employees & branch access')).toBeInTheDocument();
     expect(screen.queryByText('Role hierarchy')).not.toBeInTheDocument();
-    expect(screen.getByText(/each employee has one assigned role/i)).toBeInTheDocument();
+    expect(screen.getByText(/role sets the employee’s authority level/i)).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Position' })).toBeInTheDocument();
   });
 
   it('keeps invitation and position-permission sections collapsed until selected', () => {
