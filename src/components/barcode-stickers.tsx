@@ -53,10 +53,7 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     // than stretching bars to fill a fixed-width/fixed-height box.
     const barcodeAspect=barcodeCanvas.width/barcodeCanvas.height;
     const maxBarcodeWidth=f.width-inset*2;
-    const barcodeWidthAtBaseHeight=baseBarcodeHeight*barcodeAspect;
     const fittedBaseBarcodeHeight=Math.min(baseBarcodeHeight,maxBarcodeWidth/barcodeAspect);
-    const barcodeWidth=fittedBaseBarcodeHeight*barcodeAspect;
-    const barcodeX=x+(f.width-barcodeWidth)/2;
     // VCR 40/48-up sheets reach the physical page edges. Reserve printer-safe
     // top/bottom bands for the edge rows, then fit the barcode into the remaining
     // vertical space so its metadata never collides with the selling-price chip.
