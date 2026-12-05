@@ -64,7 +64,7 @@ describe('Team Access hierarchy panel', () => {
     render(<QueryClientProvider client={new QueryClient()}>
       <TeamAccessPanel businessId={BUSINESS} branches={[{ id: BRANCH, name: 'Nepalgunj', code: 'NP', is_active: true }]} members={[]} branchAccess={[]} userId={MANAGER} isAdmin={false} isOwner={false} />
     </QueryClientProvider>);
-    const sectionTitles = ['Invite team member', 'Invitation history & activity', 'Role permissions'];
+    const sectionTitles = ['Add New Staff', 'Invitation history & activity', 'Role permissions'];
     for (const title of sectionTitles) {
       const summaries = screen.getAllByText(title).map((element) => element.closest('summary')).filter(Boolean);
       expect(summaries).toHaveLength(1);
@@ -123,7 +123,7 @@ describe('Team Access hierarchy panel', () => {
       <TeamAccessPanel businessId={BUSINESS} branches={[{ id: BRANCH, name: 'Nepalgunj', code: 'NP', is_active: true }]} members={[]} branchAccess={[]} userId={MANAGER} isAdmin={true} isOwner={false} />
     </QueryClientProvider>);
 
-    fireEvent.click(screen.getByText('Invite team member'));
+    fireEvent.click(screen.getByText('Add New Staff'));
     const position = screen.getByRole('combobox', { name: 'Employee role' }) as HTMLSelectElement;
     expect([...position.options].map((o) => o.value)).toContain('branch_manager');
     fireEvent.change(position, { target: { value: 'branch_manager' } });
