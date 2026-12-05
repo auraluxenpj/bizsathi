@@ -1,0 +1,376 @@
+-- 0197: secure HR employee onboarding, password-required acceptance and joining-date activation.
+-- Backward-compatible for existing non-HR team invitations.
+ALTER TABLE public.hr_employee_drafts
+  ADD COLUMN IF NOT EXISTS job_title text,
+  ADD COLUMN IF NOT EXISTS employment_type text NOT NULL DEFAULT 'full_time',
+  ADD COLUMN IF NOT EXISTS onboarding_status text NOT NULL DEFAULT 'draft',
+  ADD COLUMN IF NOT EXISTS confirmed_by uuid REFERENCES public.profiles(id) ON DELETE RESTRICT,
+  ADD COLUMN IF NOT EXISTS confirmed_at timestamptz,
+  ADD COLUMN IF NOT EXISTS accepted_user_id uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
+  ADD COLUMN IF NOT EXISTS accepted_at timestamptz,
+  ADD COLUMN IF NOT EXISTS activated_at timestamptz;
+
+ALTER TABLE public.hr_employee_drafts
+  DROP CONSTRAINT IF EXISTS hr_employee_drafts_job_title_check,
+  ADD CONSTRAINT hr_employee_drafts_job_title_check
+    CHECK (job_title IS NULL OR job_title IN ('partner','manager','branch_manager','accountant','department_manager','sales_person','stock_manager','entry_person')),
+  DROP CONSTRAINT IF EXISTS hr_employee_drafts_employment_type_check,
+  ADD CONSTRAINT hr_employee_drafts_employment_type_check
+    CHECK (employment_type IN ('full_time','part_time','contract','temporary','intern')),
+  DROP CONSTRAINT IF EXISTS hr_employee_drafts_onboarding_status_check,
+  ADD CONSTRAINT hr_employee_drafts_onboarding_status_check
+    CHECK (onboarding_status IN ('draft','invited','accepted','active','revoked','blocked','archived'));
+
+ALTER TABLE public.team_invitations
+  ADD COLUMN IF NOT EXISTS hr_employee_draft_id uuid
+    REFERENCES public.hr_employee_drafts(id) ON DELETE RESTRICT;
+
+CREATE INDEX IF NOT EXISTS hr_employee_drafts_onboarding_due_idx
+  ON public.hr_employee_drafts(onboarding_status, joining_date)
+  WHERE onboarding_status IN ('accepted','invited');
+CREATE INDEX IF NOT EXISTS team_invitations_hr_employee_draft_idx
+  ON public.team_invitations(hr_employee_draft_id)
+  WHERE hr_employee_draft_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS hr_employee_drafts_accepted_user_unique
+  ON public.hr_employee_drafts(business_id, accepted_user_id)
+  WHERE accepted_user_id IS NOT NULL;
+
+-- The browser may create and read drafts, but lifecycle transitions are RPC-only.
+REVOKE UPDATE ON public.hr_employee_drafts FROM PUBLIC, anon, authenticated;
+DROP POLICY IF EXISTS hr_employee_drafts_update ON public.hr_employee_drafts;
+
+CREATE OR REPLACE FUNCTION public.create_hr_employee_invitation(
+  _draft_id uuid,
+  _token_hash text,
+  _expires_at timestamptz,
+  _label text DEFAULT NULL
+) RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  actor uuid := auth.uid();
+  d public.hr_employee_drafts;
+  role_code text;
+  invitation_id uuid;
+BEGIN
+  IF actor IS NULL OR NOT public.hr_is_manager((SELECT business_id FROM public.hr_employee_drafts WHERE id=_draft_id)) THEN
+    RAISE EXCEPTION 'HR administrator access is required' USING ERRCODE='42501';
+  END IF;
+
+  SELECT * INTO d FROM public.hr_employee_drafts WHERE id=_draft_id FOR UPDATE;
+  IF d.id IS NULL OR d.onboarding_status NOT IN ('draft','revoked') OR d.profile_status='archived' THEN
+    RAISE EXCEPTION 'This draft is not available for confirmation and invitation';
+  END IF;
+  IF d.branch_id IS NULL OR d.joining_date IS NULL OR d.email IS NULL OR d.phone IS NULL OR d.job_title IS NULL THEN
+    RAISE EXCEPTION 'Branch, joining date, email, mobile and position are required before confirming this employee';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.branches b
+    WHERE b.business_id=d.business_id AND b.id=d.branch_id AND b.is_active
+  ) THEN
+    RAISE EXCEPTION 'The selected branch is not active';
+  END IF;
+  IF public.job_title_role(d.job_title) IS NULL THEN
+    RAISE EXCEPTION 'The selected employee position is not supported for application access';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.team_invitations i
+    WHERE i.hr_employee_draft_id=d.id AND i.revoked_at IS NULL
+      AND i.expires_at>now() AND i.use_count<i.max_uses
+  ) THEN
+    RAISE EXCEPTION 'An active invitation already exists for this employee';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.business_memberships m
+    JOIN auth.users u ON u.id=m.user_id
+    WHERE m.business_id=d.business_id AND lower(u.email)=lower(d.email)
+  ) THEN
+    RAISE EXCEPTION 'This email already has a membership in the business. Review the existing employee account instead';
+  END IF;
+
+  role_code := public.job_title_role(d.job_title);
+  invitation_id := public.create_team_invitation(
+    d.business_id,d.branch_id,role_code,d.job_title,'{}'::text[],
+    lower(trim(d.email)),d.phone,_token_hash,_expires_at,1,_label
+  );
+
+  UPDATE public.team_invitations
+    SET hr_employee_draft_id=d.id
+    WHERE id=invitation_id;
+  UPDATE public.hr_employee_drafts
+    SET onboarding_status='invited', confirmed_by=actor, confirmed_at=now(),
+        profile_status='ready_to_link', updated_at=now()
+    WHERE id=d.id;
+
+  INSERT INTO public.audit_logs(business_id,actor_id,action,entity_table,entity_id,new_data)
+  VALUES (d.business_id,actor,'hr.employee.confirm_invite','hr_employee_drafts',d.id::text,
+    jsonb_build_object('invitation_id',invitation_id,'joining_date',d.joining_date,'branch_id',d.branch_id,'job_title',d.job_title,'role_code',role_code));
+  RETURN invitation_id;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.create_hr_employee_invitation(uuid,text,timestamptz,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_hr_employee_invitation(uuid,text,timestamptz,text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.hr_activate_due_employee_onboarding()
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+DECLARE
+  r record;
+  activated integer := 0;
+  nepal_today date := (now() AT TIME ZONE 'Asia/Kathmandu')::date;
+BEGIN
+  -- A revoked invitation must never become an active employee.
+  UPDATE public.hr_employee_drafts d
+    SET onboarding_status='revoked', updated_at=now()
+  WHERE d.onboarding_status='accepted'
+    AND EXISTS (
+      SELECT 1 FROM public.team_invitations i
+      WHERE i.hr_employee_draft_id=d.id AND i.revoked_at IS NOT NULL
+    );
+
+  FOR r IN
+    SELECT d.id AS draft_id,d.business_id,d.branch_id,d.employee_number,d.full_name,
+      d.department,d.designation,d.employment_type,d.joining_date,d.responsibilities,d.created_by,
+      d.confirmed_by,d.accepted_user_id,i.role_code,i.job_title,i.invited_by
+    FROM public.hr_employee_drafts d
+    JOIN public.team_invitations i ON i.hr_employee_draft_id=d.id
+    JOIN public.team_invitation_uses u ON u.invitation_id=i.id AND u.user_id=d.accepted_user_id
+    JOIN auth.users au ON au.id=d.accepted_user_id
+    WHERE d.onboarding_status='accepted'
+      AND d.joining_date<=nepal_today
+      AND i.revoked_at IS NULL
+      AND au.email_confirmed_at IS NOT NULL
+      AND au.phone_confirmed_at IS NOT NULL
+      AND COALESCE(au.encrypted_password,'')<>''
+    ORDER BY d.joining_date,d.created_at
+    FOR UPDATE OF d SKIP LOCKED
+  LOOP
+    IF EXISTS (
+      SELECT 1 FROM public.business_memberships m
+      WHERE m.business_id=r.business_id AND m.user_id=r.accepted_user_id
+    ) OR EXISTS (
+      SELECT 1 FROM public.hr_employee_records e
+      WHERE e.business_id=r.business_id AND e.user_id=r.accepted_user_id
+    ) THEN
+      UPDATE public.hr_employee_drafts
+        SET onboarding_status='blocked',updated_at=now()
+      WHERE id=r.draft_id;
+      INSERT INTO public.audit_logs(business_id,actor_id,action,entity_table,entity_id,new_data)
+      VALUES (r.business_id,NULL,'hr.employee.activation_blocked','hr_employee_drafts',r.draft_id::text,
+        jsonb_build_object('reason','existing_membership_or_employee_record','user_id',r.accepted_user_id));
+      CONTINUE;
+    END IF;
+
+    INSERT INTO public.business_memberships(business_id,user_id,role_code,status,invited_by,job_title)
+    VALUES (r.business_id,r.accepted_user_id,r.role_code,'active',r.invited_by,r.job_title);
+
+    INSERT INTO public.branch_memberships(business_id,branch_id,user_id,granted_by)
+    VALUES (r.business_id,r.branch_id,r.accepted_user_id,r.invited_by);
+
+    INSERT INTO public.hr_employee_records(
+      business_id,user_id,branch_id,employee_number,department,designation,employment_type,
+      joining_date,employment_status,responsibilities,created_by
+    ) VALUES (
+      r.business_id,r.accepted_user_id,r.branch_id,r.employee_number,r.department,r.designation,
+      r.employment_type,r.joining_date,'active',COALESCE(r.responsibilities,'{}'),r.created_by
+    );
+
+    UPDATE public.hr_employee_drafts
+      SET onboarding_status='active',profile_status='linked',activated_at=now(),updated_at=now()
+    WHERE id=r.draft_id;
+
+    INSERT INTO public.audit_logs(business_id,actor_id,action,entity_table,entity_id,new_data)
+    VALUES (r.business_id,NULL,'hr.employee.access_activated','hr_employee_drafts',r.draft_id::text,
+      jsonb_build_object('user_id',r.accepted_user_id,'joining_date',r.joining_date,'branch_id',r.branch_id,'job_title',r.job_title,'role_code',r.role_code));
+    activated := activated+1;
+  END LOOP;
+
+  RETURN activated;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.hr_activate_due_employee_onboarding() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.hr_activate_due_employee_onboarding() TO service_role;
+
+CREATE OR REPLACE FUNCTION public.hr_get_my_onboarding_status()
+RETURNS TABLE(onboarding_status text, joining_date date)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT d.onboarding_status,d.joining_date
+  FROM public.hr_employee_drafts d
+  WHERE d.accepted_user_id=auth.uid()
+  ORDER BY d.accepted_at DESC NULLS LAST
+  LIMIT 1
+$$;
+REVOKE ALL ON FUNCTION public.hr_get_my_onboarding_status() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.hr_get_my_onboarding_status() TO authenticated;
+
+-- Replace invitation acceptance with a password-required, HR-aware variant.
+CREATE OR REPLACE FUNCTION public.accept_team_invitation(_token_hash text)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $function$
+DECLARE
+  actor uuid := auth.uid();
+  i public.team_invitations;
+  au record;
+  mobile text;
+  m public.business_memberships;
+  d public.hr_employee_drafts;
+BEGIN
+  IF actor IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501'; END IF;
+  SELECT email,email_confirmed_at,phone_confirmed_at,phone,encrypted_password
+    INTO au FROM auth.users WHERE id=actor;
+  mobile := public.normalize_member_mobile(au.phone);
+  IF au.email_confirmed_at IS NULL OR au.phone_confirmed_at IS NULL OR mobile IS NULL
+     OR COALESCE(au.encrypted_password,'')='' THEN
+    RAISE EXCEPTION 'Verify your email and mobile number and set a password before accepting' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO i FROM public.team_invitations WHERE token_hash=_token_hash FOR UPDATE;
+  IF i.id IS NULL OR i.invitee_email IS NULL OR lower(au.email) IS DISTINCT FROM i.invitee_email
+     OR i.invitee_mobile IS NULL OR mobile IS DISTINCT FROM i.invitee_mobile
+     OR i.revoked_at IS NOT NULL OR i.expires_at<=now()
+     OR i.use_count>=i.max_uses OR i.invited_by=actor THEN
+    RAISE EXCEPTION 'Invitation unavailable for this account' USING ERRCODE = '42501';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.team_invitation_uses WHERE invitation_id=i.id AND user_id=actor) THEN
+    RAISE EXCEPTION 'Invitation unavailable for this account' USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT public.platform_owner_check(i.invited_by) THEN
+    PERFORM 1 FROM public.business_memberships
+    WHERE business_id=i.business_id AND user_id=i.invited_by AND status='active'
+    FOR SHARE;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Invitation no longer authorized' USING ERRCODE = '42501'; END IF;
+    IF COALESCE(public.business_role_rank(i.business_id,i.invited_by),0)<80 THEN
+      PERFORM 1 FROM public.delegation_grants
+      WHERE business_id=i.business_id AND branch_id=i.branch_id
+        AND manager_user_id=i.invited_by AND revoked_at IS NULL
+        AND can_invite AND i.role_code=ANY(allowed_role_codes)
+      FOR SHARE;
+      IF NOT FOUND THEN RAISE EXCEPTION 'Invitation no longer authorized' USING ERRCODE = '42501'; END IF;
+      PERFORM 1 FROM public.branch_memberships
+      WHERE business_id=i.business_id AND branch_id=i.branch_id AND user_id=i.invited_by
+      FOR SHARE;
+      IF NOT FOUND THEN RAISE EXCEPTION 'Invitation no longer authorized' USING ERRCODE = '42501'; END IF;
+    END IF;
+  END IF;
+
+  IF NOT public.team_invite_authority(i.invited_by,i.business_id,i.branch_id,i.role_code) THEN
+    RAISE EXCEPTION 'Invitation no longer authorized' USING ERRCODE = '42501';
+  END IF;
+
+  BEGIN
+    UPDATE public.profiles SET phone=mobile
+    WHERE id=actor AND phone IS DISTINCT FROM mobile;
+  EXCEPTION WHEN unique_violation THEN
+    RAISE EXCEPTION 'This mobile number is already registered' USING ERRCODE = '42501';
+  END;
+
+  IF i.hr_employee_draft_id IS NOT NULL THEN
+    SELECT * INTO d FROM public.hr_employee_drafts
+    WHERE id=i.hr_employee_draft_id FOR UPDATE;
+    IF d.id IS NULL OR d.onboarding_status<>'invited' OR d.confirmed_at IS NULL
+       OR d.joining_date IS NULL OR d.business_id<>i.business_id OR d.branch_id<>i.branch_id THEN
+      RAISE EXCEPTION 'This employee invitation is no longer available' USING ERRCODE='42501';
+    END IF;
+    IF EXISTS (SELECT 1 FROM public.business_memberships WHERE business_id=i.business_id AND user_id=actor) THEN
+      RAISE EXCEPTION 'An existing business account must be reviewed by HR before this invitation can be accepted' USING ERRCODE='42501';
+    END IF;
+    UPDATE public.hr_employee_drafts
+      SET onboarding_status='accepted',accepted_user_id=actor,accepted_at=now(),updated_at=now()
+    WHERE id=d.id;
+  ELSE
+    SELECT * INTO m FROM public.business_memberships
+    WHERE business_id=i.business_id AND user_id=actor FOR UPDATE;
+    IF m.id IS NULL THEN
+      INSERT INTO public.business_memberships(business_id,user_id,role_code,job_title,invited_by)
+      VALUES(i.business_id,actor,i.role_code,i.job_title,i.invited_by);
+      INSERT INTO public.member_permission_denials(business_id,user_id,permission,granted_by)
+      SELECT i.business_id,actor,p.permission,i.invited_by
+      FROM unnest(COALESCE(i.denied_permissions,'{}')) AS p(permission)
+      ON CONFLICT DO NOTHING;
+    ELSIF m.status<>'active' THEN
+      RAISE EXCEPTION 'Invitation unavailable for this account' USING ERRCODE='42501';
+    END IF;
+    INSERT INTO public.branch_memberships(business_id,branch_id,user_id,granted_by)
+    VALUES(i.business_id,i.branch_id,actor,i.invited_by)
+    ON CONFLICT DO NOTHING;
+  END IF;
+
+  INSERT INTO public.team_invitation_uses
+    (invitation_id,business_id,user_id,email_verified_at,phone_verified_at)
+  VALUES(i.id,i.business_id,actor,au.email_confirmed_at,au.phone_confirmed_at);
+  UPDATE public.team_invitations SET use_count=use_count+1 WHERE id=i.id;
+
+  INSERT INTO public.audit_logs(business_id,actor_id,action,entity_table,entity_id,new_data)
+  VALUES(i.business_id,actor,'team_invite.accept','team_invitations',i.id::text,
+    jsonb_build_object('branch',i.branch_id,'position',i.job_title,'hr_onboarding',i.hr_employee_draft_id IS NOT NULL));
+
+  IF i.hr_employee_draft_id IS NOT NULL
+     AND d.joining_date<=(now() AT TIME ZONE 'Asia/Kathmandu')::date THEN
+    PERFORM public.hr_activate_due_employee_onboarding();
+  END IF;
+  RETURN i.business_id;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.accept_team_invitation(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.accept_team_invitation(text) TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.revoke_team_invitation(_invitation_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $function$
+DECLARE
+  i public.team_invitations;
+  actor uuid := auth.uid();
+BEGIN
+  IF actor IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
+  SELECT * INTO i FROM public.team_invitations WHERE id=_invitation_id FOR UPDATE;
+  IF i.id IS NULL OR NOT (i.invited_by=actor OR COALESCE(public.business_role_rank(i.business_id,actor),0)>=80) THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501';
+  END IF;
+  IF i.revoked_at IS NOT NULL THEN RETURN; END IF;
+  UPDATE public.team_invitations SET revoked_at=now(),revoked_by=actor WHERE id=i.id;
+  IF i.hr_employee_draft_id IS NOT NULL THEN
+    UPDATE public.hr_employee_drafts
+      SET onboarding_status='revoked',updated_at=now()
+    WHERE id=i.hr_employee_draft_id AND onboarding_status IN ('invited','accepted');
+  END IF;
+  INSERT INTO public.audit_logs(business_id,actor_id,action,entity_table,entity_id,new_data)
+  VALUES(i.business_id,actor,'team_invite.revoke','team_invitations',i.id::text,
+    jsonb_build_object('hr_employee_draft_id',i.hr_employee_draft_id));
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.revoke_team_invitation(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.revoke_team_invitation(uuid) TO authenticated;
+
+-- A free, database-native schedule activates accepted employees on their joining date.
+CREATE EXTENSION IF NOT EXISTS pg_cron;
+DO $schedule$
+DECLARE existing_job bigint;
+BEGIN
+  SELECT jobid INTO existing_job FROM cron.job
+  WHERE jobname='hr_employee_onboarding_activation';
+  IF existing_job IS NOT NULL THEN
+    PERFORM cron.unschedule(existing_job);
+  END IF;
+  PERFORM cron.schedule(
+    'hr_employee_onboarding_activation',
+    '*/5 * * * *',
+    'SELECT public.hr_activate_due_employee_onboarding();'
+  );
+END;
+$schedule$;
