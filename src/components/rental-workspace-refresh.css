@@ -283,3 +283,221 @@ main:has(> header svg.lucide-building-2) .rental-management-grid button span { m
   main:has(> header svg.lucide-building-2) .rental-management-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   main:has(> header svg.lucide-building-2) .rental-property-highlight { grid-column:auto; }
 }
+
+
+/* Karobar-aligned Rental workspace refresh: scoped overrides, presentation only. */
+.app-workspace main.rental-workspace {
+  max-width: 1560px !important;
+  padding: clamp(16px, 2vw, 30px) clamp(14px, 2vw, 30px) 36px !important;
+  color: #242129;
+  background: linear-gradient(180deg, #fff 0%, #FBF9FB 26rem, var(--workspace) 100%);
+}
+.app-workspace main.rental-workspace > .rental-header {
+  align-items: center;
+  padding: .35rem 2px 1.1rem;
+  border-bottom: 1px solid #EEEAF0;
+}
+.app-workspace main.rental-workspace > .rental-header h1 {
+  color: #242129;
+  font-family: inherit;
+  font-size: clamp(1.55rem, 2.5vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -.035em;
+}
+.app-workspace main.rental-workspace > .rental-header > div:first-child > div:first-child { color: #168C68; }
+.app-workspace main.rental-workspace > .rental-header > div:last-child > span {
+  border-color: #DCEDE5;
+  background: #F0F8F4;
+  color: #168C68;
+}
+.app-workspace main.rental-workspace > .rental-header button {
+  border-color: #E4E0E6;
+  background: #fff;
+}
+.app-workspace main.rental-workspace > .rental-summary { gap: .8rem; margin-top: 0; }
+.app-workspace main.rental-workspace .rental-summary-card {
+  min-width: 0;
+  min-height: 104px;
+  overflow: hidden;
+  border: 1px solid #EEEAF0;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #fff 0%, #F8FBF9 100%);
+  box-shadow: 0 7px 22px -21px rgb(36 33 41 / 24%);
+}
+.app-workspace main.rental-workspace .rental-summary-card [data-slot="card-content"] { align-items: center; padding: 16px; }
+.app-workspace main.rental-workspace .rental-summary-card p.mt-1 {
+  color: #168C68;
+  font-size: clamp(1.35rem, 2vw, 1.75rem);
+  font-weight: 750;
+  letter-spacing: -.035em;
+}
+.app-workspace main.rental-workspace .rental-summary-card .rounded-lg.bg-muted {
+  border-radius: 10px;
+  background: #EAF6F0;
+  padding: 10px;
+}
+.app-workspace main.rental-workspace .rental-summary-card svg { color: #168C68; }
+.app-workspace main.rental-workspace > [data-slot="tabs"] { margin-top: 0; }
+.app-workspace main.rental-workspace .rental-tabs-list {
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #EEEAF0;
+  border-radius: 11px;
+  background: #F8F7F8;
+}
+.app-workspace main.rental-workspace .rental-tabs-list [role="tab"] {
+  min-height: 36px;
+  flex: 1 1 auto;
+  border-radius: 8px;
+  padding-inline: .8rem;
+  color: #6F6A73;
+  font-size: .82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.app-workspace main.rental-workspace .rental-tabs-list [role="tab"][data-state="active"] {
+  background: #fff;
+  color: #168C68;
+  box-shadow: 0 1px 3px rgb(36 33 41 / 10%);
+}
+.app-workspace main.rental-workspace [data-slot="tabs-content"] { padding-top: 2px; }
+.app-workspace main.rental-workspace [data-slot="tabs-content"] [data-slot="card"] {
+  border-color: #EEEAF0;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 7px 22px -22px rgb(36 33 41 / 24%);
+}
+.app-workspace main.rental-workspace [data-slot="card-header"] { padding: 1rem 1.1rem .65rem; }
+.app-workspace main.rental-workspace [data-slot="card-title"] {
+  color: #242129;
+  font-family: inherit;
+  font-size: .98rem;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+.app-workspace main.rental-workspace [data-slot="card-content"] { padding: .65rem 1.1rem 1.1rem; }
+.app-workspace main.rental-workspace .rental-dashboard-panel,
+.app-workspace main.rental-workspace .rental-management-shortcuts { border-color: #EEEAF0; }
+.app-workspace main.rental-workspace .rental-dashboard-panel [data-slot="card-title"],
+.app-workspace main.rental-workspace .rental-management-shortcuts [data-slot="card-title"] {
+  color: #242129;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.app-workspace main.rental-workspace .rental-quick-heading h2 {
+  color: #242129;
+  font-family: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.app-workspace main.rental-workspace .rental-quick-actions button {
+  min-height: 58px;
+  border: 1px solid #E5E9E6;
+  border-radius: 10px;
+  background: #fff;
+  color: #267D5F;
+  box-shadow: 0 4px 14px -13px rgb(36 33 41 / 30%);
+}
+.app-workspace main.rental-workspace .rental-quick-actions button:first-child {
+  border-color: #00A978;
+  background: #00B382;
+  color: #fff;
+}
+.app-workspace main.rental-workspace .rental-quick-actions button:nth-child(2),
+.app-workspace main.rental-workspace .rental-quick-actions button:nth-child(3),
+.app-workspace main.rental-workspace .rental-quick-actions button:nth-child(4) {
+  border-color: #E5E9E6;
+  background: #fff;
+  color: #267D5F;
+}
+.app-workspace main.rental-workspace .rental-rent-row strong,
+.app-workspace main.rental-workspace .rental-invoice-row strong,
+.app-workspace main.rental-workspace .rental-property-highlight h3 { color: #242129; }
+.app-workspace main.rental-workspace .rental-round-icon {
+  background: #EAF6F0;
+  color: #168C68;
+}
+.app-workspace main.rental-workspace .rental-paid-icon {
+  background: #EAF6F0;
+  color: #168C68;
+}
+.app-workspace main.rental-workspace .rental-property-stats {
+  background: #F0F8F4;
+  color: #168C68;
+}
+.app-workspace main.rental-workspace .rental-management-grid button {
+  border-color: #E5E9E6;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #fff, #F8FBF9);
+  color: #168C68;
+}
+.app-workspace main.rental-workspace .rental-management-grid button strong { color: #242129; }
+.app-workspace main.rental-workspace .rental-management-grid button span { color: #6F6A73; }
+.app-workspace main.rental-workspace input:not([type="checkbox"]):not([type="radio"]),
+.app-workspace main.rental-workspace select,
+.app-workspace main.rental-workspace textarea {
+  min-height: 40px;
+  border-color: #E8E4EA;
+  border-radius: 8px;
+}
+.app-workspace main.rental-workspace button:not([role="tab"]) { border-radius: 8px; }
+.app-workspace main.rental-workspace button:focus-visible,
+.app-workspace main.rental-workspace input:focus-visible,
+.app-workspace main.rental-workspace select:focus-visible,
+.app-workspace main.rental-workspace textarea:focus-visible {
+  outline: 2px solid #36C39C;
+  outline-offset: 2px;
+}
+.dark .app-workspace main.rental-workspace {
+  color: #E8EEE9;
+  background: linear-gradient(180deg, #202B27 0%, var(--workspace) 100%);
+}
+.dark .app-workspace main.rental-workspace > .rental-header { border-color: #39463F; }
+.dark .app-workspace main.rental-workspace > .rental-header h1,
+.dark .app-workspace main.rental-workspace [data-slot="card-title"],
+.dark .app-workspace main.rental-workspace .rental-dashboard-panel [data-slot="card-title"],
+.dark .app-workspace main.rental-workspace .rental-management-shortcuts [data-slot="card-title"],
+.dark .app-workspace main.rental-workspace .rental-quick-heading h2,
+.dark .app-workspace main.rental-workspace .rental-management-grid button strong { color: #E8EEE9; }
+.dark .app-workspace main.rental-workspace .rental-summary-card,
+.dark .app-workspace main.rental-workspace [data-slot="tabs-content"] [data-slot="card"],
+.dark .app-workspace main.rental-workspace .rental-quick-actions button,
+.dark .app-workspace main.rental-workspace .rental-management-grid button {
+  border-color: #39463F;
+  background: #202B27;
+}
+.dark .app-workspace main.rental-workspace .rental-summary-card p.mt-1,
+.dark .app-workspace main.rental-workspace .rental-summary-card svg,
+.dark .app-workspace main.rental-workspace .rental-round-icon,
+.dark .app-workspace main.rental-workspace .rental-paid-icon { color: #8FE0B9; }
+.dark .app-workspace main.rental-workspace .rental-summary-card .rounded-lg.bg-muted,
+.dark .app-workspace main.rental-workspace .rental-round-icon,
+.dark .app-workspace main.rental-workspace .rental-paid-icon,
+.dark .app-workspace main.rental-workspace .rental-property-stats { background: #293B33; }
+.dark .app-workspace main.rental-workspace .rental-tabs-list { border-color: #39463F; background: #202B27; }
+.dark .app-workspace main.rental-workspace .rental-tabs-list [role="tab"] { color: #C3CEC8; }
+.dark .app-workspace main.rental-workspace .rental-tabs-list [role="tab"][data-state="active"] {
+  background: #2A3B34;
+  color: #73D3AE;
+}
+.dark .app-workspace main.rental-workspace .rental-quick-actions button:first-child {
+  border-color: #168C68;
+  background: #087F5B;
+  color: #fff;
+}
+@media (max-width: 700px) {
+  .app-workspace main.rental-workspace { padding: 14px 12px 28px !important; }
+  .app-workspace main.rental-workspace > .rental-header { align-items: flex-start; }
+  .app-workspace main.rental-workspace > .rental-header > div:last-child { width: 100%; justify-content: space-between; }
+  .app-workspace main.rental-workspace .rental-summary-card [data-slot="card-content"] { padding: 12px; }
+  .app-workspace main.rental-workspace .rental-tabs-list [role="tab"] { flex: 1 1 auto; padding-inline: .55rem; font-size: .76rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-workspace main.rental-workspace [data-slot="tabs-content"][data-state="active"] { animation: none; }
+}
