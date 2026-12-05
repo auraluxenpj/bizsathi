@@ -277,7 +277,7 @@ export function TeamAccessPanel({
             <input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="email" autoComplete="email" maxLength={254} placeholder="staff@example.com" value={inviteeEmail} onChange={(e) => setInviteeEmail(e.target.value)} />
           </label>
           <label className="mb-3 block text-sm">Invitee Nepal mobile number
-            <input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="98XXXXXXXX" value={inviteeMobile} onChange={(e) => setInviteeMobile(e.target.value)} />
+            <input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="96 / 97 / 98 series" value={inviteeMobile} onChange={(e) => setInviteeMobile(e.target.value)} />
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-sm">Link expiry (days)
