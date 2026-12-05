@@ -71,7 +71,7 @@ function NepaliDateField({ label, value, onChange }: { label: string; value: str
 }
 
 function Metric({ label, value, icon: Icon, hint }: { label: string; value: string; icon: ElementType; hint?: string }) {
-  return <Card><CardContent className="flex items-start justify-between p-4"><div><p className="text-sm text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>{hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}</div><div className="rounded-lg bg-muted p-2"><Icon className="size-5 text-muted-foreground"/></div></CardContent></Card>;
+  return <Card className="rental-summary-card"><CardContent className="flex items-start justify-between p-4"><div><p className="text-sm text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>{hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}</div><div className="rounded-lg bg-muted p-2"><Icon className="size-5 text-muted-foreground"/></div></CardContent></Card>;
 }
 function statusBadge(status: string) {
   const variants: Record<string,'default'|'secondary'|'outline'|'destructive'> = {
@@ -297,13 +297,13 @@ export function RentalWorkspace() {
   if (workspaces.isError) return <div className="mx-auto max-w-xl p-8"><Card><CardHeader><CardTitle>Rental workspace unavailable</CardTitle><CardDescription>{workspaces.error.message}</CardDescription></CardHeader></Card></div>;
   if (!workspace) return <main className="mx-auto max-w-2xl px-4 py-12"><Card><CardHeader><div className="mb-2 flex size-12 items-center justify-center rounded-xl bg-muted"><Home className="size-6"/></div><CardTitle>Set up Rental Property Management</CardTitle><CardDescription>Create an independent rental workspace. It will not use Auraluxe inventory, sales, or accounts.</CardDescription></CardHeader><CardContent><Button onClick={()=>createWorkspaceMutation.mutate()} disabled={createWorkspaceMutation.isPending}>{createWorkspaceMutation.isPending?<Loader2 className="mr-2 size-4 animate-spin"/>:<Plus className="mr-2 size-4"/>}Create rental workspace</Button></CardContent></Card></main>;
 
-  return <main className="mx-auto max-w-7xl space-y-6 px-4 py-5 md:px-8 md:py-7">
-    <header className="flex flex-wrap items-start justify-between gap-3">
+  return <main className="rental-workspace mx-auto max-w-7xl space-y-6 px-4 py-5 md:px-8 md:py-7">
+    <header className="rental-header flex flex-wrap items-start justify-between gap-3">
       <div><div className="flex items-center gap-2"><Building2 className="size-5 text-muted-foreground"/><Badge variant="outline">Separate workspace</Badge></div><h1 className="mt-2 text-2xl font-bold tracking-tight">Rental Property Management</h1><p className="mt-1 text-sm text-muted-foreground">Properties, tenants, rent collection and utilities · Due on the 15th · Invoice series {workspace.invoice_prefix}</p></div>
       <div className="flex items-center gap-2"><Badge variant={owner?'default':'secondary'}>{owner?'Owner':role==='accountant'?'Accountant':'Viewer'}</Badge><Button variant="outline" size="sm" onClick={()=>refresh()}><RefreshCw className="mr-2 size-4"/>Refresh</Button></div>
     </header>
 
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="rental-summary grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <Metric label="Total Properties" value={String(overview.data?.properties ?? 0)} icon={Building2}/>
       <Metric label="Total Units" value={String(overview.data?.units ?? 0)} icon={Home}/>
       <Metric label="Active Tenants" value={String(overview.data?.activeTenancies ?? tenantRows.filter(t=>t.status==='active').length)} icon={Users}/>
@@ -311,7 +311,7 @@ export function RentalWorkspace() {
     </div>
 
     <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-      <TabsList className="h-auto flex-wrap justify-start">
+      <TabsList className="rental-tabs-list h-auto flex-wrap justify-start">
         <TabsTrigger value="overview">Overview</TabsTrigger>
         <TabsTrigger value="properties">Properties & units</TabsTrigger>
         <TabsTrigger value="tenants">Tenants & agreements</TabsTrigger>
