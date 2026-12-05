@@ -3793,3 +3793,71 @@
 @media (prefers-reduced-motion: reduce) {
   .app-workspace .help-contents-link { transition: none; }
 }
+
+
+/* Release 50: system utility surfaces.
+   Presentation only; screen-lock security, search permissions, network state and inventory rules are unchanged. */
+.screen-lock-overlay {
+  background: radial-gradient(ellipse at top, #F3FBF7 0%, #F7F6F7 54%, #F1F0F2 100%);
+  color: #35313A;
+}
+.screen-lock-panel {
+  padding: 2rem;
+  border: 1px solid #E7E3E8;
+  border-radius: 18px;
+  background: #FFFFFF;
+  box-shadow: 0 18px 55px rgb(39 54 46 / 10%);
+}
+.screen-lock-logo { max-width: 190px; object-fit: contain; }
+.screen-lock-icon {
+  border: 1px solid #D8F0E5;
+  background: #EAF8F1;
+  color: #168C68;
+}
+.screen-lock-panel h1 { color: #29252E; letter-spacing: -.025em; }
+.screen-lock-description { color: #77717B; }
+.screen-lock-pin { border-color: #DCD7DE; background: #FBFAFB; color: #29252E; letter-spacing: .55em; }
+.screen-lock-pin:focus-visible { border-color: #36C39C; outline: 2px solid #36C39C; outline-offset: 2px; }
+.screen-lock-submit { background: #00A879; color: #FFFFFF; }
+.screen-lock-submit:hover { background: #008F68; }
+.screen-lock-footnote { color: #8A838D; line-height: 1.55; }
+.screen-lock-secondary { color: #6F6873; }
+.screen-lock-secondary:hover { background: #F1F8F4; color: #087D59; }
+.screen-lock-settings { border-color: #EEEAF0; border-radius: 14px; background: #FFFFFF; }
+.network-status { min-width: 5.25rem; justify-content: center; }
+.network-status-online { border-color: #DDE9E2; background: #F7FBF8; color: #557166; }
+.network-status-offline { border-color: #E8D9B9; background: #FFF9EB; color: #8B641C; }
+.app-workspace .command-palette-trigger {
+  border-color: #E8E4E9; background: #F8F7F8; color: #706A74;
+  transition: border-color .14s ease, background-color .14s ease;
+}
+.app-workspace .command-palette-trigger:hover,
+.app-workspace .command-palette-icon-trigger:hover { border-color: #B7E8D5; background: #F1FAF5; color: #087D59; }
+.app-workspace .command-palette-icon-trigger:focus-visible,
+.app-workspace .command-palette-trigger:focus-visible { outline: 2px solid #36C39C; outline-offset: 2px; }
+.app-workspace .low-stock-list { border-top: 1px solid #EEEAF0; }
+.app-workspace .low-stock-row { border-color: #EEEAF0; }
+.app-workspace .low-stock-row p:first-child { color: #35313A; }
+.app-workspace .camera-scanner-panel { border-color: #EEEAF0; border-radius: 13px; background: #FFFFFF; }
+.app-workspace .camera-scanner-preview { border: 1px solid #29252E; }
+.dark .screen-lock-overlay { background: radial-gradient(ellipse at top, #24372F 0%, #1D2024 58%, #191B20 100%); color: #F2EFF3; }
+.dark .screen-lock-panel, .dark .screen-lock-settings { border-color: #39343D; background: #211E25; }
+.dark .screen-lock-panel h1 { color: #F2EFF3; }
+.dark .screen-lock-description, .dark .screen-lock-footnote { color: #B4ADB8; }
+.dark .screen-lock-pin { border-color: #514A55; background: #29252E; color: #F2EFF3; }
+.dark .screen-lock-secondary { color: #C5BEC9; }
+.dark .screen-lock-secondary:hover { background: #24372F; color: #8BE0BD; }
+.dark .network-status-online { border-color: #345647; background: #24372F; color: #B9DCCB; }
+.dark .network-status-offline { border-color: #66512D; background: #382F20; color: #F1D59A; }
+.dark .app-workspace .command-palette-trigger { border-color: #39343D; background: #29252E; color: #C5BEC9; }
+.dark .app-workspace .command-palette-trigger:hover,
+.dark .app-workspace .command-palette-icon-trigger:hover { border-color: #345647; background: #24372F; color: #8BE0BD; }
+.dark .app-workspace .low-stock-list, .dark .app-workspace .low-stock-row { border-color: #39343D; }
+.dark .app-workspace .low-stock-row p:first-child { color: #F2EFF3; }
+.dark .app-workspace .camera-scanner-panel { border-color: #39343D; background: #211E25; }
+@media (max-width: 640px) {
+  .screen-lock-panel { padding: 1.35rem; border-radius: 15px; }
+  .screen-lock-logo { margin-bottom: 1.5rem; }
+  .app-workspace .command-palette-trigger { min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .app-workspace .command-palette-trigger { transition: none; } }
