@@ -16,7 +16,7 @@ export function PeriodNotice({ businessId, date }: { businessId: string; date: s
     onError: e => setError(e instanceof Error ? e.message : 'Period could not be created.'),
   });
   if (!fy) return null;
-  return <div role="alert" className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
+  return <div role="alert" className="period-notice mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
     <p>No open financial year covers {formatBsAd(date)}.</p>
     <Button className="mt-2" size="sm" disabled={mutation.isPending} onClick={() => mutation.mutate()}>{mutation.isPending ? 'Creating…' : `Create ${fy.name}`}</Button>
     <span className="ml-2 text-xs text-muted-foreground">{formatBsAd(fy.start)} to {formatBsAd(fy.end)}</span>
