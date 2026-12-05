@@ -20,6 +20,14 @@ DECLARE
   v_activated integer;
   v_count integer;
 BEGIN
+  ASSERT EXISTS (
+    SELECT 1 FROM cron.job
+    WHERE jobname='hr_employee_onboarding_activation' AND schedule='*/5 * * * *' AND active
+  ), 'joining-date activation is scheduled every five minutes';
+  ASSERT EXISTS (
+    SELECT 1 FROM cron.job
+    WHERE jobname='hr_employee_onboarding_history_cleanup' AND schedule='0 3 * * *' AND active
+  ), 'onboarding cron history is retained for a bounded period';
   ASSERT NOT has_table_privilege('authenticated','public.hr_employee_drafts','UPDATE'),
     'Authenticated users cannot directly update HR onboarding lifecycle state';
   ASSERT NOT has_column_privilege('authenticated','public.hr_employee_drafts','onboarding_status','INSERT'),
