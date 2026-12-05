@@ -1,5 +1,8 @@
 -- 0199: switch HR employee invitation acceptance to verified email + employee password.
 -- Ordinary team invitations retain their existing email-and-mobile verification path.
+-- HR acceptance records email verification only, so the audit column must allow NULL for this path.
+ALTER TABLE public.team_invitation_uses ALTER COLUMN phone_verified_at DROP NOT NULL;
+
 CREATE OR REPLACE FUNCTION public.accept_hr_employee_invitation(_token_hash text)
 RETURNS uuid
 LANGUAGE plpgsql
@@ -10,7 +13,6 @@ DECLARE
   actor uuid := auth.uid();
   i public.team_invitations;
   au record;
-  mobile text;
   d public.hr_employee_drafts;
 BEGIN
   IF actor IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
