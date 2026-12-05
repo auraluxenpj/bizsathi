@@ -655,3 +655,81 @@
 @media (max-width: 767px) {
   .app-workspace .sales-document-toolbar { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* Customers & Suppliers: compact, familiar party-management workspace. */
+.app-workspace .party-workspace-toolbar {
+  padding-top: 1.1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #EEEAF0;
+  margin-bottom: 1rem;
+}
+.app-workspace .party-type-switch {
+  gap: .25rem;
+  padding: .25rem;
+  border: 1px solid #EEEAF0;
+  border-radius: 10px;
+  background: #FBF9FB;
+}
+.app-workspace .party-type-switch button {
+  min-height: 2.35rem;
+  padding-inline: 1rem;
+  border-radius: 7px;
+  font-weight: 600;
+}
+.app-workspace .party-type-switch button[aria-pressed="true"] {
+  background: #00B382 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 1px 2px rgb(20 40 30 / 8%);
+}
+.app-workspace .party-toolbar-actions { gap: .5rem; }
+.app-workspace .party-search-toolbar {
+  align-items: center;
+  padding: .75rem;
+  border: 1px solid #EEEAF0;
+  border-radius: 10px;
+  background: #FFFFFF;
+}
+.app-workspace .party-search-toolbar input { min-height: 2.4rem; }
+.app-workspace .party-search-toolbar select {
+  min-height: 2.4rem;
+  min-width: 10rem;
+  border-color: #EEEAF0;
+  border-radius: 7px;
+  background: #FFFFFF;
+}
+.app-workspace .party-contact-list {
+  overflow: hidden;
+  border-color: #EEEAF0;
+  border-radius: 10px;
+  background: #FFFFFF;
+}
+.app-workspace .party-contact-row {
+  align-items: center;
+  padding: 1rem 1.1rem;
+  transition: background-color .15s ease;
+}
+.app-workspace .party-contact-row:hover { background: #F8FCFA; }
+.dark .app-workspace .party-type-switch,
+.dark .app-workspace .party-search-toolbar,
+.dark .app-workspace .party-contact-list {
+  background: #211E25;
+  border-color: #39343D;
+}
+.dark .app-workspace .party-search-toolbar select {
+  background: #211E25;
+  border-color: #49424E;
+  color: #F2EFF3;
+}
+.dark .app-workspace .party-contact-row:hover { background: #252F2A; }
+@media (max-width: 639px) {
+  .app-workspace .party-workspace-toolbar { align-items: stretch; }
+  .app-workspace .party-type-switch { width: 100%; }
+  .app-workspace .party-type-switch button { flex: 1; }
+  .app-workspace .party-toolbar-actions { width: 100%; }
+  .app-workspace .party-toolbar-actions > button { flex: 1 1 auto; }
+  .app-workspace .party-search-toolbar { align-items: stretch; }
+  .app-workspace .party-search-toolbar input,
+  .app-workspace .party-search-toolbar select { width: 100%; max-width: none; }
+  .app-workspace .party-contact-row { padding: .9rem .75rem; }
+}
