@@ -532,3 +532,94 @@
 @media (prefers-reduced-motion: reduce) {
   .app-workspace * { transition-duration: .01ms !important; }
 }
+
+
+/* POS blue removal: eliminate legacy blue surfaces, text, borders and icon accents. */
+.app-workspace .pos-workspace {
+  --auraluxe-burgundy: #00B382 !important;
+  --auraluxe-burgundy-deep: #168C68 !important;
+  --auraluxe-ivory: #F3FBF7 !important;
+  --auraluxe-line: #EEEAF0 !important;
+  --pos-primary: #00B382;
+  --pos-primary-hover: #168C68;
+  --pos-primary-soft: #E4FBEE;
+  background: #FFFFFF !important;
+  background-image: none !important;
+}
+.app-workspace .pos-workspace :where(
+  [class*="bg-blue-"], [class*="bg-sky-"], [class*="bg-indigo-"],
+  [class*="text-blue-"], [class*="text-sky-"], [class*="text-indigo-"],
+  [class*="border-blue-"], [class*="border-sky-"], [class*="border-indigo-"],
+  [class*="ring-blue-"], [class*="ring-sky-"], [class*="ring-indigo-"]
+) {
+  --tw-bg-opacity: 1 !important;
+  --tw-text-opacity: 1 !important;
+  --tw-border-opacity: 1 !important;
+}
+.app-workspace .pos-workspace :where(
+  [class*="bg-blue-"], [class*="bg-sky-"], [class*="bg-indigo-"]
+) {
+  background-color: #E4FBEE !important;
+  background-image: none !important;
+}
+.app-workspace .pos-workspace :where(
+  [class*="text-blue-"], [class*="text-sky-"], [class*="text-indigo-"]
+) { color: #168C68 !important; }
+.app-workspace .pos-workspace :where(
+  [class*="border-blue-"], [class*="border-sky-"], [class*="border-indigo-"]
+) { border-color: #B7E8D5 !important; }
+.app-workspace .pos-workspace :where(
+  [class*="ring-blue-"], [class*="ring-sky-"], [class*="ring-indigo-"]
+) { --tw-ring-color: #36C39C !important; }
+.app-workspace .pos-workspace :where(button, [role="button"], a):not([data-variant="destructive"]) {
+  --tw-ring-color: #36C39C;
+}
+.app-workspace .pos-workspace :where(button, [role="button"]):not([data-variant="destructive"]):focus-visible {
+  outline-color: #36C39C !important;
+}
+.app-workspace .pos-workspace :where(.pos-checkout-details, .pos-billing-catalogue, .pos-billing-cart,
+  .pos-checkout-footer, .pos-product-card, .pos-payment-collection, .pos-cart-with-catalogue,
+  .pos-cart-heading, .pos-detail-heading, .pos-catalogue-heading) {
+  border-color: #EEEAF0 !important;
+  box-shadow: none !important;
+}
+.app-workspace .pos-workspace :where(.pos-checkout-details, .pos-billing-catalogue, .pos-billing-cart,
+  .pos-checkout-footer, .pos-product-card, .pos-payment-collection, .pos-cart-with-catalogue) {
+  background: #FFFFFF !important;
+  background-image: none !important;
+}
+.app-workspace .pos-workspace :where(.pos-grand-total, .pos-cart-count, .pos-catalogue-heading) {
+  background: #E4FBEE !important;
+  color: #168C68 !important;
+}
+.app-workspace .pos-workspace :where(.pos-checkout-steps button[aria-current="step"],
+  .pos-category-filters button[aria-pressed="true"]) {
+  background: #00B382 !important;
+  border-color: #00B382 !important;
+  color: #FFFFFF !important;
+}
+.app-workspace .pos-workspace :where(.pos-product-card:hover) {
+  border-color: #B7E8D5 !important;
+  box-shadow: 0 8px 20px -16px rgb(0 179 130 / 24%) !important;
+}
+.dark .app-workspace .pos-workspace {
+  background: #17151B !important;
+  background-image: none !important;
+}
+.dark .app-workspace .pos-workspace :where(
+  [class*="bg-blue-"], [class*="bg-sky-"], [class*="bg-indigo-"]
+) { background-color: #203C34 !important; background-image: none !important; }
+.dark .app-workspace .pos-workspace :where(
+  [class*="text-blue-"], [class*="text-sky-"], [class*="text-indigo-"]
+) { color: #B6F0DA !important; }
+.dark .app-workspace .pos-workspace :where(
+  [class*="border-blue-"], [class*="border-sky-"], [class*="border-indigo-"]
+) { border-color: #397D65 !important; }
+.dark .app-workspace .pos-workspace :where(
+  .pos-checkout-details, .pos-billing-catalogue, .pos-billing-cart, .pos-checkout-footer,
+  .pos-product-card, .pos-payment-collection, .pos-cart-with-catalogue
+) { background: #211E25 !important; border-color: #39343D !important; }
+.dark .app-workspace .pos-workspace :where(.pos-grand-total, .pos-cart-count, .pos-catalogue-heading) {
+  background: #203C34 !important;
+  color: #B6F0DA !important;
+}
