@@ -2767,3 +2767,126 @@
   border-color: #38434e;
   color: #f5f3f5;
 }
+
+
+/* AURALUXE seasonal and occasion collections: presentation-only workspace polish. */
+.app-workspace .storefront-collections-workspace { color: var(--kb-ink); }
+.app-workspace .storefront-collections-header {
+  align-items: center;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--kb-line);
+  border-radius: 16px;
+  background: linear-gradient(110deg, #fff 0%, #f7fbf8 72%, #eef8f3 100%);
+  box-shadow: 0 8px 24px -23px rgb(31 94 69 / 30%);
+}
+.dark .app-workspace .storefront-collections-header {
+  background: linear-gradient(110deg, #202c3e 0%, #263b34 100%);
+}
+.app-workspace .storefront-collections-header h1 { letter-spacing: -.025em; }
+.app-workspace .storefront-collections-actions { flex-wrap: wrap; }
+.app-workspace .storefront-collections-actions button,
+.app-workspace .storefront-collections-savebar button {
+  min-height: 42px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+.app-workspace .storefront-collections-metrics { gap: .75rem; }
+.app-workspace .storefront-collections-metric {
+  min-width: 0;
+  padding: .9rem 1rem;
+  border-color: var(--kb-line);
+  border-radius: 14px;
+  background: linear-gradient(145deg, #fff, #f7faf8);
+}
+.dark .app-workspace .storefront-collections-metric {
+  background: linear-gradient(145deg, #202c3e, #263b34);
+}
+.app-workspace .storefront-collections-metric p:last-child {
+  margin-top: .25rem;
+  font-size: 1.55rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.03em;
+}
+.app-workspace .storefront-collection-card {
+  padding: 1.1rem;
+  border-color: var(--kb-line);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px -23px rgb(31 94 69 / 30%);
+}
+.app-workspace .storefront-collection-card-heading {
+  padding-bottom: .85rem;
+  border-bottom: 1px solid var(--kb-line);
+}
+.app-workspace .storefront-collection-card-heading h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-workspace .storefront-collection-fields { gap: .85rem; }
+.app-workspace .storefront-collection-fields label > span:first-child {
+  display: inline-block;
+  margin-bottom: .25rem;
+  color: var(--kb-ink);
+  font-weight: 600;
+}
+.app-workspace .storefront-collection-fields input:not([type="checkbox"]),
+.app-workspace .storefront-collection-fields select {
+  min-height: 42px;
+  border-color: var(--kb-line);
+  border-radius: 9px;
+  background-color: var(--background, #fff);
+}
+.app-workspace .storefront-collection-fields label:has(input[type="checkbox"]) {
+  min-height: 42px;
+  border-color: var(--kb-line);
+  border-radius: 9px;
+  background: #f7faf8;
+}
+.dark .app-workspace .storefront-collection-fields label:has(input[type="checkbox"]) {
+  background: #263b34;
+}
+.app-workspace .storefront-collection-products {
+  padding-top: .15rem;
+}
+.app-workspace .storefront-collection-products-heading {
+  align-items: baseline;
+}
+.app-workspace .storefront-collection-product-list {
+  max-height: 18rem;
+  gap: .25rem .75rem;
+  padding: .55rem;
+  border-color: var(--kb-line);
+  border-radius: 12px;
+  background: #fbfdfb;
+}
+.dark .app-workspace .storefront-collection-product-list { background: #1c2930; }
+.app-workspace .storefront-collection-product-list label {
+  min-width: 0;
+  min-height: 42px;
+  padding: .45rem .55rem;
+  border-radius: 8px;
+  transition: background-color .14s ease;
+}
+.app-workspace .storefront-collection-product-list label:hover { background: #eaf6ef; }
+.dark .app-workspace .storefront-collection-product-list label:hover { background: #2c4439; }
+.app-workspace .storefront-collection-product-list label > span:nth-child(2) { min-width: 0; }
+.app-workspace .storefront-collections-empty,
+.app-workspace .storefront-collections-state,
+.app-workspace .storefront-collections-error {
+  border-color: var(--kb-line);
+  border-radius: 14px;
+}
+.app-workspace .storefront-collections-savebar {
+  z-index: 5;
+  border-color: var(--kb-line);
+  border-radius: 14px;
+  box-shadow: 0 10px 28px -18px rgb(30 55 43 / 35%);
+}
+.app-workspace .storefront-collections-savebar p { max-width: 32rem; }
+@media (max-width: 640px) {
+  .app-workspace .storefront-collections-header { align-items: stretch; padding: .9rem; }
+  .app-workspace .storefront-collections-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .app-workspace .storefront-collections-actions button { justify-content: center; }
+  .app-workspace .storefront-collection-card { padding: .85rem; }
+  .app-workspace .storefront-collections-savebar { align-items: stretch; flex-direction: column; }
+  .app-workspace .storefront-collections-savebar button { width: 100%; justify-content: center; }
+}
