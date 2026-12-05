@@ -2634,3 +2634,136 @@
     font-size: .78rem;
   }
 }
+
+
+/* Security review desk: align the standalone governance workspace with BizSathi's Karobar visual system. */
+.security-workspace {
+  --security-green: #00B382;
+  --security-green-deep: #168C68;
+  --security-line: #EEEAF0;
+  color: #242129;
+  background: #fff;
+  font-family: "Inter", "Noto Sans Devanagari", Arial, sans-serif;
+}
+.security-workspace .security-header,
+.security-workspace .security-nav {
+  border-color: var(--security-line);
+  background: #fff;
+}
+.security-workspace .security-nav {
+  padding-inline: clamp(1rem, 3vw, 2.5rem);
+}
+.security-workspace .security-main {
+  max-width: 1500px;
+  margin-inline: auto;
+}
+.security-workspace .security-main > div:first-child h1,
+.security-workspace .security-main h2,
+.security-workspace .security-main h3 {
+  color: #242129;
+}
+.security-workspace .security-metrics {
+  overflow: hidden;
+  border-color: var(--security-line);
+  border-radius: 14px;
+  background: linear-gradient(110deg, #fff 0%, #f7fbf9 100%);
+}
+.security-workspace .security-metrics > div {
+  min-width: 0;
+  padding: 1.1rem 1.25rem;
+}
+.security-workspace .security-metrics > div + div {
+  border-color: var(--security-line);
+}
+.security-workspace .security-metrics p:last-child {
+  color: var(--security-green-deep);
+  font-size: clamp(1.45rem, 2.5vw, 2rem);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.security-workspace .security-compose {
+  gap: 2rem;
+  border-color: var(--security-line);
+}
+.security-workspace .security-form,
+.security-workspace .security-guidance,
+.security-workspace .security-finding {
+  border-radius: 14px;
+}
+.security-workspace .security-guidance {
+  align-self: start;
+  border-color: var(--security-line);
+  background: #fbf9fb;
+  padding: 1.25rem;
+}
+.security-workspace :where(input, textarea, select) {
+  border-color: #e8e4ea;
+  border-radius: 9px;
+}
+.security-workspace :where(input, textarea, select):focus-visible,
+.security-workspace :where(button, a):focus-visible {
+  outline: 2px solid #36c39c;
+  outline-offset: 2px;
+}
+.security-workspace .security-timeline,
+.security-workspace .security-findings {
+  min-width: 0;
+}
+.security-workspace .security-event {
+  border-color: var(--security-line);
+}
+.security-workspace .security-event h3,
+.security-workspace .security-finding h3 {
+  overflow-wrap: anywhere;
+}
+.security-workspace .security-finding {
+  border-color: var(--security-line);
+  box-shadow: 0 8px 24px -22px rgb(36 33 41 / 28%);
+}
+.security-workspace .security-finding + .security-finding {
+  margin-top: 1rem;
+}
+@media (max-width: 767px) {
+  .security-workspace .security-main { padding: 1.25rem 1rem; }
+  .security-workspace .security-metrics > div { padding: .85rem .65rem; }
+  .security-workspace .security-metrics > div + div { padding-left: .75rem; }
+  .security-workspace .security-compose { gap: 1.25rem; }
+  .security-workspace .security-guidance {
+    border-left: 0;
+    border-top: 1px solid var(--security-line);
+  }
+  .security-workspace .security-timeline > div:first-child {
+    align-items: stretch;
+  }
+  .security-workspace .security-timeline > div:first-child > div {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
+.dark .security-workspace {
+  color: #f5f3f5;
+  background: #171b22;
+}
+.dark .security-workspace .security-header,
+.dark .security-workspace .security-nav {
+  background: #1d242d;
+  border-color: #343c47;
+}
+.dark .security-workspace .security-metrics,
+.dark .security-workspace .security-guidance,
+.dark .security-workspace .security-finding {
+  background: #202a34;
+  border-color: #38434e;
+}
+.dark .security-workspace .security-main :where(h1,h2,h3,h4,h5) {
+  color: #f5f3f5;
+}
+.dark .security-workspace .security-event,
+.dark .security-workspace .security-metrics > div + div {
+  border-color: #38434e;
+}
+.dark .security-workspace :where(input,textarea,select) {
+  background: #202a34;
+  border-color: #38434e;
+  color: #f5f3f5;
+}
