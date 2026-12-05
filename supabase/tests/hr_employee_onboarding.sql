@@ -47,6 +47,13 @@ BEGIN
   -- The legacy insert permission remains usable, but lifecycle states cannot be forged.
   SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
+  INSERT INTO public.hr_employee_drafts(
+    business_id,branch_id,employee_number,full_name,email,phone,joining_date,
+    designation,profile_status,created_by
+  ) VALUES (
+    v_business_id,v_branch_id,'LEGACY-01','Legacy Draft Employee','legacy-draft@example.invalid',
+    '9841000098',current_date,'Sales Associate','draft',owner_id
+  );
   BEGIN
     INSERT INTO public.hr_employee_drafts(
       business_id,branch_id,employee_number,full_name,email,phone,joining_date,
