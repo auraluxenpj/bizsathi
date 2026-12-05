@@ -81,7 +81,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "BizSathi by Auraluxe" },
       { name: "description", content: "BizSathi by Auraluxe brings billing, inventory, finance, people and operations together." },
       { name: "author", content: "Auraluxe" },
-      { name: "theme-color", content: "#7B1830" },
+      { name: "theme-color", content: "#38BDF8" },
       { name: "application-name", content: "BizSathi" },
       { name: "apple-mobile-web-app-title", content: "BizSathi" },
       { property: "og:title", content: "BizSathi by Auraluxe" },
