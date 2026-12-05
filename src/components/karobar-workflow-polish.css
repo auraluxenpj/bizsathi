@@ -1137,3 +1137,61 @@
   .app-workspace .voucher-entry-fields { grid-template-columns: minmax(0,1fr); }
   .app-workspace .voucher-entry-form label.sm\\:col-span-2 { grid-column: auto; }
 }
+
+
+/* Cash & bank accounts: clear balance hierarchy and compact account rows. */
+.app-workspace .cash-bank-total {
+  padding: 1.25rem 1.4rem;
+  border-color: #EEEAF0;
+  border-radius: 10px;
+  background: #FFFFFF;
+  box-shadow: none;
+}
+.app-workspace .cash-bank-total > p:first-child { color: #77717B; font-size: .82rem; font-weight: 500; }
+.app-workspace .cash-bank-total > p:last-child { margin-top: .35rem; font-size: clamp(1.65rem, 3vw, 2rem); }
+.app-workspace .cash-bank-type-summary { gap: .65rem; }
+.app-workspace .cash-bank-type-card {
+  min-width: 0;
+  padding: .95rem 1rem;
+  border-color: #EEEAF0;
+  border-radius: 9px;
+  background: #FFFFFF;
+  box-shadow: none;
+}
+.app-workspace .cash-bank-type-card > p:first-child { color: #77717B; font-size: .75rem; font-weight: 500; }
+.app-workspace .cash-bank-type-card > p:nth-child(2) { margin-top: .45rem; font-size: 1.15rem; }
+.app-workspace .cash-bank-type-card a { color: #168C68; font-weight: 600; }
+.app-workspace .cash-bank-accounts-heading { align-items: center; gap: .75rem; }
+.app-workspace .cash-bank-accounts-heading h2 { color: #29252E; font-size: 1.05rem; }
+.app-workspace .cash-bank-account-list {
+  overflow: hidden;
+  border-color: #EEEAF0;
+  border-radius: 10px;
+  background: #FFFFFF;
+  box-shadow: none;
+}
+.app-workspace .cash-bank-account-row { min-height: 4.25rem; padding: .75rem 1rem; border-color: #F0EDF1; }
+.app-workspace .cash-bank-account-row:hover { background: #F8FCFA; }
+.app-workspace .cash-bank-account-row > span:first-child { background: #E4F7EF; color: #168C68; }
+.app-workspace .cash-bank-account-row > span:nth-child(2) { overflow-wrap: anywhere; }
+.app-workspace .cash-bank-account-row > span:nth-child(3) { font-size: .9rem; }
+.app-workspace .cash-bank-account-row button { border-radius: 7px; }
+.app-workspace .cash-bank-shortcuts { gap: .5rem; }
+.app-workspace .cash-bank-shortcuts button { min-height: 2.4rem; border-radius: 8px; }
+.dark .app-workspace .cash-bank-total,
+.dark .app-workspace .cash-bank-type-card,
+.dark .app-workspace .cash-bank-account-list { border-color: #39343D; background: #211E25; }
+.dark .app-workspace .cash-bank-accounts-heading h2 { color: #F2EFF3; }
+.dark .app-workspace .cash-bank-account-row { border-color: #39343D; }
+.dark .app-workspace .cash-bank-account-row:hover { background: #252F2A; }
+.dark .app-workspace .cash-bank-account-row > span:first-child { background: #253B32; color: #8BE0BD; }
+@media (max-width: 639px) {
+  .app-workspace .cash-bank-total { padding: 1rem; }
+  .app-workspace .cash-bank-type-summary { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .app-workspace .cash-bank-type-card { padding: .8rem; }
+  .app-workspace .cash-bank-type-card:last-child { grid-column: 1 / -1; }
+  .app-workspace .cash-bank-account-row { gap: .55rem; padding: .75rem .65rem; }
+  .app-workspace .cash-bank-account-row > span:first-child { width: 2.4rem; height: 2.4rem; }
+  .app-workspace .cash-bank-account-row > span:last-child { gap: 0; }
+  .app-workspace .cash-bank-shortcuts > * { flex: 1 1 auto; }
+}
