@@ -3859,3 +3859,52 @@
 @media (prefers-reduced-motion: reduce) {
   .app-workspace .dual-date-input-switch button { transition: none; }
 }
+
+
+/* Release 51: Profile & Security workspace.
+   Layout and brand wording only; profile, auth, avatar and screen-lock operations are unchanged. */
+.app-workspace .profile-workspace { min-width: 0; }
+.app-workspace .profile-hero {
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid #EEEAF0;
+  border-radius: 14px;
+  background: linear-gradient(112deg, #FFFFFF 0%, #F7FCF9 100%);
+}
+.app-workspace .profile-hero h1 { color: #29252E; letter-spacing: -.025em; }
+.app-workspace .profile-section {
+  min-width: 0;
+  border-color: #EEEAF0;
+  border-radius: 13px;
+  background: #FFFFFF;
+  box-shadow: 0 1px 2px rgb(35 30 40 / 3%);
+}
+.app-workspace .profile-section-heading h2 { color: #302B34; }
+.app-workspace .profile-account-grid > div {
+  min-width: 0;
+  padding: .7rem .8rem;
+  border: 1px solid #EEEAF0;
+  border-radius: 9px;
+  background: #FAF9FA;
+}
+.app-workspace .profile-account-grid dd { overflow-wrap: anywhere; }
+.app-workspace .profile-workspace :where(a, button, input):focus-visible {
+  outline: 2px solid #36C39C;
+  outline-offset: 2px;
+}
+.dark .app-workspace .profile-hero,
+.dark .app-workspace .profile-section {
+  border-color: #39343D;
+  background: #211E25;
+}
+.dark .app-workspace .profile-hero h1,
+.dark .app-workspace .profile-section-heading h2 { color: #F2EFF3; }
+.dark .app-workspace .profile-account-grid > div {
+  border-color: #39343D;
+  background: #29252E;
+}
+@media (max-width: 640px) {
+  .app-workspace .profile-workspace { padding-inline: 1rem; padding-top: 1.25rem; }
+  .app-workspace .profile-hero { padding: .9rem; }
+  .app-workspace .profile-section { padding: 1rem; }
+  .app-workspace .profile-section-heading { align-items: flex-start; }
+}
