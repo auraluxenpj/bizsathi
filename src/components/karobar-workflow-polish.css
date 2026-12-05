@@ -3211,3 +3211,190 @@
   .app-workspace .invoice-actions { display: none !important; }
   .app-workspace .invoice-sheet { box-shadow: none !important; }
 }
+
+
+/* Release 46: Business Access, employee roles and permission workspaces.
+   Presentation-only hooks; membership, role ceilings, branch scope and authorization remain unchanged. */
+.app-workspace .business-access-workspace {
+  min-width: 0;
+  color: var(--kb-ink);
+}
+.app-workspace .business-access-header {
+  align-items: center;
+  border-color: var(--kb-line);
+  padding-bottom: 1rem;
+}
+.app-workspace .business-access-title {
+  margin-block: 1.35rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--kb-line);
+  border-radius: 13px;
+  background: linear-gradient(110deg, #fff 0%, #f8fcfa 72%, #f1faf6 100%);
+}
+.app-workspace .business-access-title h2 {
+  color: #25352f;
+  letter-spacing: -.02em;
+}
+.app-workspace .business-access-panel,
+.app-workspace .team-access-card,
+.app-workspace .team-access-details,
+.app-workspace .role-permissions-workspace {
+  min-width: 0;
+  border-color: var(--kb-line);
+}
+.app-workspace .business-branches-panel {
+  padding-block: 1.25rem;
+}
+.app-workspace .business-branches-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .35rem 1rem;
+}
+.app-workspace .business-access-workspace :where(input:not([type="checkbox"]):not([type="radio"]), select) {
+  min-width: 0;
+  min-height: 40px;
+  border-color: #e6e9e7;
+  border-radius: 8px;
+}
+.app-workspace .business-access-workspace :where(button, input, select, a):focus-visible,
+.app-workspace .role-permissions-workspace :where(button):focus-visible {
+  outline: 2px solid #36C39C;
+  outline-offset: 2px;
+}
+.app-workspace .team-access-workspace {
+  gap: 1rem;
+  border-color: var(--kb-line);
+}
+.app-workspace .team-access-card,
+.app-workspace .team-access-details {
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 7px 22px -22px rgb(35 69 55 / 34%);
+}
+.app-workspace .team-access-card h3,
+.app-workspace .team-access-details summary {
+  color: #283a33;
+}
+.app-workspace .team-access-details > summary {
+  min-height: 42px;
+}
+.app-workspace .team-access-details[open] > summary {
+  padding-bottom: .75rem;
+  border-bottom: 1px solid var(--kb-line);
+}
+.app-workspace .team-access-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.app-workspace .team-access-table thead {
+  background: #f2f8f5;
+}
+.app-workspace .team-access-table th {
+  color: #586b62;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+.app-workspace .team-access-table td {
+  vertical-align: middle;
+}
+.app-workspace .team-access-table tbody tr:hover {
+  background: #f6faf8;
+}
+.app-workspace .team-access-permission-callout {
+  border-color: #d8eee4;
+  background: #f1faf6;
+}
+.app-workspace .role-permissions-workspace {
+  padding-block: 1rem;
+}
+.app-workspace .role-permissions-workspace > h3 {
+  color: #283a33;
+}
+.app-workspace .role-permissions-tabs {
+  padding-block: .35rem;
+}
+.app-workspace .role-permissions-tabs [role="tab"] {
+  min-height: 38px;
+  border-color: #dfe8e3;
+  background: #fff;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.app-workspace .role-permissions-tabs [role="tab"][aria-selected="true"] {
+  border-color: #36C39C;
+  background: #eaf8f1;
+  color: #087d59;
+}
+.app-workspace .role-permissions-grid {
+  gap: .85rem 1.15rem;
+}
+.app-workspace .role-permission-group {
+  min-width: 0;
+  border-color: var(--kb-line);
+  border-radius: 10px;
+  padding: .8rem;
+  background: #fbfcfb;
+}
+.app-workspace .role-permission-group h5 {
+  min-height: 2.2rem;
+  color: #354b40;
+}
+.app-workspace .role-permission-toggle {
+  min-height: 35px;
+  border-radius: 6px;
+  padding-inline: .35rem;
+}
+.app-workspace .role-permission-toggle:hover:not(:disabled) {
+  background: #f0f8f4;
+}
+.app-workspace .role-permission-toggle:disabled {
+  opacity: .68;
+}
+.dark .app-workspace .business-access-title,
+.dark .app-workspace .team-access-card,
+.dark .app-workspace .team-access-details,
+.dark .app-workspace .role-permission-group {
+  border-color: #39343d;
+  background: #211e25;
+}
+.dark .app-workspace .business-access-title h2,
+.dark .app-workspace .team-access-card h3,
+.dark .app-workspace .team-access-details summary,
+.dark .app-workspace .role-permissions-workspace > h3,
+.dark .app-workspace .role-permission-group h5 {
+  color: #f2eff3;
+}
+.dark .app-workspace .team-access-table thead {
+  background: #2b3430;
+}
+.dark .app-workspace .team-access-table th {
+  color: #c3d2c9;
+}
+.dark .app-workspace .team-access-table tbody tr:hover,
+.dark .app-workspace .role-permission-toggle:hover:not(:disabled) {
+  background: #29332e;
+}
+.dark .app-workspace .team-access-permission-callout {
+  border-color: #345647;
+  background: #24372f;
+}
+.dark .app-workspace .role-permissions-tabs [role="tab"] {
+  border-color: #49424e;
+  background: #211e25;
+}
+.dark .app-workspace .role-permissions-tabs [role="tab"][aria-selected="true"] {
+  border-color: #36C39C;
+  background: #203c32;
+  color: #8be0bd;
+}
+@media (max-width: 640px) {
+  .app-workspace .business-access-workspace { padding-inline: 1rem; }
+  .app-workspace .business-access-title { margin-block: 1rem; padding: .85rem; }
+  .app-workspace .team-access-card,
+  .app-workspace .team-access-details { padding: .85rem; }
+  .app-workspace .role-permission-group { padding: .65rem; }
+  .app-workspace .role-permission-group h5 { min-height: 0; }
+}

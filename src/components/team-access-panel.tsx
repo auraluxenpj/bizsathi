@@ -191,11 +191,11 @@ export function TeamAccessPanel({
   return (
     <section className="team-access-workspace space-y-6 border-b py-7" aria-labelledby="team-access-heading">
       {viewMode !== 'positions' && <>
-      <section className="team-access-employee-card rounded-xl border p-4 md:p-5">
+      <section className="team-access-employee-card team-access-card rounded-xl border p-4 md:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h3 className="font-semibold">Manage Staffs ({members.length})</h3>
         </div>
-        {members.length ? <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm">
+        {members.length ? <div className="overflow-x-auto"><table className="team-access-table w-full min-w-[620px] text-left text-sm">
           <thead><tr className="border-b bg-muted/30 text-xs text-muted-foreground">
             <th className="px-3 py-3 font-medium">Staff Name</th><th className="px-3 py-3 font-medium">Role</th><th className="px-3 py-3 font-medium">Status</th><th className="px-3 py-3 font-medium">Action</th>
           </tr></thead><tbody className="divide-y">{members.map((m) => {
@@ -215,9 +215,9 @@ export function TeamAccessPanel({
           })}</tbody></table></div> : <p className="text-sm text-muted-foreground">No staff added yet.</p>}
       </section>
 
-      <details className="rounded-lg border px-4 py-3">
+      <details className="team-access-details rounded-lg border px-4 py-3">
         <summary className="cursor-pointer text-sm font-medium">Branch access</summary>
-        <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[520px] text-left text-sm">
+        <div className="mt-3 overflow-x-auto"><table className="team-access-table w-full min-w-[520px] text-left text-sm">
           <thead><tr className="border-b text-xs text-muted-foreground"><th className="px-3 py-2">Staff Name</th>{branches.map((b) => <th key={b.id} className="px-3 py-2 text-center">{b.name}</th>)}</tr></thead>
           <tbody className="divide-y">{members.map((m) => {
             const assignedAuthority = memberRoles.filter((r) => r.userId === m.user_id).reduce((rank, r) => Math.max(rank, r.authorityRank), 0);
@@ -257,9 +257,9 @@ export function TeamAccessPanel({
                 <label className="block text-sm font-medium">Email<input className="mt-2 h-11 w-full rounded-md border bg-background px-3 font-normal" type="email" autoComplete="email" maxLength={254} placeholder="staff@example.com" value={inviteeEmail} onChange={(e) => setInviteeEmail(e.target.value)} /></label>
                 <label className="block text-sm font-medium">Mobile number<input className="mt-2 h-11 w-full rounded-md border bg-background px-3 font-normal" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="96 / 97 / 98 series" value={inviteeMobile} onChange={(e) => setInviteeMobile(e.target.value)} /></label>
               </div>
-              <div className="rounded-md bg-[#F0EDFC] px-4 py-3 text-sm">
+              <div className="team-access-permission-callout rounded-md border px-4 py-3 text-sm">
                 <p>You can view or modify the staff permission access.</p>
-                <button type="button" className="mt-1 font-medium text-[#3562d8] underline underline-offset-2" onClick={() => setPermissionOpen(true)}>Manage Permissions</button>
+                <button type="button" className="mt-1 font-medium text-primary underline underline-offset-2" onClick={() => setPermissionOpen(true)}>Manage Permissions</button>
               </div>
               {inviteLink && <div className="rounded-md border p-3"><p className="mb-2 text-sm font-medium">Invitation link</p><input aria-label="Team invitation link" readOnly className="h-10 w-full rounded-md border bg-background px-2 text-xs" value={inviteLink} /><div className="mt-2 flex gap-2"><Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(inviteLink); setMessage('Invitation link copied.'); }}>Copy link</Button><Button size="sm" variant="outline" onClick={() => { window.open(`https://wa.me/?text=${encodeURIComponent(`Join our team on Sutra: ${inviteLink}`)}`, '_blank', 'noopener,noreferrer'); }}>Share on WhatsApp</Button></div></div>}
             </div>
@@ -280,7 +280,7 @@ export function TeamAccessPanel({
 
       {message && <p role="status" className="border-l-2 border-primary pl-3 text-sm">{message}</p>}
 
-      <details name="team-access-sections" className="rounded-xl border p-4 md:p-5">
+      <details name="team-access-sections" className="team-access-details rounded-xl border p-4 md:p-5">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold [&::-webkit-details-marker]:hidden"><span className="flex items-center gap-2"><Users className="size-4 text-primary" />Invitation history & activity</span><span className="text-xs font-normal text-muted-foreground">{(invitations.data?.invitations.length ?? 0) + legacyInvitations.length} invitations</span></summary>
         <div className="mt-4 grid gap-5 xl:grid-cols-[1.2fr_1fr]">
         <div className="rounded-xl border p-4 md:p-5">
