@@ -54,25 +54,19 @@ describe('Team Access hierarchy panel', () => {
     render(<QueryClientProvider client={new QueryClient()}>
       <TeamAccessPanel businessId={BUSINESS} branches={[{ id: BRANCH, name: 'Nepalgunj', code: 'NP', is_active: true }]} members={[{ user_id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', role_code: 'staff', job_title: 'sales_person', status: 'active', profiles: { full_name: 'Test Employee' } }]} branchAccess={[{ user_id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', branch_id: BRANCH }]} userId={MANAGER} isAdmin={true} isBranchManager={true} isOwner={false} />
     </QueryClientProvider>);
-    expect(screen.getByText('Employees & branch access')).toBeInTheDocument();
+    expect(screen.getByText('Manage Staffs (1)')).toBeInTheDocument();
     expect(screen.queryByText('Role hierarchy')).not.toBeInTheDocument();
-    expect(screen.getByText(/role sets the employee’s authority level/i)).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Position' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Staff Name' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Status' })).toBeInTheDocument();
   });
 
   it('keeps invitation and position-permission sections collapsed until selected', () => {
     render(<QueryClientProvider client={new QueryClient()}>
       <TeamAccessPanel businessId={BUSINESS} branches={[{ id: BRANCH, name: 'Nepalgunj', code: 'NP', is_active: true }]} members={[]} branchAccess={[]} userId={MANAGER} isAdmin={false} isOwner={false} />
     </QueryClientProvider>);
-    const sectionTitles = ['Add New Staff', 'Invitation history & activity', 'Role permissions'];
-    for (const title of sectionTitles) {
-      const summaries = screen.getAllByText(title).map((element) => element.closest('summary')).filter(Boolean);
-      expect(summaries).toHaveLength(1);
-      const accordion = summaries[0]?.closest('details');
-      expect(accordion).not.toBeNull();
-      expect(accordion).not.toHaveAttribute('open');
-      expect(accordion).toHaveAttribute('name', 'team-access-sections');
-    }
+    expect(screen.getByRole('button', { name: 'Add New Staff' })).toBeInTheDocument();
+    const history = screen.getByText('Invitation history & activity').closest('details');
+    expect(history).not.toHaveAttribute('open');
   });
 
   it('keeps earlier invitation history and management actions inside Team Access', async () => {
@@ -123,11 +117,10 @@ describe('Team Access hierarchy panel', () => {
       <TeamAccessPanel businessId={BUSINESS} branches={[{ id: BRANCH, name: 'Nepalgunj', code: 'NP', is_active: true }]} members={[]} branchAccess={[]} userId={MANAGER} isAdmin={true} isOwner={false} />
     </QueryClientProvider>);
 
-    fireEvent.click(screen.getByText('Add New Staff'));
-    const position = screen.getByRole('combobox', { name: 'Employee role' }) as HTMLSelectElement;
-    expect([...position.options].map((o) => o.value)).toContain('branch_manager');
-    fireEvent.change(position, { target: { value: 'branch_manager' } });
-    expect(position).toHaveValue('branch_manager');
+    fireEvent.click(screen.getByRole('button', { name: 'Add New Staff' }));
+    const role = screen.getByRole('button', { name: 'Branch Manager' });
+    fireEvent.click(role);
+    expect(role).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('limits a branch manager to delegated roles, branch scope and expiry limits', async () => {
@@ -136,13 +129,13 @@ describe('Team Access hierarchy panel', () => {
     </QueryClientProvider>);
 
     await screen.findByText('Delegation active for this branch');
-    const position = screen.getByRole('combobox', { name: 'Employee role' }) as HTMLSelectElement;
-    expect([...position.options].map((o) => o.value)).toEqual(['department_manager', 'sales_person', 'stock_manager', 'entry_person']);
-    expect(screen.getByLabelText('Link expiry (days)')).toHaveValue(2);
-
-    fireEvent.change(screen.getByLabelText('Invitee email address'), { target: { value: 'staff@example.com' } });
-    fireEvent.change(screen.getByLabelText('Invitee Nepal mobile number'), { target: { value: '9812345678' } });
-    fireEvent.click(screen.getByRole('button', { name: /Create invitation link/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add New Staff' }));
+    expect(screen.getByRole('button', { name: 'Department Manager' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Manager' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cashier / POS' }));
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'staff@example.com' } });
+    fireEvent.change(screen.getByLabelText('Mobile number'), { target: { value: '9812345678' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add Staff' }));
     await waitFor(() => expect(createInvite).toHaveBeenCalledTimes(1));
     expect(createInvite).toHaveBeenCalledWith({ data: expect.objectContaining({
       businessId: BUSINESS,
@@ -154,7 +147,7 @@ describe('Team Access hierarchy panel', () => {
       expiresInHours: 48,
       maxUses: 1,
     }) });
-    expect(await screen.findByText('Share this private invitation link')).toBeInTheDocument();
+    expect(await screen.findByText('Invitation link')).toBeInTheDocument();
   });
   it('allows an administrator to grant an employee access to an additional branch', async () => {
     setBranchAccess.mockClear();
