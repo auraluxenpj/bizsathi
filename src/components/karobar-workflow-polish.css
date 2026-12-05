@@ -3681,3 +3681,115 @@
 @media (prefers-reduced-motion: reduce) {
   .app-workspace .more-menu-link { transition: none; }
 }
+
+
+/* Release 49: Help guide and What's New support workspaces.
+   Scoped presentation only; guide copy, language selection, print behaviour and release notes are unchanged. */
+.app-workspace .help-workspace { color: #35313A; }
+.app-workspace .help-hero,
+.app-workspace .help-overview,
+.app-workspace .help-manual-header,
+.app-workspace .help-contents,
+.app-workspace .help-guide-section {
+  border-color: #EEEAF0;
+  border-radius: 14px;
+  background: #FFFFFF;
+}
+.app-workspace .help-hero {
+  background: linear-gradient(112deg, #FFFFFF 0%, #F7FCF9 100%);
+}
+.app-workspace .help-hero h1,
+.app-workspace .help-overview h2,
+.app-workspace .help-manual-header h2,
+.app-workspace .help-guide-section h3 { color: #29252E; }
+.app-workspace .help-overview-group {
+  border: 1px solid #EEEAF0;
+  border-radius: 11px;
+  background: #FAF9FA;
+}
+.app-workspace .help-unavailable {
+  border-color: #E7D9D9;
+  border-radius: 11px;
+  background: #FCF8F8;
+}
+.app-workspace .help-contents-link {
+  min-width: 0;
+  border: 1px solid #EEEAF0;
+  background: #FAF9FA;
+  color: #45404A;
+  line-height: 1.4;
+  transition: border-color .14s ease, background-color .14s ease;
+}
+.app-workspace .help-contents-link:hover {
+  border-color: #B7E8D5;
+  background: #F1FAF5;
+}
+.app-workspace .help-guide-section {
+  scroll-margin-top: 5.5rem;
+}
+.app-workspace .help-guide-section h4 { color: #45404A; }
+.app-workspace .help-workspace :where(a, button, select, input):focus-visible {
+  outline: 2px solid #36C39C;
+  outline-offset: 2px;
+}
+.app-workspace .whats-new-workspace { min-width: 0; }
+.app-workspace .whats-new-list {
+  overflow: hidden;
+  border-color: #EEEAF0;
+  border-radius: 12px;
+  background: #FFFFFF;
+}
+.app-workspace .whats-new-release { padding: .9rem 1rem; }
+.app-workspace .whats-new-release + .whats-new-release { border-top: 1px solid #EEEAF0; }
+.app-workspace .whats-new-release summary {
+  display: flex;
+  min-height: 2.2rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  color: #35313A;
+  font-weight: 650;
+}
+.app-workspace .whats-new-release summary::after {
+  content: "＋";
+  color: #168C68;
+  font-size: 1rem;
+}
+.app-workspace .whats-new-release[open] summary::after { content: "−"; }
+.app-workspace .whats-new-release ul { padding-bottom: .25rem; line-height: 1.65; }
+.dark .app-workspace .help-hero,
+.dark .app-workspace .help-overview,
+.dark .app-workspace .help-manual-header,
+.dark .app-workspace .help-contents,
+.dark .app-workspace .help-guide-section,
+.dark .app-workspace .whats-new-list {
+  border-color: #39343D;
+  background: #211E25;
+}
+.dark .app-workspace .help-hero { background: linear-gradient(112deg, #211E25 0%, #202D27 100%); }
+.dark .app-workspace .help-hero h1,
+.dark .app-workspace .help-overview h2,
+.dark .app-workspace .help-manual-header h2,
+.dark .app-workspace .help-guide-section h3,
+.dark .app-workspace .whats-new-release summary { color: #F2EFF3; }
+.dark .app-workspace .help-overview-group,
+.dark .app-workspace .help-contents-link { border-color: #39343D; background: #29252E; color: #E8E3EA; }
+.dark .app-workspace .help-unavailable { border-color: #594044; background: #302326; }
+.dark .app-workspace .help-contents-link:hover { border-color: #345647; background: #24372F; }
+.dark .app-workspace .whats-new-release + .whats-new-release { border-top-color: #39343D; }
+@media (max-width: 640px) {
+  .app-workspace .help-workspace { padding-inline: 1rem; }
+  .app-workspace .help-hero { align-items: stretch; }
+  .app-workspace .help-hero > div:last-child { width: 100%; }
+  .app-workspace .help-hero select,
+  .app-workspace .help-hero button { flex: 1 1 auto; }
+  .app-workspace .help-overview,
+  .app-workspace .help-manual-header,
+  .app-workspace .help-contents,
+  .app-workspace .help-guide-section { padding: 1rem; }
+  .app-workspace .help-contents-link { overflow-wrap: anywhere; }
+  .app-workspace .whats-new-release { padding: .8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-workspace .help-contents-link { transition: none; }
+}
