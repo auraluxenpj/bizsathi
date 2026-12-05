@@ -814,3 +814,80 @@
   .app-workspace .reports-hub-filters { padding: .9rem; }
   .app-workspace .reports-hub-card { min-height: 0; padding: .85rem; }
 }
+
+
+/* Accounting reports: group report controls into a compact, Karobar-familiar filter panel. */
+.app-workspace .accounting-report-header {
+  border-color: #EEEAF0;
+  border-radius: 9px;
+  background: #FFFFFF;
+  box-shadow: none;
+}
+.app-workspace .accounting-report-filters {
+  margin-top: 1rem;
+  padding: 1rem;
+  gap: .8rem;
+  border: 1px solid #EEEAF0;
+  border-radius: 9px;
+  background: #FFFFFF;
+}
+.app-workspace .accounting-report-filters > label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: .35rem;
+  color: #625D66;
+  font-size: .82rem;
+  font-weight: 500;
+}
+.app-workspace .accounting-report-filters [data-slot="select-trigger"],
+.app-workspace .accounting-report-filters input:not([type="checkbox"]) {
+  min-height: 2.5rem;
+  margin-top: 0;
+  border-color: #E7E2E9;
+  border-radius: 7px;
+  background: #FFFFFF;
+}
+.app-workspace .accounting-report-filters > label:has(input[type="checkbox"]) {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  padding-bottom: .55rem;
+}
+.app-workspace .accounting-report-notice {
+  margin-top: .75rem;
+  padding: .75rem 1rem;
+  border: 1px solid #EEEAF0;
+  border-radius: 8px;
+  background: #FBF9FB;
+}
+.app-workspace .accounting-report-results-head {
+  align-items: center;
+}
+.app-workspace .accounting-report-results-head > div:last-child {
+  flex-wrap: wrap;
+}
+.dark .app-workspace .accounting-report-header,
+.dark .app-workspace .accounting-report-filters {
+  border-color: #39343D;
+  background: #211E25;
+}
+.dark .app-workspace .accounting-report-filters > label {
+  color: #B7B0BA;
+}
+.dark .app-workspace .accounting-report-filters [data-slot="select-trigger"],
+.dark .app-workspace .accounting-report-filters input:not([type="checkbox"]) {
+  border-color: #49424E;
+  background: #211E25;
+  color: #F2EFF3;
+}
+.dark .app-workspace .accounting-report-notice {
+  border-color: #39343D;
+  background: #25222A;
+}
+@media (max-width: 639px) {
+  .app-workspace .accounting-report-filters { padding: .85rem; }
+  .app-workspace .accounting-report-results-head > div:last-child { width: 100%; }
+  .app-workspace .accounting-report-results-head > div:last-child button { flex: 1 1 auto; }
+}
