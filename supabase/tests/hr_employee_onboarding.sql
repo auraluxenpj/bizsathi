@@ -144,7 +144,7 @@ BEGIN
   SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claims',json_build_object('sub',no_password_id,'role','authenticated')::text,true);
   BEGIN
-    PERFORM public.accept_hr_employee_invitation(repeat('c',64));
+    PERFORM public.accept_hr_employee_invitation(repeat('d',64));
     RAISE EXCEPTION 'Standard invitation was incorrectly classified as HR';
   EXCEPTION WHEN SQLSTATE 'P0002' THEN
     NULL;
