@@ -82,9 +82,9 @@ export function Join() {
   const sendPhoneCode = async () => {
     setBusy(true); setMessage('');
     try {
-      const normalizedMobile = mobile.replace(/\\D/g, '').replace(/^977/, '');
-      if (!/^9[678]\\d{8}$/.test(normalizedMobile)) throw new Error('Enter a valid Nepal mobile number beginning with 96, 97 or 98.');
-      if (currentPhoneConfirmed && currentPhone.replace(/\\D/g, '').replace(/^977/, '') === normalizedMobile) { setPhoneVerified(true); setMessage('Your invited mobile number is already verified.'); return; }
+      const normalizedMobile = mobile.replace(/\D/g, '').replace(/^977/, '');
+      if (!/^9[678]\d{8}$/.test(normalizedMobile)) throw new Error('Enter a valid Nepal mobile number beginning with 96, 97 or 98.');
+      if (currentPhoneConfirmed && currentPhone.replace(/\D/g, '').replace(/^977/, '') === normalizedMobile) { setPhoneVerified(true); setMessage('Your invited mobile number is already verified.'); return; }
       const e164 = `+977${normalizedMobile}`;
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user || auth.user.id !== userId || !auth.user.email_confirmed_at) throw new Error('Verify your email first.');
@@ -97,7 +97,7 @@ export function Join() {
   };
 
   const verifyPhoneCode = async () => {
-    if (!pendingPhone || !/^\\d{6,8}$/.test(otp.trim())) { setMessage('Enter the SMS verification code.'); return; }
+    if (!pendingPhone || !/^\d{6,8}$/.test(otp.trim())) { setMessage('Enter the SMS verification code.'); return; }
     setBusy(true); setMessage('');
     try {
       const { error } = await supabase.auth.verifyOtp({ phone: pendingPhone, token: otp.trim(), type: 'phone_change' });
@@ -121,9 +121,9 @@ export function Join() {
         const { error } = await supabase.auth.updateUser({ password: newPassword });
         if (error) throw error;
       } else {
-        const normalized = mobile.replace(/\\D/g, '').replace(/^977/, '');
-        const current = (auth.user.phone ?? '').replace(/\\D/g, '').replace(/^977/, '');
-        if (!auth.user.phone_confirmed_at || !/^9[678]\\d{8}$/.test(normalized) || current !== normalized) throw new Error('Confirm your email and invited mobile number before accepting.');
+        const normalized = mobile.replace(/\D/g, '').replace(/^977/, '');
+        const current = (auth.user.phone ?? '').replace(/\D/g, '').replace(/^977/, '');
+        if (!auth.user.phone_confirmed_at || !/^9[678]\d{8}$/.test(normalized) || current !== normalized) throw new Error('Confirm your email and invited mobile number before accepting.');
       }
       const result = await acceptFn({ data: { token } });
       sessionStorage.removeItem('bizsathi-team-token'); setToken('');
@@ -190,7 +190,7 @@ export function Join() {
                   {!phoneVerified && !pendingPhone && <Button className="w-full" disabled={busy || !details} onClick={sendPhoneCode}>{busy ? 'Please wait…' : currentPhoneConfirmed ? 'Check invited mobile number' : 'Send mobile verification code'}</Button>}
                   {pendingPhone && <>
                     <label className="block text-sm">SMS verification code
-                      <Input className="mt-1 h-10 w-full rounded-md border bg-background px-3" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\\D/g, ''))}/>
+                      <Input className="mt-1 h-10 w-full rounded-md border bg-background px-3" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}/>
                     </label>
                     <Button className="w-full" disabled={busy || !otp.trim()} onClick={verifyPhoneCode}>{busy ? 'Verifying…' : 'Verify mobile number'}</Button>
                     <Button variant="outline" className="w-full" disabled={busy} onClick={sendPhoneCode}>Resend mobile verification code</Button>
