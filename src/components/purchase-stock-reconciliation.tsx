@@ -36,8 +36,8 @@ export function PurchaseStockReconciliation({
   );
 
   return (
-    <section className="py-6">
-      <header className="mb-5">
+    <section className="purchase-stock-reconciliation py-6">
+      <header className="purchase-stock-heading mb-5">
         <h2 className="brand text-xl">Purchase & stock reconciliation</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
           A purchase invoice records what the supplier billed; it does not add stock. A confirmed goods receipt adds stock, and a purchase return removes it. Pending quantity is billed minus received.
@@ -47,7 +47,7 @@ export function PurchaseStockReconciliation({
         </p>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="purchase-stock-summary grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <Summary label="Purchase invoices" value={result.summary.purchaseInvoices} />
         <Summary label="Billed quantity" value={quantity(result.summary.billed)} />
         <Summary label="Received quantity" value={quantity(result.summary.received)} />
@@ -56,7 +56,7 @@ export function PurchaseStockReconciliation({
       </div>
 
       {result.findings.length > 0 && (
-        <section className="mt-5 rounded-xl border border-amber-500/40 bg-amber-500/5 p-4">
+        <section className="purchase-stock-findings mt-5 rounded-xl border border-amber-500/40 bg-amber-500/5 p-4">
           <h3 className="text-sm font-semibold">Receiving / stock checks need review</h3>
           <ul className="mt-3 space-y-2">
             {result.findings.slice(0, 20).map((finding, index) => (
@@ -75,7 +75,7 @@ export function PurchaseStockReconciliation({
         </section>
       )}
 
-      <div className="mt-5 overflow-x-auto rounded-xl border bg-card">
+      <div className="purchase-stock-table mt-5 overflow-x-auto rounded-xl border bg-card">
         <table className="w-full min-w-[980px] text-left text-sm">
           <thead className="bg-muted/50 text-xs text-muted-foreground">
             <tr>

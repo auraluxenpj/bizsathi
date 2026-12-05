@@ -1641,3 +1641,67 @@
   .app-workspace .physical-count-heading > button { width: 100%; }
   .app-workspace .physical-count-upload { padding: .8rem; }
 }
+
+
+/* Purchase/stock reconciliation: compact read-only audit presentation.
+   Purchase, receipt, return, movement matching and all quantities remain unchanged. */
+.app-workspace .purchase-stock-heading h2 { color: #29252E; font-size: 1.1rem; font-weight: 650; }
+.app-workspace .purchase-stock-heading p { color: #77717B; line-height: 1.55; }
+.app-workspace .purchase-stock-summary > article {
+  min-height: 5.25rem;
+  border-color: #EEEAF0;
+  border-radius: 9px;
+  background: #F8F7F8;
+  padding: .85rem 1rem;
+  box-shadow: none;
+}
+.app-workspace .purchase-stock-summary > article p:first-child { color: #77717B; font-size: .72rem; }
+.app-workspace .purchase-stock-summary > article p:last-child { color: #29252E; font-size: 1.25rem; font-weight: 650; }
+.app-workspace .purchase-stock-findings {
+  border-color: #E9D7B4;
+  border-radius: 9px;
+  background: #FFFBF2;
+  padding: 1rem 1.1rem;
+}
+.app-workspace .purchase-stock-findings h3 { color: #72511D; font-size: .86rem; font-weight: 650; }
+.app-workspace .purchase-stock-findings li { color: #514A40; }
+.app-workspace .purchase-stock-table {
+  overflow: auto;
+  border-color: #EEEAF0;
+  border-radius: 9px;
+  background: #FFFFFF;
+}
+.app-workspace .purchase-stock-table table { border-collapse: separate; border-spacing: 0; }
+.app-workspace .purchase-stock-table thead { background: #F5F3F5; }
+.app-workspace .purchase-stock-table th {
+  padding: .75rem .8rem;
+  color: #6F6A73;
+  font-size: .72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.app-workspace .purchase-stock-table td {
+  padding: .75rem .8rem;
+  border-color: #F0EDF1;
+  color: #39343D;
+  font-size: .8rem;
+}
+.app-workspace .purchase-stock-table tbody tr:hover { background: #F8FCFA; }
+.dark .app-workspace .purchase-stock-heading h2,
+.dark .app-workspace .purchase-stock-summary > article p:last-child { color: #F2EFF3; }
+.dark .app-workspace .purchase-stock-heading p,
+.dark .app-workspace .purchase-stock-summary > article p:first-child { color: #B7B0BA; }
+.dark .app-workspace .purchase-stock-summary > article,
+.dark .app-workspace .purchase-stock-table { border-color: #39343D; background: #211E25; }
+.dark .app-workspace .purchase-stock-findings { border-color: #66502D; background: #302719; }
+.dark .app-workspace .purchase-stock-findings h3 { color: #E9C98F; }
+.dark .app-workspace .purchase-stock-findings li { color: #E5D8C2; }
+.dark .app-workspace .purchase-stock-table thead { background: #29252E; }
+.dark .app-workspace .purchase-stock-table th { color: #B7B0BA; }
+.dark .app-workspace .purchase-stock-table td { border-color: #39343D; color: #E8E3E9; }
+.dark .app-workspace .purchase-stock-table tbody tr:hover { background: #252F2A; }
+@media (max-width: 639px) {
+  .app-workspace .purchase-stock-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app-workspace .purchase-stock-summary > article { padding: .75rem; }
+  .app-workspace .purchase-stock-findings { padding: .85rem; }
+}
