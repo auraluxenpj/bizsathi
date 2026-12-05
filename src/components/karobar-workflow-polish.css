@@ -2278,3 +2278,76 @@
   .app-workspace .website-stock-actions button { width: 100%; justify-content: flex-start; white-space: normal; }
   .app-workspace .website-stock-review { padding: .7rem; }
 }
+
+
+/* Expense receipt review: compact scan action, clear status tabs and readable receipt queue.
+   Presentation only; upload, extraction, review, posting and rejection logic are unchanged. */
+.app-workspace .expense-receipts-scan-button {
+  min-height: 48px;
+  border-radius: 11px;
+  font-weight: 650;
+  box-shadow: 0 5px 14px -10px rgb(0 179 130 / 45%);
+}
+.app-workspace .expense-receipts-upload-queue {
+  padding: .75rem .9rem;
+  border: 1px solid var(--kb-line);
+  border-radius: 12px;
+  background: #F8FBF9;
+}
+.dark .app-workspace .expense-receipts-upload-queue {
+  background: #211E25;
+}
+.app-workspace .expense-receipts-status-tabs {
+  gap: .2rem;
+  padding: .25rem;
+  border-color: var(--kb-line);
+  border-radius: 11px;
+  background: #F5F3F5;
+}
+.app-workspace .expense-receipts-status-tabs button {
+  min-height: 38px;
+  border-radius: 8px;
+  font-weight: 550;
+  transition: background-color .14s ease, color .14s ease;
+}
+.app-workspace .expense-receipts-status-tabs button[aria-pressed="true"] {
+  background: #00B382;
+  color: #FFFFFF;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 7%);
+}
+.dark .app-workspace .expense-receipts-status-tabs {
+  background: #29252E;
+}
+.dark .app-workspace .expense-receipts-status-tabs button[aria-pressed="true"] {
+  background: #285B49;
+  color: #FFFFFF;
+}
+.app-workspace .expense-receipts-list {
+  overflow: hidden;
+  border-color: var(--kb-line);
+  border-radius: 13px;
+  background: #FFFFFF;
+}
+.dark .app-workspace .expense-receipts-list {
+  background: #211E25;
+}
+.app-workspace .expense-receipts-row {
+  min-height: 68px;
+  transition: background-color .14s ease;
+}
+.app-workspace .expense-receipts-row:hover {
+  background: #F3FBF7;
+}
+.dark .app-workspace .expense-receipts-row:hover {
+  background: #29252E;
+}
+@media (max-width: 640px) {
+  .app-workspace .expense-receipts-status-tabs button {
+    padding-inline: .35rem;
+    font-size: .78rem;
+  }
+  .app-workspace .expense-receipts-row {
+    align-items: flex-start;
+    padding: .8rem .75rem;
+  }
+}
