@@ -72,7 +72,7 @@ BEGIN
   -- The invited employee accepts with verified contacts and a password.
   SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claims',json_build_object('sub',employee_id,'role','authenticated')::text,true);
-  ASSERT public.accept_team_invitation(repeat('a',64))=v_business_id,'verified employee accepts HR invitation';
+  ASSERT public.accept_hr_employee_invitation(repeat('a',64))=v_business_id,'verified employee accepts HR invitation';
   SELECT onboarding_status,joining_date INTO v_status,v_joining_date
     FROM public.hr_get_my_onboarding_status();
   ASSERT v_status='accepted' AND v_joining_date=current_date+2,'future joining date remains scheduled';
@@ -88,7 +88,7 @@ BEGIN
   SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claims',json_build_object('sub',no_password_id,'role','authenticated')::text,true);
   BEGIN
-    PERFORM public.accept_team_invitation(repeat('b',64));
+    PERFORM public.accept_hr_employee_invitation(repeat('b',64));
     RAISE EXCEPTION 'Passwordless employee unexpectedly accepted the invitation';
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
