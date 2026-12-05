@@ -119,6 +119,15 @@ describe('team invitation phone verification', () => {
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
+  it('allows a 96-series Nepal mobile number to receive invitation verification', async () => {
+    render(<Join />);
+    await screen.findByText(/You are invited to join Auraluxe/);
+    fireEvent.change(screen.getByLabelText('Invited Nepal mobile number'), { target: { value: '+977 961-234-5678' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send mobile verification code' }));
+    await waitFor(() => expect(mocks.updateUser).toHaveBeenCalledWith({ phone: '+9779612345678' }));
+    expect(await screen.findByLabelText('SMS verification code')).toBeInTheDocument();
+  });
+
   it('does not send an OTP for a number outside the supported Nepal mobile range', async () => {
     render(<Join />);
     await screen.findByText(/You are invited to join Auraluxe/);
