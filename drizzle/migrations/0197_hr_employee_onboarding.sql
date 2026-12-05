@@ -404,7 +404,7 @@ AS $$
 BEGIN
   IF NEW.revoked_at IS NOT NULL AND OLD.revoked_at IS NULL AND NEW.hr_employee_draft_id IS NOT NULL THEN
     UPDATE public.hr_employee_drafts
-      SET onboarding_status='revoked',updated_at=now()
+      SET onboarding_status='revoked',accepted_user_id=NULL,accepted_at=NULL,activated_at=NULL,updated_at=now()
     WHERE id=NEW.hr_employee_draft_id AND onboarding_status IN ('invited','accepted');
   END IF;
   RETURN NEW;
