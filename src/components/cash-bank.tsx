@@ -37,9 +37,9 @@ function Body({ w, commerce }: { w: CommerceWorkspace; commerce: CommerceData })
     rows.filter(r => r.kind === kind).reduce((sum, r) => sum.plus(r.value), new Decimal(0)).toNumber();
 
   return <>
-    <section className="mt-5 rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">Overall Account Balance</p><p className={`mt-1 text-3xl font-semibold tabular-nums ${tone(total)}`}>{formatNPR(total)}</p></section>
-    {canManage && accounts.data && <section aria-label="Balances by account type" className="mt-4 grid gap-3 sm:grid-cols-3">
-      <article className="rounded-xl border bg-card p-4">
+    <section className="cash-bank-total mt-5 rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">Overall Account Balance</p><p className={`mt-1 text-3xl font-semibold tabular-nums ${tone(total)}`}>{formatNPR(total)}</p></section>
+    {canManage && accounts.data && <section aria-label="Balances by account type" className="cash-bank-type-summary mt-4 grid gap-3 sm:grid-cols-3">
+      <article className="cash-bank-type-card rounded-xl border bg-card p-4">
         <p className="text-xs font-medium text-muted-foreground">Cash in hand</p>
         <p className={`mt-2 text-xl font-semibold tabular-nums ${tone(kindBalance('cash'))}`}>{formatNPR(kindBalance('cash'))}</p>
         <Link to="/accounting" search={{ view: 'cash' }} className="mt-3 inline-flex text-xs font-medium text-primary underline-offset-4 hover:underline">View cash statement</Link>
@@ -56,9 +56,9 @@ function Body({ w, commerce }: { w: CommerceWorkspace; commerce: CommerceData })
       </article>
     </section>}
     {canManage && accounts.data && <p className="mt-3 text-xs text-muted-foreground">These are recorded book balances. Match cash against the counted drawer and bank or wallet balances against provider statements.</p>}
-    <div className="mb-2 mt-6 flex items-center justify-between"><h2 className="text-lg font-semibold">All Accounts</h2>{canManage && can('accounts.create') && <Button size="sm" onClick={() => setDialog({ type: 'new' })}><Plus />New account</Button>}</div>
+    <div className="cash-bank-accounts-heading mb-2 mt-6 flex items-center justify-between"><h2 className="text-lg font-semibold">All Accounts</h2>{canManage && can('accounts.create') && <Button size="sm" onClick={() => setDialog({ type: 'new' })}><Plus />New account</Button>}</div>
     {accounts.error && canManage && <p role="alert" className="mb-2 text-sm text-destructive">Named accounts could not be loaded: {accounts.error.message}</p>}
-    <ul className="divide-y rounded-2xl border bg-card">{rows.map(r => { const Icon = icon[r.kind]; return <li key={r.key} className="flex items-center gap-3 px-4 py-4">
+    <ul className="cash-bank-account-list divide-y rounded-2xl border bg-card">{rows.map(r => { const Icon = icon[r.kind]; return <li key={r.key} className="cash-bank-account-row flex items-center gap-3 px-4 py-4">
       <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary"><Icon className="size-5" /></span>
       <span className="min-w-0 flex-1"><span className="block break-words text-base">{r.name}</span>{r.sub && <span className="block text-xs text-muted-foreground">{r.sub}</span>}</span>
       <span className={`shrink-0 font-semibold tabular-nums ${tone(r.value)}`}>{formatNPR(r.value)}</span>
@@ -66,7 +66,7 @@ function Body({ w, commerce }: { w: CommerceWorkspace; commerce: CommerceData })
     </li>; })}
       {!rows.length && <li className="px-4 py-10 text-center text-sm text-muted-foreground">No accounts yet.</li>}</ul>
     {canManage && can('accounts.create') && accounts.data && !named.length && <p className="mt-3 text-sm text-muted-foreground">Add your banks, wallets and safe with <strong>New account</strong>, then choose one whenever you take a payment or record an expense.</p>}
-    <div className="mt-5 flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/accounting" search={{ view: 'cashbook' }}>Open cash book</Link></Button><Button asChild variant="outline"><Link to="/cash-counters">Cash counters</Link></Button></div>
+    <div className="cash-bank-shortcuts mt-5 flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/accounting" search={{ view: 'cashbook' }}>Open cash book</Link></Button><Button asChild variant="outline"><Link to="/cash-counters">Cash counters</Link></Button></div>
     {dialog?.type === 'new' && <NewAccountDialog w={w} periods={periods} onClose={() => setDialog(null)} />}
     {dialog?.type === 'adjust' && <AdjustDialog w={w} periods={periods} account={dialog.account} onClose={() => setDialog(null)} />}
     {dialog?.type === 'transfer' && <TransferDialog w={w} periods={periods} from={dialog.account} all={named} onClose={() => setDialog(null)} />}
