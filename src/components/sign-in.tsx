@@ -92,7 +92,7 @@ export function SignIn({ initialError = '' }: { initialError?: string }) {
   }
 
   async function verifyEmailCode() {
-    if (!pendingEmail || !/^\\d{6,8}$/.test(otp.trim())) { setError('Enter the verification code from your email.'); return; }
+    if (!pendingEmail || !/^\d{6,8}$/.test(otp.trim())) { setError('Enter the verification code from your email.'); return; }
     setBusy(true); setError(''); setMessage('');
     try {
       const { data, error } = await supabase.auth.verifyOtp({
@@ -227,7 +227,7 @@ export function SignIn({ initialError = '' }: { initialError?: string }) {
             </div>
             {pendingEmail ? <div className="space-y-4">
               <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-4 text-sm text-emerald-900"><CheckCircle2 className="mb-2 h-5 w-5" /><p className="font-medium">Enter your email code</p><p className="mt-1 break-all">{pendingEmail}</p><p className="mt-2 text-emerald-800">Check your inbox and spam folder for the one-time code.</p></div>
-              <label className="block text-sm font-medium text-[#493b3e]">One-time code<Input className="mt-1.5 h-12 rounded-xl border-[#e6ded9] tracking-[0.25em]" inputMode="numeric" autoComplete="one-time-code" maxLength={8} required value={otp} onChange={e => setOtp(e.target.value.replace(/\\D/g, '').slice(0,8))} /></label>
+              <label className="block text-sm font-medium text-[#493b3e]">One-time code<Input className="mt-1.5 h-12 rounded-xl border-[#e6ded9] tracking-[0.25em]" inputMode="numeric" autoComplete="one-time-code" maxLength={8} required value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0,8))} /></label>
               <Button className="h-11 w-full bg-[#641f37] hover:bg-[#4b1728]" disabled={busy || otp.trim().length < 6} onClick={verifyEmailCode}>{busy ? 'Verifying…' : 'Verify code & continue'}</Button>
               <Button variant="outline" className="w-full" disabled={busy || cooldown > 0} onClick={async () => { setBusy(true); setError(''); try { const token = sessionStorage.getItem('bizsathi-team-token'); const { error } = await supabase.auth.signInWithOtp({ email: pendingEmail, options: { shouldCreateUser: mode === 'signup', emailRedirectTo: token ? `${window.location.origin}/join#token=${encodeURIComponent(token)}` : `${window.location.origin}/auth` } }); if (error) throw error; startCooldown(); setMessage('A new one-time code has been requested. Check your inbox and spam folder.'); } catch (cause) { setError(authErrorMessage(cause, 'email')); } finally { setBusy(false); } }}>{busy ? 'Please wait…' : cooldown ? `Resend in ${cooldown}s` : 'Resend email code'}</Button>
               <Button variant="outline" className="w-full" onClick={() => { setIdentifier(pendingEmail); setPendingEmail(''); setOtp(''); setMode('login'); setMessage(''); setError(''); }}>Back to sign-in</Button>
