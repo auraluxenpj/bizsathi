@@ -189,118 +189,67 @@ export function TeamAccessPanel({
     <section className="team-access-workspace space-y-6 border-b py-7" aria-labelledby="team-access-heading">
       {viewMode !== 'positions' && <>
       <section className="team-access-employee-card rounded-xl border p-4 md:p-5">
-        <div className="mb-3 flex items-center gap-2"><Users className="size-4 text-primary" /><h3 className="font-semibold">Employees & branch access</h3></div>
-        <p className="mb-4 text-sm text-muted-foreground">Role sets the employee’s authority level. Position sets their day-to-day application permissions. Branch access is managed separately.</p>
-        {members.length ? <div className="overflow-x-auto"><table className="w-full min-w-[820px] text-left text-sm"><thead><tr className="border-b text-xs text-muted-foreground"><th className="py-2 pr-4 font-medium">Employee</th><th className="py-2 pr-4 font-medium">Role</th><th className="py-2 pr-4 font-medium">Position</th>{branches.map((b) => <th key={b.id} className="px-3 py-2 text-center font-medium">{b.name}</th>)}</tr></thead><tbody className="divide-y">{members.map((m) => {
-          const assignedAuthority = memberRoles.filter((r) => r.userId === m.user_id).reduce((rank, r) => Math.max(rank, r.authorityRank), 0);
-          const effectiveAuthority = Math.max(roleRank[m.role_code] ?? 0, assignedAuthority);
-          const protectedMember = m.user_id === userId || effectiveAuthority >= (isOwner ? 100 : 80);
-          const employeeName = m.profiles?.full_name || m.user_id.slice(0, 8);
-          const permittedPositions: JobTitle[] = isBranchManager ? ['department_manager','sales_person','stock_manager','entry_person','viewer'] : jobTitleCodes.filter((title) => isOwner || title !== 'partner');
-          return <tr key={m.user_id}>
-            <td className="py-3 pr-4 font-medium">{employeeName}</td>
-            <td className="py-3 pr-4">{({staff:'Staff',viewer:'Viewer',accountant:'Accountant',branch_manager:'Branch Manager',admin:'Administrator',owner:'Owner'} as Record<string,string>)[m.role_code] ?? m.role_code}</td>
-            <td className="py-3 pr-4">{isAdmin && !protectedMember ? <select aria-label={`Role for ${employeeName}`} className="h-9 max-w-48 rounded-md border bg-background px-2" value={m.job_title ?? ''} disabled={positionMutation.isPending} onChange={(e) => positionMutation.mutate({ userId: m.user_id, jobTitle: e.target.value as JobTitle, status: m.status })}>
-              <option value="" disabled>Select position</option>
-              {permittedPositions.map((title) => <option key={title} value={title}>{jobTitles[title].label}</option>)}
-            </select> : (jobTitles[(m.job_title ?? '') as JobTitle]?.label ?? 'Position not assigned')}</td>
-            {branches.map((b) => {
-              const checked = branchAccess.some((x) => x.user_id === m.user_id && x.branch_id === b.id);
-              return <td key={b.id} className="px-3 py-3 text-center"><input aria-label={`Grant ${b.name} access to ${employeeName}`} type="checkbox" checked={checked} disabled={!isAdmin || isBranchManager || protectedMember || branchAccessMutation.isPending} onChange={(e) => branchAccessMutation.mutate({ userId: m.user_id, branchId: b.id, allowed: e.target.checked })} /></td>;
-            })}
-          </tr>;
-        })}</tbody></table></div> : <p className="text-sm text-muted-foreground">No employees have joined this business yet.</p>}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h3 className="font-semibold">Manage Staffs ({members.length})</h3>
+        </div>
+        {members.length ? <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm">
+          <thead><tr className="border-b bg-muted/30 text-xs text-muted-foreground">
+            <th className="px-3 py-3 font-medium">Staff Name</th><th className="px-3 py-3 font-medium">Role</th><th className="px-3 py-3 font-medium">Status</th><th className="px-3 py-3 font-medium">Action</th>
+          </tr></thead><tbody className="divide-y">{members.map((m) => {
+            const assignedAuthority = memberRoles.filter((r) => r.userId === m.user_id).reduce((rank, r) => Math.max(rank, r.authorityRank), 0);
+            const effectiveAuthority = Math.max(roleRank[m.role_code] ?? 0, assignedAuthority);
+            const protectedMember = m.user_id === userId || effectiveAuthority >= (isOwner ? 100 : 80);
+            const employeeName = m.profiles?.full_name || m.user_id.slice(0, 8);
+            const permittedPositions: JobTitle[] = isBranchManager ? ['department_manager','sales_person','stock_manager','entry_person','viewer'] : jobTitleCodes.filter((title) => isOwner || title !== 'partner');
+            return <tr key={m.user_id}>
+              <td className="px-3 py-3 font-medium">{employeeName}</td>
+              <td className="px-3 py-3">{jobTitles[(m.job_title ?? '') as JobTitle]?.label ?? ({staff:'Staff',viewer:'Viewer',accountant:'Accountant',branch_manager:'Branch Manager',admin:'Administrator',owner:'Owner'} as Record<string,string>)[m.role_code] ?? m.role_code}</td>
+              <td className="px-3 py-3"><span className="inline-flex rounded-md bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700">{m.status === 'active' ? 'Active' : m.status}</span></td>
+              <td className="px-3 py-3">{isAdmin && !protectedMember ? <select aria-label={`Change role for ${employeeName}`} className="h-9 max-w-48 rounded-md border bg-background px-2" value={m.job_title ?? ''} disabled={positionMutation.isPending} onChange={(e) => positionMutation.mutate({ userId: m.user_id, jobTitle: e.target.value as JobTitle, status: m.status })}>
+                <option value="" disabled>Select role</option>{permittedPositions.map((title) => <option key={title} value={title}>{jobTitles[title].label}</option>)}
+              </select> : <span className="text-xs text-muted-foreground">—</span>}</td>
+            </tr>;
+          })}</tbody></table></div> : <p className="text-sm text-muted-foreground">No staff added yet.</p>}
       </section>
 
-      <div className="team-access-management-grid grid gap-4 xl:grid-cols-[1fr_1fr]">
-        <section className="team-access-delegation-card rounded-xl border p-4 md:p-5">
-          <div className="flex items-center justify-between gap-3 font-semibold"><span className="flex items-center gap-2"><GitBranch className="size-4 text-primary" />Branch delegation</span><span className="text-xs font-normal text-muted-foreground">Branch-scoped hiring authority</span></div>
-          <div className="mt-4">
-          <p className="mb-4 text-sm text-muted-foreground">{isBranchManager ? 'Manage employees in your assigned branch. You may invite Department Managers, Cashiers, Inventory Managers and Staff, and assign only roles within your own permissions.' : 'Administrators can assign a Branch Manager to a branch and invite employees into positions permitted by the branch delegation.'}</p>
-          <label className="mb-3 block text-sm">Branch
-            <select className="mt-1 h-10 w-full rounded-md border bg-background px-3" value={selectedBranchId} onChange={(e) => { setBranchId(e.target.value); setManagerUserId(''); }} disabled={!branches.length}>
-              {branches.map((b) => <option key={b.id} value={b.id}>{b.name} ({b.code})</option>)}
-            </select>
-          </label>
-          {isAdmin && !isBranchManager ? (
-            <>
-              <label className="mb-3 block text-sm">Branch Manager
-                <select className="mt-1 h-10 w-full rounded-md border bg-background px-3" value={managerUserId} onChange={(e) => setManagerUserId(e.target.value)}>
-                  <option value="">Select a Branch Manager with branch access</option>
-                  {eligibleManagers.map((m) => <option key={m.user_id} value={m.user_id}>{m.profiles?.full_name || m.user_id.slice(0, 8)}</option>)}
-                </select>
-              </label>
-              {eligibleManagers.length === 0 && (
-                <div className="mb-4 rounded-lg border border-dashed bg-muted/40 p-3 text-sm" role="status">
-                  <p className="font-medium">No eligible Branch Manager for this branch yet.</p>
-                  <p className="mt-1 text-muted-foreground">Invite an employee with the Branch Manager position, then enable their access to this branch in the employee table above. They will appear in this list automatically.</p>
-                </div>
-              )}
-              <div className="mb-4 space-y-2 text-sm">
-                <p className="font-medium">Roles this manager may invite</p>
-                {(['staff', 'viewer'] as const).map((r) => (
-                  <label key={r} className="flex items-center gap-2"><input type="checkbox" checked={delegatedRoles.includes(r)} onChange={(e) => setDelegatedRoles((old) => e.target.checked ? [...old, r] : old.filter((x) => x !== r))} />{r === 'staff' ? 'Department Manager, Cashier / POS, Inventory Manager and Store Assistant' : 'Read-only access'}</label>
-                ))}
-              </div>
-              <Button disabled={!selectedManager || !delegatedRoles.length || grant.isPending} onClick={() => grant.mutate()}><Users className="mr-2 size-4" />{grant.isPending ? 'Saving…' : 'Grant branch delegation'}</Button>
-            </>
-          ) : currentGrant ? (
-            <div className="rounded-lg bg-muted/50 p-3 text-sm">
-              <p className="font-medium">Delegation active for this branch</p>
-              <p className="mt-1 text-muted-foreground">Allowed positions: {currentGrantRoles.map((r) => r === 'staff' ? 'Department Manager, Cashier / POS, Inventory Manager and Store Assistant' : r === 'viewer' ? 'Read-only access' : r).join('; ')} · Up to {currentGrant.max_invite_uses} registrations · {currentGrant.max_invite_days} days</p>
-            </div>
-          ) : <p className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">No invitation delegation is assigned to your account for this branch. Ask an administrator to grant it.</p>}
-          {isAdmin && !isBranchManager && (delegations.data?.grants ?? []).filter((g: { branch_id: string }) => g.branch_id === selectedBranchId).map((g: { id: string; manager_user_id: string; allowed_role_codes: string[] }) => (
-            <div key={g.id} className="mt-3 flex items-center justify-between gap-3 rounded-lg border p-3 text-sm">
-              <span>{members.find((m) => m.user_id === g.manager_user_id)?.profiles?.full_name || 'Branch Manager'} · {g.allowed_role_codes.map((r) => r === 'staff' ? 'Operational positions' : r === 'viewer' ? 'Read-only access' : r).join(', ')}</span>
-              <Button size="sm" variant="outline" disabled={revokeGrant.isPending} onClick={() => revokeGrant.mutate(g.id)}><Ban className="mr-1 size-3" />Revoke</Button>
-            </div>
-          ))}
-          </div>
-        </section>
-        <details name="team-access-sections" className="team-access-invite-card group rounded-xl border p-4 md:p-5">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold [&::-webkit-details-marker]:hidden"><span className="flex items-center gap-2"><UserPlus className="size-4 text-primary" />Add New Staff</span><span className="flex items-center gap-2 text-xs font-normal text-muted-foreground">Add staff with secure branch access<ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" /></span></summary>
-          <div className="mt-4">
-          <p className="mb-4 text-sm text-muted-foreground">Every invitation is locked to one branch, one email, one Nepal mobile number and one use. The recipient must confirm the email and verify that mobile with Supabase Auth before joining.</p>
-          <label className="mb-3 block text-sm">Branch
-            <select className="mt-1 h-10 w-full rounded-md border bg-background px-3" value={selectedBranchId} onChange={(e) => setBranchId(e.target.value)} disabled={!branches.length}>
-              {branches.map((b) => <option key={b.id} value={b.id}>{b.name} ({b.code})</option>)}
-            </select>
-          </label>
-          {availableTitles.length > 0 && <label className="mb-3 block text-sm">Employee role
-            <select className="mt-1 h-10 w-full rounded-md border bg-background px-3" value={jobTitle} onChange={(e) => setJobTitle(e.target.value as JobTitle)}>
-              {availableTitles.map((t) => <option key={t} value={t}>{titleLabel[t]}</option>)}
-            </select>
-          </label>}
-          <p className="mb-4 text-xs text-muted-foreground">Choose the employee’s primary position. Existing role and permission records are retained; branch access is assigned separately.</p>
-          <label className="mb-3 block text-sm">Invitee email address
-            <input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="email" autoComplete="email" maxLength={254} placeholder="staff@example.com" value={inviteeEmail} onChange={(e) => setInviteeEmail(e.target.value)} />
-          </label>
-          <label className="mb-3 block text-sm">Invitee Nepal mobile number
-            <input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="96 / 97 / 98 series" value={inviteeMobile} onChange={(e) => setInviteeMobile(e.target.value)} />
-          </label>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block text-sm">Link expiry (days)
-              <input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="number" min={1} max={maxAllowedDays} value={effectiveExpiryDays} onChange={(e) => setExpiryDays(Math.max(1, Math.min(Number(e.target.value) || 1, currentGrant?.max_invite_days ?? 30)))} />
-            </label>
-          </div>
-          <label className="my-3 block text-sm">Invitation label (optional)
-            <input className="mt-1 h-10 w-full rounded-md border bg-background px-3" maxLength={120} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Nepalgunj cashier team" />
-          </label>
-          <Button className="w-full" disabled={!selectedBranchId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inviteeEmail.trim()) || !inviteMobileValid || !jobTitle || !availableTitles.includes(jobTitle) || !allowedInviteRoles.includes(inviteRole) || createInvite.isPending} onClick={() => createInvite.mutate()}>
-            <UserPlus className="mr-2 size-4" />{createInvite.isPending ? 'Creating link…' : 'Create invitation link'}
-          </Button>
-          {inviteLink && <div className="mt-3 rounded-lg border p-3">
-            <p className="mb-2 text-sm font-medium">Share this private invitation link</p>
-            <input aria-label="Team invitation link" readOnly className="h-10 w-full rounded-md border bg-background px-2 text-xs" value={inviteLink} />
-            <div className="mt-2 flex gap-2">
-              <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(inviteLink); setMessage('Invitation link copied.'); }}>Copy link</Button>
-              <Button size="sm" variant="outline" onClick={() => { window.open(`https://wa.me/?text=${encodeURIComponent(`Join our team on Sutra: ${inviteLink}`)}`, '_blank', 'noopener,noreferrer'); }}>Share on WhatsApp</Button>
-            </div>
-          </div>}
-          </div>
-        </details>
-      </div>
+      <details className="rounded-lg border px-4 py-3">
+        <summary className="cursor-pointer text-sm font-medium">Branch access</summary>
+        <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[520px] text-left text-sm">
+          <thead><tr className="border-b text-xs text-muted-foreground"><th className="px-3 py-2">Staff Name</th>{branches.map((b) => <th key={b.id} className="px-3 py-2 text-center">{b.name}</th>)}</tr></thead>
+          <tbody className="divide-y">{members.map((m) => {
+            const assignedAuthority = memberRoles.filter((r) => r.userId === m.user_id).reduce((rank, r) => Math.max(rank, r.authorityRank), 0);
+            const effectiveAuthority = Math.max(roleRank[m.role_code] ?? 0, assignedAuthority);
+            const protectedMember = m.user_id === userId || effectiveAuthority >= (isOwner ? 100 : 80);
+            return <tr key={m.user_id}><td className="px-3 py-2">{m.profiles?.full_name || m.user_id.slice(0, 8)}</td>{branches.map((b) => <td key={b.id} className="px-3 py-2 text-center"><input aria-label={`Grant ${b.name} access`} type="checkbox" checked={branchAccess.some((x) => x.user_id === m.user_id && x.branch_id === b.id)} disabled={!isAdmin || isBranchManager || protectedMember || branchAccessMutation.isPending} onChange={(e) => branchAccessMutation.mutate({ userId: m.user_id, branchId: b.id, allowed: e.target.checked })} /></td>)}</tr>;
+          })}</tbody></table></div>
+      </details>
+
+      <details className="rounded-lg border px-4 py-3">
+        <summary className="cursor-pointer text-sm font-medium">Branch delegation</summary>
+        <div className="mt-3">
+          <p className="mb-4 text-sm text-muted-foreground">{isBranchManager ? 'Manage employees in your assigned branch.' : 'Assign a Branch Manager and set the roles they may invite.'}</p>
+          <label className="mb-3 block text-sm">Branch<select className="mt-1 h-10 w-full rounded-md border bg-background px-3" value={selectedBranchId} onChange={(e) => { setBranchId(e.target.value); setManagerUserId(''); }} disabled={!branches.length}>{branches.map((b) => <option key={b.id} value={b.id}>{b.name} ({b.code})</option>)}</select></label>
+          {isAdmin && !isBranchManager ? <>
+            <label className="mb-3 block text-sm">Branch Manager<select className="mt-1 h-10 w-full rounded-md border bg-background px-3" value={managerUserId} onChange={(e) => setManagerUserId(e.target.value)}><option value="">Select a Branch Manager</option>{eligibleManagers.map((m) => <option key={m.user_id} value={m.user_id}>{m.profiles?.full_name || m.user_id.slice(0, 8)}</option>)}</select></label>
+            <div className="mb-4 space-y-2 text-sm">{(['staff','viewer'] as const).map((r) => <label key={r} className="flex items-center gap-2"><input type="checkbox" checked={delegatedRoles.includes(r)} onChange={(e) => setDelegatedRoles((old) => e.target.checked ? [...old,r] : old.filter((x) => x !== r))} />{r === 'staff' ? 'Staff roles' : 'Read-only access'}</label>)}</div>
+            <Button disabled={!selectedManager || !delegatedRoles.length || grant.isPending} onClick={() => grant.mutate()}>{grant.isPending ? 'Saving…' : 'Save delegation'}</Button>
+          </> : currentGrant ? <p className="text-sm">Delegation active for this branch.</p> : <p className="text-sm text-muted-foreground">No delegation assigned.</p>}
+          {isAdmin && !isBranchManager && (delegations.data?.grants ?? []).filter((g: { branch_id: string }) => g.branch_id === selectedBranchId).map((g: { id: string; manager_user_id: string; allowed_role_codes: string[] }) => <div key={g.id} className="mt-3 flex items-center justify-between gap-3 border-t pt-3 text-sm"><span>{members.find((m) => m.user_id === g.manager_user_id)?.profiles?.full_name || 'Branch Manager'}</span><Button size="sm" variant="outline" disabled={revokeGrant.isPending} onClick={() => revokeGrant.mutate(g.id)}>Revoke</Button></div>)}
+        </div>
+      </details>
+
+      <details name="team-access-sections" className="team-access-invite-card group rounded-lg border px-4 py-3">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium [&::-webkit-details-marker]:hidden"><span>Add New Staff</span><ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
+        <div className="mt-4">
+          <label className="mb-3 block text-sm">Branch<select className="mt-1 h-10 w-full rounded-md border bg-background px-3" value={selectedBranchId} onChange={(e) => setBranchId(e.target.value)} disabled={!branches.length}>{branches.map((b) => <option key={b.id} value={b.id}>{b.name} ({b.code})</option>)}</select></label>
+          {availableTitles.length > 0 && <label className="mb-3 block text-sm">Role<select className="mt-1 h-10 w-full rounded-md border bg-background px-3" value={jobTitle} onChange={(e) => setJobTitle(e.target.value as JobTitle)}>{availableTitles.map((t) => <option key={t} value={t}>{titleLabel[t]}</option>)}</select></label>}
+          <label className="mb-3 block text-sm">Email<input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="email" autoComplete="email" maxLength={254} placeholder="staff@example.com" value={inviteeEmail} onChange={(e) => setInviteeEmail(e.target.value)} /></label>
+          <label className="mb-3 block text-sm">Mobile number<input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="96 / 97 / 98 series" value={inviteeMobile} onChange={(e) => setInviteeMobile(e.target.value)} /></label>
+          <label className="mb-3 block text-sm">Link expiry (days)<input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="number" min={1} max={maxAllowedDays} value={effectiveExpiryDays} onChange={(e) => setExpiryDays(Math.max(1, Math.min(Number(e.target.value) || 1, currentGrant?.max_invite_days ?? 30)))} /></label>
+          <Button className="w-full" disabled={!selectedBranchId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inviteeEmail.trim()) || !inviteMobileValid || !jobTitle || !availableTitles.includes(jobTitle) || !allowedInviteRoles.includes(inviteRole) || createInvite.isPending} onClick={() => createInvite.mutate()}><UserPlus className="mr-2 size-4" />{createInvite.isPending ? 'Creating…' : 'Add Staff'}</Button>
+          {inviteLink && <div className="mt-3 rounded-lg border p-3"><p className="mb-2 text-sm font-medium">Share invitation link</p><input aria-label="Team invitation link" readOnly className="h-10 w-full rounded-md border bg-background px-2 text-xs" value={inviteLink} /><div className="mt-2 flex gap-2"><Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(inviteLink); setMessage('Invitation link copied.'); }}>Copy link</Button><Button size="sm" variant="outline" onClick={() => { window.open(`https://wa.me/?text=${encodeURIComponent(`Join our team on Sutra: ${inviteLink}`)}`, '_blank', 'noopener,noreferrer'); }}>Share on WhatsApp</Button></div></div>}
+        </div>
+      </details>
 
       {message && <p role="status" className="border-l-2 border-primary pl-3 text-sm">{message}</p>}
 
