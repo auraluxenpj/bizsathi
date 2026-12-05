@@ -56,7 +56,7 @@ LANGUAGE plpgsql
 SET search_path = public
 AS $
 BEGIN
-  IF auth.uid() IS NOT NULL AND (
+  IF current_user IN ('authenticated','anon') AND (
     NEW.profile_status IS DISTINCT FROM 'draft'
     OR NEW.onboarding_status IS DISTINCT FROM 'draft'
     OR NEW.confirmed_by IS NOT NULL OR NEW.confirmed_at IS NOT NULL
