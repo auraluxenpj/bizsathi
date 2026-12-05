@@ -87,5 +87,5 @@ export const createHrmDraftEmployeeInvitation = createServerFn({ method: 'POST' 
       if (error?.code === '42501') throw new Error('Your HR or invitation authority could not be verified.');
       throw new Error(error?.message || 'Employee invitation could not be created. Confirm that the employee has a branch, joining date, email, mobile number and position.');
     }
-    return { invitationId: invitationId as string, token, path: `/join#token=${token}`, expiresAt };
+    return { invitationId: invitationId as string, token, path: `/join#token=${token}` };
   });
