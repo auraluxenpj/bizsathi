@@ -6,7 +6,7 @@ type ReceiptLine = { id: string; name: string; quantity: number; price: number; 
 export function CheckoutReceipt({ businessId, business, branch, reference, name, mobile, lines, total, tax, paid, loyalty }: {
   businessId?:string; business: string; branch: string; reference: string; name?:string; mobile: string; lines: ReceiptLine[]; total: number; tax: number; paid: number; loyalty?: { points: number; discount: number; remaining: number } | undefined;
 }) {
-  return <article aria-label="Receipt preview" className="mx-auto w-full max-w-sm border bg-card p-5 text-sm">
+  return <article aria-label="Receipt preview" className="checkout-receipt mx-auto w-full max-w-sm border bg-card p-5 text-sm">
     <header className="border-b border-dashed pb-4 text-center">
       <img src="/brand/auraluxe-invoice-logo.jpg" alt="AURALUXE logo" width="400" height="400" loading="eager" decoding="sync" className="mx-auto mb-2 h-auto w-28 max-w-full object-contain mix-blend-multiply [filter:brightness(1.06)_contrast(1.08)]" />
       <h3 className="break-words text-lg font-semibold">AURALUXE</h3>
