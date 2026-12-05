@@ -129,7 +129,7 @@ describe('Team Access hierarchy panel', () => {
     </QueryClientProvider>);
 
     fireEvent.click(screen.getByText('Branch delegation'));
-    await waitFor(() => expect(screen.getByText('Delegation active for this branch')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/Delegation active for this branch\./)).toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: 'Add New Staff' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Department Manager' })).toBeInTheDocument());
     expect(screen.queryByRole('button', { name: 'Manager' })).not.toBeInTheDocument();
