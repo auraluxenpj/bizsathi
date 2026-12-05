@@ -60,7 +60,7 @@ BEGIN
   END IF;
 
   SELECT * INTO d FROM public.hr_employee_drafts WHERE id=_draft_id FOR UPDATE;
-  IF d.id IS NULL OR d.onboarding_status NOT IN ('draft','revoked') OR d.profile_status='archived' THEN
+  IF d.id IS NULL OR d.onboarding_status NOT IN ('draft','revoked','invited') OR d.profile_status='archived' THEN
     RAISE EXCEPTION 'This draft is not available for confirmation and invitation';
   END IF;
   IF d.branch_id IS NULL OR d.joining_date IS NULL OR d.email IS NULL OR d.phone IS NULL OR d.job_title IS NULL THEN
@@ -75,13 +75,10 @@ BEGIN
   IF public.job_title_role(d.job_title) IS NULL THEN
     RAISE EXCEPTION 'The selected employee position is not supported for application access';
   END IF;
-  IF EXISTS (
-    SELECT 1 FROM public.team_invitations i
-    WHERE i.hr_employee_draft_id=d.id AND i.revoked_at IS NULL
-      AND i.expires_at>now() AND i.use_count<i.max_uses
-  ) THEN
-    RAISE EXCEPTION 'An active invitation already exists for this employee';
-  END IF;
+  -- Reissuing is allowed only while the prior invitation remains unused; revoke it first.
+  UPDATE public.team_invitations
+    SET revoked_at=now(),revoked_by=actor
+    WHERE hr_employee_draft_id=d.id AND revoked_at IS NULL AND use_count=0;
   IF EXISTS (
     SELECT 1 FROM public.business_memberships m
     JOIN auth.users u ON u.id=m.user_id
@@ -165,6 +162,8 @@ BEGIN
         jsonb_build_object('reason','existing_membership_or_employee_record','user_id',r.accepted_user_id));
       CONTINUE;
     END IF;
+
+    UPDATE public.profiles SET full_name=r.full_name,updated_at=now() WHERE id=r.accepted_user_id;
 
     INSERT INTO public.business_memberships(business_id,user_id,role_code,status,invited_by,job_title)
     VALUES (r.business_id,r.accepted_user_id,r.role_code,'active',r.invited_by,r.job_title);
