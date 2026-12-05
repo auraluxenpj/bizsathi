@@ -40,7 +40,7 @@ BEGIN
   INSERT INTO auth.users(id,email,phone,email_confirmed_at,phone_confirmed_at,encrypted_password,raw_user_meta_data,created_at,updated_at)
   VALUES
     (owner_id,'onboarding-owner+'||owner_id||'@example.invalid',NULL,now(),NULL,'owner-test-hash','{}'::jsonb,now(),now()),
-    (employee_id,'new-employee+'||employee_id||'@example.invalid','9841000001',now(),now(),'employee-test-hash','{}'::jsonb,now(),now()),
+    (employee_id,'new-employee+'||employee_id||'@example.invalid',NULL,now(),NULL,'employee-test-hash','{}'::jsonb,now(),now()),
     (no_password_id,'no-password+'||no_password_id||'@example.invalid','9841000002',now(),now(),'','{}'::jsonb,now(),now());
 
   INSERT INTO public.businesses(id,name,created_by)
@@ -112,10 +112,10 @@ BEGIN
   ASSERT EXISTS (SELECT 1 FROM public.team_invitations WHERE id=invite_id AND revoked_at IS NOT NULL),
     'reissuing an unused invitation revokes the old link';
 
-  -- The invited employee accepts with verified contacts and a password.
+  -- HR employee accepts with a verified email and password; no mobile number or SMS verification is required.
   SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claims',json_build_object('sub',employee_id,'role','authenticated')::text,true);
-  ASSERT public.accept_hr_employee_invitation(repeat('c',64))=v_business_id,'verified employee accepts the latest HR invitation';
+  ASSERT public.accept_hr_employee_invitation(repeat('c',64))=v_business_id,'email-verified employee accepts the latest HR invitation without SMS';
   SELECT onboarding_status,joining_date INTO v_status,v_joining_date
     FROM public.hr_get_my_onboarding_status();
   ASSERT v_status='accepted' AND v_joining_date=current_date+2,'future joining date remains scheduled';
