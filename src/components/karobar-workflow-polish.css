@@ -1328,3 +1328,125 @@
   .app-workspace .products-report-panel { padding: .8rem; }
   .app-workspace .products-editor-form { padding: .8rem; }
 }
+
+
+/* Stock ledger: compact Karobar-style stock controls and movement history.
+   Presentation only; balances, stock posting, approvals and exports are unchanged. */
+.app-workspace .stock-ledger-toolbar {
+  align-items: end;
+  gap: .75rem;
+  padding: .85rem 0 1rem;
+  border-bottom: 1px solid #EEEAF0;
+}
+.app-workspace .stock-ledger-toolbar label {
+  color: #625D66;
+  font-size: .8rem;
+  font-weight: 500;
+}
+.app-workspace .stock-ledger-toolbar select {
+  min-height: 2.5rem;
+  border-color: #E7E2E9;
+  border-radius: 7px;
+  background: #FFFFFF;
+}
+.app-workspace .stock-ledger-toolbar button,
+.app-workspace .stock-movement-form button {
+  min-height: 2.4rem;
+  border-radius: 7px;
+  font-size: .82rem;
+}
+.app-workspace .stock-movement-form {
+  padding: 1rem;
+  border: 1px solid #EEEAF0;
+  border-radius: 10px;
+  background: #FFFFFF;
+}
+.app-workspace .stock-movement-form h2 {
+  color: #29252E;
+  font-size: .95rem;
+  font-weight: 600;
+}
+.app-workspace .stock-movement-form label {
+  min-width: 0;
+  color: #625D66;
+  font-size: .8rem;
+  font-weight: 500;
+}
+.app-workspace .stock-movement-form :where(input, select) {
+  min-height: 2.5rem;
+  border-color: #E8E4EA;
+  border-radius: 7px;
+  background: #FFFFFF;
+}
+.app-workspace .stock-on-hand-panel {
+  padding: 1rem 0;
+  border-color: #EEEAF0;
+}
+.app-workspace .stock-on-hand-panel h2,
+.app-workspace .stock-movement-history h2 {
+  color: #29252E;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.app-workspace .stock-on-hand-table,
+.app-workspace .stock-movement-history > div {
+  overflow: hidden;
+  border: 1px solid #EEEAF0;
+  border-radius: 9px;
+  background: #FFFFFF;
+}
+.app-workspace .stock-on-hand-table table { border-collapse: separate; border-spacing: 0; }
+.app-workspace .stock-on-hand-table thead { background: #FBF9FB; }
+.app-workspace .stock-on-hand-table th {
+  padding: .75rem .85rem;
+  color: #6F6A73;
+  font-size: .72rem;
+  font-weight: 600;
+}
+.app-workspace .stock-on-hand-table td {
+  padding: .75rem .85rem;
+  border-color: #F0EDF1;
+  color: #39343D;
+  font-size: .82rem;
+}
+.app-workspace .stock-movement-history { padding-top: 1.5rem; }
+.app-workspace .stock-movement-history > div { margin-top: .75rem; }
+.app-workspace .stock-movement-row {
+  padding: .8rem 1rem;
+  border-color: #F0EDF1;
+  transition: background-color .14s ease;
+}
+.app-workspace .stock-movement-row:hover { background: #F8FCFA; }
+.app-workspace .stock-movement-row h3 { color: #29252E; font-weight: 600; }
+.dark .app-workspace .stock-ledger-toolbar { border-color: #39343D; }
+.dark .app-workspace .stock-ledger-toolbar label,
+.dark .app-workspace .stock-movement-form label { color: #B7B0BA; }
+.dark .app-workspace .stock-ledger-toolbar select,
+.dark .app-workspace .stock-movement-form :where(input, select) {
+  border-color: #49424E;
+  background: #211E25;
+  color: #F2EFF3;
+}
+.dark .app-workspace .stock-movement-form,
+.dark .app-workspace .stock-on-hand-table,
+.dark .app-workspace .stock-movement-history > div {
+  border-color: #39343D;
+  background: #211E25;
+}
+.dark .app-workspace .stock-movement-form h2,
+.dark .app-workspace .stock-on-hand-panel h2,
+.dark .app-workspace .stock-movement-history h2,
+.dark .app-workspace .stock-movement-row h3 { color: #F2EFF3; }
+.dark .app-workspace .stock-on-hand-panel { border-color: #39343D; }
+.dark .app-workspace .stock-on-hand-table thead { background: #29252E; }
+.dark .app-workspace .stock-on-hand-table th { color: #B7B0BA; }
+.dark .app-workspace .stock-on-hand-table td,
+.dark .app-workspace .stock-movement-row { border-color: #39343D; color: #E8E3E9; }
+.dark .app-workspace .stock-movement-row:hover { background: #252F2A; }
+@media (max-width: 767px) {
+  .app-workspace .stock-ledger-toolbar { align-items: stretch; }
+  .app-workspace .stock-ledger-toolbar > div:last-child { width: 100%; }
+  .app-workspace .stock-ledger-toolbar > div:last-child button { flex: 1 1 auto; }
+  .app-workspace .stock-movement-form { padding: .85rem; }
+  .app-workspace .stock-movement-row { gap: .6rem; padding: .8rem .75rem; }
+}
