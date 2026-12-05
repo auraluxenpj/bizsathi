@@ -329,7 +329,7 @@ DECLARE
   d public.hr_employee_drafts;
 BEGIN
   IF actor IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
-  SELECT email,email_confirmed_at,phone_confirmed_at,phone,encrypted_password
+  SELECT email,email_confirmed_at,encrypted_password
     INTO au FROM auth.users WHERE id=actor;
 
   SELECT * INTO i FROM public.team_invitations WHERE token_hash=_token_hash FOR UPDATE;
@@ -341,13 +341,11 @@ BEGIN
     RAISE EXCEPTION 'This is not an HR employee invitation' USING ERRCODE='P0002';
   END IF;
 
-  mobile := public.normalize_member_mobile(au.phone);
-  IF au.email_confirmed_at IS NULL OR au.phone_confirmed_at IS NULL OR mobile IS NULL
-     OR COALESCE(au.encrypted_password,'')='' THEN
-    RAISE EXCEPTION 'Verify your email and mobile number and set a password before accepting' USING ERRCODE='42501';
+  IF au.email_confirmed_at IS NULL OR COALESCE(au.encrypted_password,'')='' THEN
+    RAISE EXCEPTION 'Verify your email and set a password before accepting' USING ERRCODE='42501';
   END IF;
   IF i.invitee_email IS NULL OR lower(au.email) IS DISTINCT FROM i.invitee_email
-     OR i.invitee_mobile IS NULL OR mobile IS DISTINCT FROM i.invitee_mobile THEN
+     OR i.invitee_mobile IS NULL THEN
     RAISE EXCEPTION 'Invitation unavailable for this account' USING ERRCODE='42501';
   END IF;
   IF EXISTS (SELECT 1 FROM public.team_invitation_uses WHERE invitation_id=i.id AND user_id=actor) THEN
@@ -392,20 +390,13 @@ BEGIN
     RAISE EXCEPTION 'An existing business account must be reviewed by HR before this invitation can be accepted' USING ERRCODE='42501';
   END IF;
 
-  BEGIN
-    UPDATE public.profiles SET phone=mobile
-    WHERE id=actor AND phone IS DISTINCT FROM mobile;
-  EXCEPTION WHEN unique_violation THEN
-    RAISE EXCEPTION 'This mobile number is already registered' USING ERRCODE='42501';
-  END;
-
   UPDATE public.hr_employee_drafts
     SET onboarding_status='accepted',accepted_user_id=actor,accepted_at=now(),updated_at=now()
   WHERE id=d.id;
 
   INSERT INTO public.team_invitation_uses
     (invitation_id,business_id,user_id,email_verified_at,phone_verified_at)
-  VALUES(i.id,i.business_id,actor,au.email_confirmed_at,au.phone_confirmed_at);
+  VALUES(i.id,i.business_id,actor,au.email_confirmed_at,NULL);
   UPDATE public.team_invitations SET use_count=use_count+1 WHERE id=i.id;
 
   INSERT INTO public.audit_logs(business_id,actor_id,action,entity_table,entity_id,new_data)
