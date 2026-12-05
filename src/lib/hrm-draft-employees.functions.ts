@@ -59,8 +59,7 @@ export const createHrmDraftEmployee = createServerFn({ method: 'POST' })
       job_title: data.jobTitle, authority_role_code: data.authorityRoleCode, employment_type: data.employmentType,
       department: data.department || null, designation: data.designation || null,
       joining_date: data.joiningDate || null, email: data.email || null, phone: data.phone || null,
-      responsibilities: data.responsibilities ?? [], profile_status: 'draft',
-      onboarding_status: 'draft', created_by: context.userId,
+      responsibilities: data.responsibilities ?? [], created_by: context.userId,
     }).select('id').single();
     if (error || !row) {
       if (error?.code === '23505') throw new Error('This employee number is already used in this business. Choose a different number.');
