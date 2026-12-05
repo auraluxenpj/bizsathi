@@ -84,7 +84,7 @@ const groups: { title: string; description: string; items: Item[] }[] = [
 
 function ReportCard({ item }: { item: Item }) {
   const search = route.useSearch();
-  const cls = 'report-link-card group flex min-h-[6rem] items-start gap-3 rounded-xl border bg-card px-4 py-4 text-sm shadow-sm transition-colors hover:border-primary/40 hover:bg-secondary/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring';
+  const cls = 'report-link-card reports-hub-card group flex min-h-[6rem] items-start gap-3 rounded-xl border bg-card px-4 py-4 text-sm shadow-sm transition-colors hover:border-primary/40 hover:bg-secondary/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring';
   const inner = (
     <>
       <item.icon className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
@@ -116,7 +116,7 @@ export function ReportsHub() {
 
   return (
     <main className="reports-hub mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 md:py-7 lg:px-8">
-      <header className="reports-heading flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-4 shadow-sm sm:px-5">
+      <header className="reports-heading reports-hub-header flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-4 shadow-sm sm:px-5">
         <div>
           <p className="text-[11px] font-semibold tracking-[.12em] text-primary">SUTRA BY AURALUXE</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight">Reports</h1>
@@ -124,7 +124,7 @@ export function ReportsHub() {
         </div>
         <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary">Reports centre</span>
       </header>
-      <section aria-label="Report guide" className="mt-4 rounded-xl border bg-card p-4 shadow-sm">
+      <section aria-label="Report guide" className="reports-guide mt-4 rounded-xl border bg-card p-4 shadow-sm">
         <h2 className="text-sm font-semibold">Quick guide · read reports with confidence</h2>
         <div className="mt-3 grid gap-3 text-xs leading-5 text-muted-foreground sm:grid-cols-2 lg:grid-cols-4">
           <p><strong className="text-foreground">Sales</strong><br/>Value of confirmed bills, less sales returns. It is not the same as money collected.</p>
@@ -134,7 +134,7 @@ export function ReportsHub() {
         </div>
         <p className="mt-3 text-xs text-muted-foreground">Reports use confirmed records. Where opening balances or product costs are not verified, BizSathi will show a warning instead of guessing.</p>
       </section>
-      <div className="reports-filters mt-4 grid grid-cols-1 gap-4 rounded-xl border bg-card p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+      <div className="reports-filters reports-hub-filters mt-4 grid grid-cols-1 gap-4 rounded-xl border bg-card p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
         <ReportRangeFilters
           branch={search.branch ?? 'all'}
           from={search.from ?? '2000-01-01'}
@@ -144,8 +144,8 @@ export function ReportsHub() {
         />
       </div>
       {groups.map(group => (
-        <section className="report-group mt-7" key={group.title}>
-          <div className="mb-3">
+        <section className="report-group reports-hub-group mt-7" key={group.title}>
+          <div className="reports-hub-group-heading mb-3">
             <h2 className="text-base font-semibold tracking-tight text-foreground">{group.title}</h2>
             <p className="mt-1 text-xs text-muted-foreground">{group.description}</p>
           </div>
