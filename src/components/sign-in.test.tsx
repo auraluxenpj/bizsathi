@@ -63,6 +63,7 @@ describe("SignIn email OTP", () => {
     vi.clearAllMocks();
     authMocks.getUser.mockResolvedValue({ data: { user: null } });
     authMocks.signInWithOtp.mockResolvedValue({ data: { user: null, session: null }, error: null });
+    authMocks.verifyOtp.mockResolvedValue({ data: { user: { id: "user-1" }, session: { access_token: "access-token" } }, error: null });
     sessionStorage.clear();
   });
 
@@ -114,7 +115,7 @@ describe("SignIn email OTP", () => {
     );
 
     fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "owner@example.com" } });
-    fireEvent.click(screen.getByRole("button", { name: "Email me a sign-in link" }));
+    fireEvent.click(screen.getByRole("button", { name: "Email me a one-time code" }));
 
     await waitFor(() => {
       expect(authMocks.signInWithOtp).toHaveBeenCalledWith({
@@ -126,6 +127,9 @@ describe("SignIn email OTP", () => {
       });
     });
     expect(screen.getByRole("status")).toHaveTextContent("one-time sign-in code");
+    fireEvent.change(await screen.findByLabelText("One-time code"), { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Verify code & continue" }));
+    await waitFor(() => expect(authMocks.verifyOtp).toHaveBeenCalledWith({ email: "owner@example.com", token: "123456", type: "email" }));
   });
 });
 
@@ -137,6 +141,20 @@ describe("SignIn mobile password", () => {
     authMocks.setSession.mockResolvedValue({ data: { session: {} }, error: null });
     mobileMocks.signInWithMobile.mockResolvedValue({ access_token: "access-token", refresh_token: "refresh-token" });
     sessionStorage.clear();
+  });
+
+  it("authenticates with Employee ID and password", async () => {
+    mobileMocks.signInWithEmployeeId.mockResolvedValue({ access_token: "employee-access", refresh_token: "employee-refresh" });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={queryClient}><SignIn /></QueryClientProvider>);
+    fireEvent.click(await screen.findByRole("button", { name: "Employee ID" }));
+    fireEvent.change(screen.getByLabelText("Employee ID"), { target: { value: "ALEMP0001" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "StrongPass123" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in securely" }));
+    await waitFor(() => {
+      expect(mobileMocks.signInWithEmployeeId).toHaveBeenCalledWith({ data: { employeeId: "ALEMP0001", password: "StrongPass123" } });
+      expect(authMocks.setSession).toHaveBeenCalledWith({ access_token: "employee-access", refresh_token: "employee-refresh" });
+    });
   });
 
   it("authenticates by mobile number and password using the server function", async () => {
