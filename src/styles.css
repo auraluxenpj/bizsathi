@@ -2098,3 +2098,49 @@ nav[aria-label="Mobile navigation"] a[aria-current="page"] {
 .pos-billing-checkout :where(button, input, select):focus-visible {
   outline-color: var(--ring) !important;
 }
+
+
+/* Sky-blue edge-to-edge chrome: app header, footer, mobile tabs and POS bars.
+   Also colours the browser safe-area backdrop to match the Android app chrome. */
+:root {
+  --app-sky: #38BDF8;
+  --app-sky-border: #0EA5E9;
+  --app-sky-ink: #082F49;
+}
+html, body, #root {
+  background-color: var(--app-sky) !important;
+}
+.app-topbar,
+.mobile-tab-bar,
+nav[aria-label="Mobile navigation"],
+nav[aria-label="Main"],
+.pos-billing-checkout .pos-checkout-footer,
+.pos-billing-checkout > div.fixed {
+  background: var(--app-sky) !important;
+  color: var(--app-sky-ink) !important;
+  border-color: var(--app-sky-border) !important;
+}
+.app-topbar :where(button, a, svg, span),
+.mobile-tab-bar :where(a, svg),
+nav[aria-label="Mobile navigation"] :where(a, svg),
+nav[aria-label="Main"] :where(a, svg) {
+  color: var(--app-sky-ink);
+}
+.mobile-tab-bar a[aria-current="page"],
+nav[aria-label="Mobile navigation"] a[aria-current="page"],
+nav[aria-label="Main"] a[aria-current="page"],
+.app-sidebar a[aria-current="page"] {
+  background: rgb(255 255 255 / 42%) !important;
+  color: #075985 !important;
+}
+.mobile-tab-bar a[aria-current="page"] > span,
+nav[aria-label="Main"] a[aria-current="page"] > span {
+  background: #075985 !important;
+}
+.pos-billing-checkout .pos-checkout-footer {
+  box-shadow: 0 -8px 24px rgb(8 47 73 / 12%) !important;
+  backdrop-filter: blur(14px);
+}
+@media (display-mode: standalone) {
+  html, body { background-color: var(--app-sky) !important; }
+}
