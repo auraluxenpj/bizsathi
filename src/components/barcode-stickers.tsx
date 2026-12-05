@@ -37,7 +37,7 @@ function fitPdfText(doc:jsPDF,text:string,maxWidth:number,fontSize:number,minFon
 function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
   const f=labelFormats[format];
   const doc=new jsPDF({orientation:'portrait',unit:'mm',format:[f.pageWidth,f.pageHeight],compress:true});
-  const drawLabel=(product:LabelProduct,x:number,y:number,firstRow=false,lastRow=false)=>{
+  const drawLabel=(product:LabelProduct,x:number,y:number,rowIndex:number)=>{
     const inset=2;
     const barcodeCanvas=document.createElement('canvas');
     JsBarcode(barcodeCanvas,stickerValue(product),{format:'CODE128',displayValue:false,height:90,width:2,margin:0,background:'#FFF9F0'});
@@ -56,12 +56,14 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     // top/bottom bands for the edge rows, then fit the barcode into the remaining
     // vertical space so its metadata never collides with the selling-price chip.
     const edgeFormat=format==='a4-40'||format==='a4-48';
-    const firstRowOffset=edgeFormat&&firstRow?4.4:0;
-    const lastRowOffset=edgeFormat&&lastRow?4:0;
-    const priceY=y+f.height-4.3-lastRowOffset;
+    // Keep the already-correct middle rows untouched. Add small, format-aware
+    // safety offsets only to the rows identified in the user's printed sheet.
+    const topRowOffset=edgeFormat&&rowIndex===0?4.4:edgeFormat&&rowIndex<=2?1.4:0;
+    const bottomRowOffset=edgeFormat&&rowIndex===f.rows-1?4:edgeFormat&&rowIndex>=f.rows-3?1.4:0;
+    const priceY=y+f.height-4.3-bottomRowOffset;
     const priceChipTop=priceY-3.15;
-    const barcodeY=y+4.2+firstRowOffset;
-    const maxBarcodeHeight=lastRowOffset||firstRowOffset
+    const barcodeY=y+4.2+topRowOffset;
+    const maxBarcodeHeight=topRowOffset||bottomRowOffset
       ? Math.max(5.2,priceChipTop-barcodeY-2.8)
       : baseBarcodeHeight;
     const barcodeHeight=Math.min(baseBarcodeHeight,maxBarcodeHeight);
@@ -71,12 +73,12 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     const name=fitPdfText(doc,product.name,f.width-inset*2,nameFont,4.5);
     // Keep the first-row product title below the printer's top unprintable band.
     // Barcode and metadata move with it as one content group to preserve spacing.
-    doc.text(name,x+f.width/2,y+3.7+firstRowOffset,{align:'center'});
+    doc.text(name,x+f.width/2,y+3.7+topRowOffset,{align:'center'});
     doc.addImage(barcodeCanvas.toDataURL('image/png'),'PNG',barcodeX,barcodeY,barcodeWidth,barcodeHeight,undefined,'FAST');
 
     // Place the model/SKU line directly below the barcode and anchor the price row
     // to the bottom of each physical sticker so it cannot drift beyond short 48-up labels.
-    const barcodeBottom=y+4.2+firstRowOffset+barcodeHeight;
+    const barcodeBottom=barcodeY+barcodeHeight;
     const metaY=barcodeBottom+1.8;
     doc.setFont('helvetica','normal');
     const metaText=product.modelCode? `Model: ${product.modelCode}   SKU: ${product.sku}` : `SKU: ${product.sku}`;
@@ -146,7 +148,7 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
       const row=Math.floor(slot/f.columns);
       const x=f.left+column*(f.width+f.gap);
       const y=f.top+row*f.height;
-      drawLabel(product,x,y,row===0,row===f.rows-1);
+      drawLabel(product,x,y,row);
     });
   });
   return doc;
