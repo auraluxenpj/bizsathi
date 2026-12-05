@@ -1450,3 +1450,92 @@
   .app-workspace .stock-movement-form { padding: .85rem; }
   .app-workspace .stock-movement-row { gap: .6rem; padding: .8rem .75rem; }
 }
+
+
+/* Physical count reconciliation: clear upload, result metrics and review hierarchy.
+   Read-only presentation; CSV parsing, matching and stock ledger remain unchanged. */
+.app-workspace .physical-count-panel {
+  margin-top: 1.25rem;
+  padding: 1.1rem;
+  border-color: #EEEAF0;
+  border-radius: 10px;
+  background: #FFFFFF;
+  box-shadow: none;
+}
+.app-workspace .physical-count-heading { align-items: center; gap: .85rem; }
+.app-workspace .physical-count-heading h2 { color: #29252E; font-size: 1rem; font-weight: 600; }
+.app-workspace .physical-count-heading p { color: #77717B; font-size: .8rem; line-height: 1.5; }
+.app-workspace .physical-count-upload {
+  border-color: #DCD6DF;
+  border-radius: 9px;
+  background: #FBF9FB;
+}
+.app-workspace .physical-count-upload label { border-radius: 7px; }
+.app-workspace .physical-count-upload p { color: #77717B; line-height: 1.5; }
+.app-workspace .physical-count-summary { gap: .65rem; }
+.app-workspace .physical-count-metric {
+  min-width: 0;
+  padding: .85rem .95rem;
+  border: 1px solid #EEEAF0;
+  border-radius: 8px;
+  background: #F8F7F8;
+}
+.app-workspace .physical-count-metric p:first-child { color: #77717B; font-size: .72rem; }
+.app-workspace .physical-count-metric p:last-child { color: #29252E; font-size: 1.45rem; }
+.app-workspace .physical-count-status {
+  align-items: flex-start;
+  border-color: #DDECE5;
+  border-radius: 8px;
+  background: #F5FBF8;
+  color: #39343D;
+  line-height: 1.5;
+}
+.app-workspace .physical-count-table {
+  border: 1px solid #EEEAF0;
+  border-radius: 9px;
+  background: #FFFFFF;
+}
+.app-workspace .physical-count-table table { border-collapse: separate; border-spacing: 0; }
+.app-workspace .physical-count-table thead { background: #FBF9FB; }
+.app-workspace .physical-count-table th {
+  padding: .7rem .8rem;
+  color: #6F6A73;
+  font-size: .72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.app-workspace .physical-count-table td {
+  padding: .7rem .8rem;
+  border-color: #F0EDF1;
+  color: #39343D;
+  font-size: .8rem;
+}
+.app-workspace .physical-count-issues > div > div {
+  border-color: #EEEAF0;
+  border-radius: 8px;
+  background: #FFFFFF;
+}
+.dark .app-workspace .physical-count-panel,
+.dark .app-workspace .physical-count-table,
+.dark .app-workspace .physical-count-issues > div > div {
+  border-color: #39343D;
+  background: #211E25;
+}
+.dark .app-workspace .physical-count-heading h2,
+.dark .app-workspace .physical-count-metric p:last-child { color: #F2EFF3; }
+.dark .app-workspace .physical-count-heading p,
+.dark .app-workspace .physical-count-upload p,
+.dark .app-workspace .physical-count-metric p:first-child { color: #B7B0BA; }
+.dark .app-workspace .physical-count-upload { border-color: #49424E; background: #29252E; }
+.dark .app-workspace .physical-count-metric { border-color: #39343D; background: #29252E; }
+.dark .app-workspace .physical-count-status { border-color: #365345; background: #202E27; color: #E8E3E9; }
+.dark .app-workspace .physical-count-table thead { background: #29252E; }
+.dark .app-workspace .physical-count-table th { color: #B7B0BA; }
+.dark .app-workspace .physical-count-table td { border-color: #39343D; color: #E8E3E9; }
+@media (max-width: 639px) {
+  .app-workspace .physical-count-panel { padding: .85rem; }
+  .app-workspace .physical-count-summary { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .app-workspace .physical-count-metric:last-child { grid-column: 1 / -1; }
+  .app-workspace .physical-count-upload { padding: .8rem; }
+  .app-workspace .physical-count-heading { align-items: flex-start; }
+}
