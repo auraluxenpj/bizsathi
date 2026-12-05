@@ -2532,3 +2532,105 @@
   .app-workspace .hrm-tabs-list [role="tab"] { flex: 1 1 auto; padding-inline: .55rem; font-size: .78rem; }
   .app-workspace .hrm-summary-card { padding: .85rem; }
 }
+
+
+/* Vehicle Management workspace: align the business tools screen with the Karobar visual system. */
+.app-workspace .vehicle-workspace { color: #242129; }
+.app-workspace .vehicle-header {
+  align-items: center;
+  padding: .35rem 0 1.1rem;
+  border-bottom: 1px solid #EEEAF0;
+}
+.app-workspace .vehicle-header h1 {
+  font-size: clamp(1.55rem, 2.5vw, 2rem);
+  line-height: 1.2;
+}
+.app-workspace .vehicle-summary { gap: .8rem; }
+.app-workspace .vehicle-summary-card,
+.app-workspace .vehicle-period-card,
+.app-workspace .vehicle-section-card {
+  min-width: 0;
+  border-color: #EEEAF0;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 7px 22px -21px rgb(36 33 41 / 24%);
+}
+.app-workspace .vehicle-summary-card {
+  background: linear-gradient(145deg, #fff 0%, #F8FBF9 100%);
+}
+.app-workspace .vehicle-summary-card > div { gap: .65rem; }
+.app-workspace .vehicle-summary-card p.text-xl { color: #168C68; }
+.app-workspace .vehicle-period-summary { gap: .8rem; }
+.app-workspace .vehicle-period-card [data-slot="card-header"] { padding-bottom: .65rem; }
+.app-workspace .vehicle-period-card [data-slot="card-content"] { padding-top: .2rem; }
+.app-workspace .vehicle-tabs-list {
+  display: flex;
+  min-height: 46px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #EEEAF0;
+  border-radius: 11px;
+  background: #F8F7F8;
+}
+.app-workspace .vehicle-tabs-list [role="tab"] {
+  min-height: 36px;
+  flex: 1 1 8rem;
+  border-radius: 8px;
+  padding-inline: .9rem;
+  color: #6F6A73;
+  font-size: .84rem;
+}
+.app-workspace .vehicle-tabs-list [role="tab"][data-state="active"] {
+  background: #fff;
+  color: #168C68;
+  box-shadow: 0 1px 3px rgb(36 33 41 / 10%);
+}
+.app-workspace .vehicle-section-card [data-slot="card-header"] {
+  padding: 1rem 1.1rem .65rem;
+}
+.app-workspace .vehicle-section-card [data-slot="card-content"] {
+  padding: .65rem 1.1rem 1.1rem;
+}
+.app-workspace .vehicle-workspace input:not([type="checkbox"]):not([type="radio"]),
+.app-workspace .vehicle-workspace select,
+.app-workspace .vehicle-workspace textarea {
+  min-height: 40px;
+  border-color: #E8E4EA;
+  border-radius: 8px;
+}
+.app-workspace .vehicle-workspace button { border-radius: 8px; }
+.app-workspace .vehicle-workspace button:focus-visible,
+.app-workspace .vehicle-workspace input:focus-visible,
+.app-workspace .vehicle-workspace select:focus-visible,
+.app-workspace .vehicle-workspace textarea:focus-visible {
+  outline: 2px solid #36C39C;
+  outline-offset: 2px;
+}
+.dark .app-workspace .vehicle-summary-card,
+.dark .app-workspace .vehicle-period-card,
+.dark .app-workspace .vehicle-section-card {
+  border-color: #39463F;
+  background: #202B27;
+}
+.dark .app-workspace .vehicle-summary-card p.text-xl { color: #8FE0B9; }
+.dark .app-workspace .vehicle-tabs-list {
+  border-color: #39463F;
+  background: #202B27;
+}
+.dark .app-workspace .vehicle-tabs-list [role="tab"] { color: #C3CEC8; }
+.dark .app-workspace .vehicle-tabs-list [role="tab"][data-state="active"] {
+  background: #2A3B34;
+  color: #73D3AE;
+}
+@media (max-width: 640px) {
+  .app-workspace .vehicle-workspace { padding-inline: .85rem; }
+  .app-workspace .vehicle-header { align-items: flex-start; }
+  .app-workspace .vehicle-summary-card [data-slot="card-content"] { padding: .85rem; }
+  .app-workspace .vehicle-tabs-list [role="tab"] {
+    flex-basis: calc(50% - 4px);
+    padding-inline: .45rem;
+    font-size: .78rem;
+  }
+}
