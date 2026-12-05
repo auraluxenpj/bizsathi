@@ -1586,3 +1586,58 @@
   .app-workspace .stock-correction-action { flex: 1 1 auto; }
   .app-workspace .stock-correction-form { gap: .8rem; }
 }
+
+
+/* Physical count reconciliation: compact, auditable CSV review layout.
+   Presentation only; CSV parsing, comparison, ledger reads and exports are unchanged. */
+.app-workspace .physical-count-panel {
+  border-color: #EEEAF0;
+  border-radius: 10px;
+  background: #FFFFFF;
+  padding: 1.1rem;
+}
+.app-workspace .physical-count-heading h2 { color: #29252E; font-size: 1rem; font-weight: 600; }
+.app-workspace .physical-count-heading p { color: #77717B; line-height: 1.5; }
+.app-workspace .physical-count-upload {
+  border-color: #DCD6DF;
+  border-radius: 9px;
+  background: #FBF9FB;
+}
+.app-workspace .physical-count-upload label { border-radius: 7px; font-weight: 600; }
+.app-workspace .physical-count-summary > div {
+  border: 1px solid #EEEAF0;
+  border-radius: 9px;
+  background: #F8F7F8;
+  padding: .85rem;
+}
+.app-workspace .physical-count-summary > div p:first-child { color: #77717B; font-size: .72rem; }
+.app-workspace .physical-count-summary > div p:last-child { color: #29252E; font-size: 1.35rem; font-weight: 650; }
+.app-workspace .physical-count-notice { border-color: #DDEBE5; border-radius: 8px; background: #F5FAF7; color: #3F6656; }
+.app-workspace .physical-count-results {
+  overflow: hidden;
+  border: 1px solid #EEEAF0;
+  border-radius: 9px;
+  background: #FFFFFF;
+}
+.app-workspace .physical-count-results table { border-collapse: separate; border-spacing: 0; }
+.app-workspace .physical-count-results th { padding: .7rem .8rem; background: #F5F3F5; color: #6F6A73; font-size: .72rem; }
+.app-workspace .physical-count-results td { padding: .7rem .8rem; border-color: #F0EDF1; color: #39343D; font-size: .8rem; }
+.app-workspace .physical-count-issues > div > div { border-color: #EEEAF0; border-radius: 8px; background: #FBF9FB; }
+.dark .app-workspace .physical-count-panel,
+.dark .app-workspace .physical-count-results { border-color: #39343D; background: #211E25; }
+.dark .app-workspace .physical-count-heading h2,
+.dark .app-workspace .physical-count-summary > div p:last-child { color: #F2EFF3; }
+.dark .app-workspace .physical-count-heading p,
+.dark .app-workspace .physical-count-summary > div p:first-child { color: #B7B0BA; }
+.dark .app-workspace .physical-count-upload,
+.dark .app-workspace .physical-count-summary > div,
+.dark .app-workspace .physical-count-issues > div > div { border-color: #39343D; background: #29252E; }
+.dark .app-workspace .physical-count-notice { border-color: #365346; background: #202D27; color: #B9D8C8; }
+.dark .app-workspace .physical-count-results th { background: #29252E; color: #B7B0BA; }
+.dark .app-workspace .physical-count-results td { border-color: #39343D; color: #E8E3E9; }
+@media (max-width: 639px) {
+  .app-workspace .physical-count-panel { padding: .85rem; }
+  .app-workspace .physical-count-heading { align-items: stretch; }
+  .app-workspace .physical-count-heading > button { width: 100%; }
+  .app-workspace .physical-count-upload { padding: .8rem; }
+}
