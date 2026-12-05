@@ -1804,3 +1804,109 @@
   .app-workspace .purchase-orders-toolbar { align-items: stretch; }
   .app-workspace .purchase-orders-toolbar button { flex: 1 1 auto; }
 }
+
+
+/* Bill gallery: compact document-card grid and focused bill details.
+   Presentation only; upload, storage, metadata, delete and access rules are unchanged. */
+.app-workspace .bill-gallery-upload {
+  min-height: 2.75rem;
+  border-radius: 8px;
+  font-size: .86rem;
+  font-weight: 600;
+}
+.app-workspace .bill-gallery-message {
+  border-color: #36C39C;
+  border-radius: 0 7px 7px 0;
+  background: #F3FBF7;
+  padding: .65rem .8rem;
+  color: #267D61;
+}
+.app-workspace .bill-gallery-grid {
+  align-items: stretch;
+  gap: .85rem;
+}
+.app-workspace .bill-gallery-item { min-width: 0; }
+.app-workspace .bill-gallery-card {
+  height: 100%;
+  border-color: #EEEAF0;
+  border-radius: 10px;
+  background: #FFFFFF;
+  box-shadow: none;
+  transition: border-color .14s ease, background-color .14s ease;
+}
+.app-workspace .bill-gallery-card:hover {
+  border-color: #B7E8D5;
+  background: #F8FCFA;
+}
+.app-workspace .bill-gallery-preview {
+  height: clamp(8rem, 19vw, 11rem);
+  overflow: hidden;
+  background: #F5F3F5;
+}
+.app-workspace .bill-gallery-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: .35rem;
+}
+.app-workspace .bill-gallery-caption {
+  display: grid;
+  min-height: 4.2rem;
+  align-content: center;
+  gap: .3rem;
+  padding: .7rem .8rem;
+}
+.app-workspace .bill-gallery-caption > span:first-child {
+  color: #29252E;
+  font-size: .82rem;
+  font-weight: 600;
+}
+.app-workspace .bill-gallery-caption > span:last-child {
+  color: #77717B;
+  font-size: .72rem;
+  font-variant-numeric: tabular-nums;
+}
+.app-workspace .bill-gallery-empty {
+  border-color: #DCD6DF;
+  border-radius: 10px;
+  background: #FBF9FB;
+}
+.app-workspace .bill-gallery-dialog {
+  border-color: #EEEAF0;
+  border-radius: 12px;
+}
+.app-workspace .bill-gallery-meta label {
+  color: #625D66;
+  font-size: .8rem;
+  font-weight: 500;
+}
+.app-workspace .bill-gallery-meta input {
+  min-height: 2.55rem;
+  border-color: #E8E4EA;
+  border-radius: 7px;
+}
+.dark .app-workspace .bill-gallery-message {
+  border-color: #397D65;
+  background: #202D27;
+  color: #B9D8C8;
+}
+.dark .app-workspace .bill-gallery-card,
+.dark .app-workspace .bill-gallery-dialog {
+  border-color: #39343D;
+  background: #211E25;
+}
+.dark .app-workspace .bill-gallery-card:hover { background: #252F2A; }
+.dark .app-workspace .bill-gallery-preview { background: #29252E; }
+.dark .app-workspace .bill-gallery-caption > span:first-child { color: #F2EFF3; }
+.dark .app-workspace .bill-gallery-caption > span:last-child { color: #B7B0BA; }
+.dark .app-workspace .bill-gallery-empty { border-color: #39343D; background: #211E25; }
+.dark .app-workspace .bill-gallery-meta label { color: #B7B0BA; }
+.dark .app-workspace .bill-gallery-meta input { border-color: #49424E; background: #211E25; color: #F2EFF3; }
+@media (max-width: 639px) {
+  .app-workspace .bill-gallery-grid { gap: .65rem; }
+  .app-workspace .bill-gallery-preview { height: 8.5rem; }
+  .app-workspace .bill-gallery-caption { min-height: 3.8rem; padding: .6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-workspace .bill-gallery-card { transition: none; }
+}
