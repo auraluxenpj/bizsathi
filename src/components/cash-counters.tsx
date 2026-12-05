@@ -231,7 +231,7 @@ export function CashCounters({ embedded = false, initialBranch = '' }: { embedde
 
   const content = (
     <>
-      <section className="border-b py-7">
+      <section className="cash-counter-section border-b py-7">
         <h2 className="brand text-xl">Shared branch counter</h2>
         <p className="mt-3 text-sm text-muted-foreground">
           {own ? `Open · ${w.access.data?.branches.find((b) => b.id === own.branch_id)?.name}` : 'No open counter'}
@@ -250,7 +250,7 @@ export function CashCounters({ embedded = false, initialBranch = '' }: { embedde
         ) : null}
         {canWrite && (!own || manager) && (
           <form
-            className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+            className="cash-counter-form mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
             onSubmit={(e) => {
               e.preventDefault();
               if (request) mutation.mutate(request);
@@ -294,7 +294,7 @@ export function CashCounters({ embedded = false, initialBranch = '' }: { embedde
               <Input type="date" disabled={!!request} value={date} onChange={(e) => setDate(e.target.value)} />
             </label>
             {countable && (
-              <fieldset className="sm:col-span-2 xl:col-span-3" disabled={!!request}>
+              <fieldset className="cash-counter-denominations sm:col-span-2 xl:col-span-3" disabled={!!request}>
                 <legend className="text-sm font-medium">Count notes and coins</legend>
                 <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                   {NPR_DENOMINATIONS.map((d) => (
@@ -342,7 +342,7 @@ export function CashCounters({ embedded = false, initialBranch = '' }: { embedde
               />
             </label>
             {kind === 'close' && own && amount !== '' && Number.isFinite(Number(amount)) && (
-              <section aria-label="Closing cash summary" className="sm:col-span-2 xl:col-span-3 rounded-lg border bg-card p-4">
+              <section aria-label="Closing cash summary" className="cash-counter-reconciliation sm:col-span-2 xl:col-span-3 rounded-lg border bg-card p-4">
                 <h3 className="text-sm font-semibold">Closing reconciliation</h3>
                 <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {showExpected && expected !== null ? (
@@ -393,7 +393,7 @@ export function CashCounters({ embedded = false, initialBranch = '' }: { embedde
         )}
       </section>
       <section className="border-b py-7">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="cash-counter-report-heading flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="brand text-xl">Daily cash closing report</h2>
             <p className="mt-1 text-sm text-muted-foreground">Cash activity by counter session, using confirmed counter events and cash payments only.</p>
@@ -452,7 +452,7 @@ export function CashCounters({ embedded = false, initialBranch = '' }: { embedde
           <p className="py-6 text-sm text-muted-foreground">{dailySessions.length ? 'No sessions match the selected filters.' : 'No counter sessions opened on this date.'}</p>
         ) : (
           <>
-            <div role="region" aria-label="Daily cash closing totals" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <div role="region" aria-label="Daily cash closing totals" className="cash-counter-summary mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
               <div className="rounded-lg border bg-card p-3"><p className="text-xs text-muted-foreground">Sessions</p><p className="mt-1 text-xl font-semibold tabular-nums">{visibleDailySessions.length}</p></div>
               <div className="rounded-lg border bg-card p-3"><p className="text-xs text-muted-foreground">Open / closed</p><p className="mt-1 text-xl font-semibold tabular-nums">{dailyTotals.open} / {dailyTotals.closed}</p></div>
               <div className="rounded-lg border bg-card p-3"><p className="text-xs text-muted-foreground">Expected closing total</p><p className="mt-1 font-semibold tabular-nums">{formatNPR(dailyTotals.expected.toString())}</p></div>
@@ -461,7 +461,7 @@ export function CashCounters({ embedded = false, initialBranch = '' }: { embedde
             </div>
             <div className="mt-4 space-y-4">
             {visibleDailySessions.map((session) => (
-              <article key={session.id} className="rounded-xl border bg-card p-4">
+              <article key={session.id} className="cash-counter-session rounded-xl border bg-card p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="font-semibold">{session.branch}</p>
@@ -504,7 +504,7 @@ export function CashCounters({ embedded = false, initialBranch = '' }: { embedde
         ) : (
           <div className="divide-y">
             {events.map((e) => (
-              <article key={e.id} className="flex flex-wrap justify-between gap-3 py-4 text-sm">
+              <article key={e.id} className="cash-counter-history-row flex flex-wrap justify-between gap-3 py-4 text-sm">
                 <div>
                   <p className="font-medium">
                     {HISTORY_LABEL[e.kind as CounterKind] ?? e.kind} · {e.reference}
