@@ -35,7 +35,7 @@ export const startInvitedEmailOtp = createServerFn({ method: 'POST' }).inputVali
   const admin = anyDb(supabaseAdmin);
   const { data: invitation, error: invitationError } = await admin
     .from('team_invitations')
-    .select('id,invitee_email,invitee_mobile,hr_employee_draft_id,expires_at,revoked_at,use_count,max_uses')
+    .select('id,invitee_email,invitee_mobile,hr_employee_draft_id,created_at,expires_at,revoked_at,use_count,max_uses')
     .eq('token_hash', tokenHash)
     .maybeSingle();
   if (invitationError || !invitation || invitation.revoked_at || new Date(invitation.expires_at).getTime() <= Date.now() || invitation.use_count >= invitation.max_uses) {
@@ -59,15 +59,66 @@ export const startInvitedEmailOtp = createServerFn({ method: 'POST' }).inputVali
     mobile = String(draft.phone ?? mobile);
   }
 
-  // Create only the account tied to this valid invitation. Existing accounts are allowed to proceed to OTP.
+  // Provision only an account tied to this valid HR invitation. Supabase rejects OTP
+  // requests for unconfirmed users when public signups are disabled, even when the
+  // user was created by the service role. Mark this invitation-scoped account as
+  // confirmed here; no session or password is issued until the employee proves
+  // mailbox ownership by completing the OTP challenge below.
   const { error: createError } = await supabaseAdmin.auth.admin.createUser({
     email,
-    email_confirm: false,
-    user_metadata: { full_name: fullName, mobile },
+    email_confirm: true,
+    user_metadata: {
+      full_name: fullName,
+      mobile,
+      hr_invitation_id: invitation.id,
+      hr_invitation_provisioned: true,
+    },
   });
-  if (createError && createError.code !== 'email_exists' && createError.status !== 422) {
-    console.error('[Auth] Invitation account provisioning failed:', createError.code ?? createError.status);
-    throw new Error('We could not prepare your employee account. Please contact HR.');
+
+  if (createError) {
+    if (createError.code !== 'email_exists' && createError.status !== 422) {
+      console.error('[Auth] Invitation account provisioning failed:', createError.code ?? createError.status);
+      throw new Error('We could not prepare your employee account. Please contact HR.');
+    }
+
+    // A previous failed attempt may have left an unconfirmed, unused account.
+    // Reuse it only when it is demonstrably tied to this invitation; never
+    // confirm an unrelated account or one that has already signed in.
+    const { data: userPage, error: userLookupError } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    const existingUser = userPage?.users?.find((user) => user.email?.trim().toLowerCase() === email);
+    if (userLookupError || !existingUser) {
+      console.error('[Auth] Invitation account lookup failed:', userLookupError?.message ?? 'user_not_found');
+      throw new Error('We could not prepare your employee account. Please contact HR.');
+    }
+
+    const markedForInvitation = existingUser.user_metadata?.hr_invitation_id === invitation.id
+      && existingUser.user_metadata?.hr_invitation_provisioned === true;
+    const createdForThisInvitation = !existingUser.email_confirmed_at
+      && !existingUser.last_sign_in_at
+      && new Date(existingUser.created_at).getTime() >= new Date(invitation.created_at).getTime()
+      && existingUser.user_metadata?.full_name === fullName
+      && String(existingUser.user_metadata?.mobile ?? '') === mobile;
+
+    if (!existingUser.email_confirmed_at && !markedForInvitation && !createdForThisInvitation) {
+      throw new Error('This email is already associated with an account. Please contact HR.');
+    }
+
+    if (!existingUser.email_confirmed_at) {
+      const { error: confirmError } = await supabaseAdmin.auth.admin.updateUserById(existingUser.id, {
+        email_confirm: true,
+        user_metadata: {
+          ...existingUser.user_metadata,
+          full_name: fullName,
+          mobile,
+          hr_invitation_id: invitation.id,
+          hr_invitation_provisioned: true,
+        },
+      });
+      if (confirmError) {
+        console.error('[Auth] Invitation account confirmation failed:', confirmError.code ?? confirmError.status);
+        throw new Error('We could not prepare your employee account. Please contact HR.');
+      }
+    }
   }
 
   const anon = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
