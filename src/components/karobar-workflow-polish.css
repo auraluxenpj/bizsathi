@@ -2430,3 +2430,105 @@
   .app-workspace .credit-reminder-actions button { min-width: 0; padding-inline: .35rem; font-size: .75rem; }
   .app-workspace .credit-reminder-actions button svg { width: .9rem; height: .9rem; }
 }
+
+
+/* HR & People workspace: compact, readable administration without changing HR workflows. */
+.app-workspace .hrm-workspace { color: #242129; }
+.app-workspace .hrm-header {
+  align-items: center;
+  padding: .35rem 0 1.1rem;
+  border-color: #EEEAF0;
+}
+.app-workspace .hrm-header h1 { font-size: clamp(1.55rem, 2.5vw, 2rem); line-height: 1.2; }
+.app-workspace .hrm-summary { gap: .8rem; }
+.app-workspace .hrm-summary-card {
+  min-width: 0;
+  border-color: #EEEAF0;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #fff 0%, #F8FBF9 100%);
+  box-shadow: 0 7px 22px -21px rgb(36 33 41 / 24%);
+}
+.app-workspace .hrm-summary-card > div { gap: .6rem; }
+.app-workspace .hrm-summary-card > p { margin-top: .65rem; color: #168C68; }
+.dark .app-workspace .hrm-summary-card {
+  border-color: #39463F;
+  background: linear-gradient(145deg, #202C3E 0%, #263A34 100%);
+}
+.app-workspace .hrm-tabs-list {
+  display: flex;
+  min-height: 44px;
+  padding: 4px;
+  border: 1px solid #EEEAF0;
+  border-radius: 11px;
+  background: #F8F7F8;
+}
+.app-workspace .hrm-tabs-list [role="tab"] {
+  min-height: 36px;
+  border-radius: 8px;
+  padding-inline: .9rem;
+  color: #6F6A73;
+  font-size: .85rem;
+}
+.app-workspace .hrm-tabs-list [role="tab"][data-state="active"] {
+  background: #fff;
+  color: #168C68;
+  box-shadow: 0 1px 3px rgb(36 33 41 / 10%);
+}
+.dark .app-workspace .hrm-tabs-list { border-color: #39463F; background: #202B27; }
+.dark .app-workspace .hrm-tabs-list [role="tab"][data-state="active"] { background: #2A3B34; color: #73D3AE; }
+.app-workspace .hrm-workspace section.rounded-xl.border {
+  border-color: #EEEAF0;
+  border-radius: 13px;
+  background-color: #fff;
+  box-shadow: 0 7px 22px -22px rgb(36 33 41 / 24%);
+}
+.dark .app-workspace .hrm-workspace section.rounded-xl.border {
+  border-color: #39463F;
+  background-color: #202B27;
+}
+.app-workspace .hrm-workspace section.rounded-xl.border > .border-b {
+  border-color: #EEEAF0;
+}
+.dark .app-workspace .hrm-workspace section.rounded-xl.border > .border-b { border-color: #39463F; }
+.app-workspace .hrm-workspace fieldset {
+  border-color: #EEEAF0;
+  border-radius: 10px;
+}
+.app-workspace .hrm-workspace input:not([type="checkbox"]):not([type="radio"]),
+.app-workspace .hrm-workspace select,
+.app-workspace .hrm-workspace textarea {
+  min-height: 40px;
+  border-color: #E8E4EA;
+  border-radius: 8px;
+}
+.app-workspace .hrm-workspace input[type="checkbox"] { accent-color: #00B382; }
+.app-workspace .hrm-workspace table { border-collapse: separate; border-spacing: 0; }
+.app-workspace .hrm-workspace table thead { background: #F6F8F6; }
+.dark .app-workspace .hrm-workspace table thead { background: #293831; }
+.app-workspace .hrm-workspace table th {
+  color: #6F6A73;
+  font-size: .72rem;
+  font-weight: 650;
+  letter-spacing: .015em;
+  white-space: nowrap;
+}
+.dark .app-workspace .hrm-workspace table th { color: #C3CEC8; }
+.app-workspace .hrm-workspace table tbody tr { transition: background-color .14s ease; }
+.app-workspace .hrm-workspace table tbody tr:hover { background: #F4FAF6; }
+.dark .app-workspace .hrm-workspace table tbody tr:hover { background: #293B33; }
+.app-workspace .hrm-workspace table td { vertical-align: middle; }
+.app-workspace .hrm-workspace button { border-radius: 8px; }
+.app-workspace .hrm-workspace button:focus-visible,
+.app-workspace .hrm-workspace input:focus-visible,
+.app-workspace .hrm-workspace select:focus-visible,
+.app-workspace .hrm-workspace textarea:focus-visible {
+  outline: 2px solid #36C39C;
+  outline-offset: 2px;
+}
+@media (max-width: 640px) {
+  .app-workspace .hrm-workspace { padding-inline: .85rem; }
+  .app-workspace .hrm-header { align-items: flex-start; }
+  .app-workspace .hrm-tabs-list { gap: 3px; }
+  .app-workspace .hrm-tabs-list [role="tab"] { flex: 1 1 auto; padding-inline: .55rem; font-size: .78rem; }
+  .app-workspace .hrm-summary-card { padding: .85rem; }
+}
