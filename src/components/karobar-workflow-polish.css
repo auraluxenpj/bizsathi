@@ -972,3 +972,85 @@
   .app-workspace .team-access-invite-card { padding: .85rem; }
   .app-workspace .team-access-invite-card > summary { align-items: flex-start; }
 }
+
+
+/* Transactions ledger: compact, calm and easy to scan like Karobar.
+   Layout only; filtering, totals, exports and source records are unchanged. */
+.app-workspace .transactions-workspace { min-width: 0; }
+.app-workspace .transactions-filter-panel {
+  border-color: #EEEAF0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: none;
+  padding: 1rem;
+}
+.app-workspace .transactions-filter-panel h2 { font-size: .875rem; font-weight: 600; }
+.app-workspace .transactions-summary { gap: .65rem; }
+.app-workspace .transactions-summary > article {
+  min-width: 0;
+  border-color: #EEEAF0;
+  border-radius: 11px;
+  background: #fff;
+  padding: .9rem 1rem;
+  box-shadow: none;
+}
+.app-workspace .transactions-summary > article p:first-child {
+  color: #77717B;
+  font-size: .75rem;
+  font-weight: 500;
+}
+.app-workspace .transactions-summary > article p:nth-child(2) {
+  margin-top: .45rem;
+  font-size: 1.2rem;
+  line-height: 1.5;
+}
+.app-workspace .transactions-export button,
+.app-workspace .transactions-type-filters button { border-radius: 8px; }
+.app-workspace .transactions-search {
+  min-height: 44px;
+  border-color: #E8E4EA;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: none;
+}
+.app-workspace .transactions-search input { min-width: 0; min-height: 42px; }
+.app-workspace .transactions-type-filters {
+  gap: .35rem;
+  padding: .35rem;
+  border: 1px solid #EEEAF0;
+  border-radius: 10px;
+  background: #FBF9FB;
+}
+.app-workspace .transactions-type-filters button[aria-pressed="true"] {
+  border-color: #36C39C !important;
+  background: #E4F7EF !important;
+  color: #168C68 !important;
+  box-shadow: none !important;
+}
+.app-workspace .transactions-list {
+  border-color: #EEEAF0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: none;
+}
+.app-workspace .transactions-row {
+  min-height: 66px;
+  padding: .8rem 1rem;
+  border-color: #F0EDF1;
+}
+.app-workspace .transactions-row:hover { background: #F8FBF9; }
+.app-workspace .transactions-row > span:first-child { min-width: 0; }
+.app-workspace .transactions-row > span:last-child { font-size: .9rem; }
+.dark .app-workspace .transactions-filter-panel,
+.dark .app-workspace .transactions-summary > article,
+.dark .app-workspace .transactions-search,
+.dark .app-workspace .transactions-list { background: #202b3d; }
+.dark .app-workspace .transactions-type-filters { background: #252d3a; border-color: #39465b; }
+.dark .app-workspace .transactions-row:hover { background: #29364a; }
+.dark .app-workspace .transactions-row { border-color: #39465b; }
+@media (max-width: 767px) {
+  .app-workspace .transactions-summary { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .app-workspace .transactions-summary > article { padding: .75rem; }
+  .app-workspace .transactions-summary > article p:nth-child(2) { font-size: 1.05rem; }
+  .app-workspace .transactions-row { gap: .65rem; padding: .8rem .75rem; }
+}
