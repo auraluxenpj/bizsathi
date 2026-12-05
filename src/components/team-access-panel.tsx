@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 type RoleCode = 'accountant' | 'admin' | 'branch_manager' | 'staff' | 'viewer';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { GitBranch, ShieldCheck, Users, UserPlus, Ban, ClipboardList, ChevronDown } from 'lucide-react';
+import { ShieldCheck, Users, UserPlus, Ban, ClipboardList, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { RolePermissions } from '@/components/role-permissions';
 import { jobTitleCodes, jobTitles, type JobTitle } from '@/lib/job-titles';
