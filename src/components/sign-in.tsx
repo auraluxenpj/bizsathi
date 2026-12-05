@@ -22,10 +22,10 @@ function authErrorMessage(error: unknown, action: AuthAction): string {
       : 'Too many requests were made. Please wait a minute before trying again.';
   }
   if (code === 'otp_disabled' || message.includes('otp_disabled')) {
-    return 'Email sign-in is temporarily unavailable. Please use Mobile number sign-in or contact your BizSathi administrator.';
+    return 'Email sign-in is temporarily unavailable. Please use Employee ID or contact your BizSathi administrator.';
   }
   if (message.includes('invalid') && (message.includes('token') || message.includes('link')) || message.includes('one-time token not found')) {
-    return 'This sign-in link has expired or has already been used. Return to sign-in and request a fresh link.';
+    return 'This email code has expired or has already been used. Request a fresh code.';
   }
   if (message.includes('network') || message.includes('fetch')) {
     return 'We could not reach the sign-in service. Check your internet connection and try again.';
@@ -33,7 +33,7 @@ function authErrorMessage(error: unknown, action: AuthAction): string {
   if (action === 'mobile') return 'Mobile number or password is incorrect. Check your details and try again.';
   if (action === 'google') return 'Google sign-in could not be completed. Please try again or use another sign-in method.';
   if (action === 'recovery') return 'We could not send the recovery email. Check the address and try again.';
-  return 'We could not send your sign-in link. Check the email address and try again.';
+  return 'We could not send your email code. Check the email address and try again.';
 }
 
 export function SignIn({ initialError = '' }: { initialError?: string }) {
@@ -184,7 +184,7 @@ export function SignIn({ initialError = '' }: { initialError?: string }) {
   }
 
   const title = mode === 'recovery' ? 'Recover your account' : mode === 'signup' ? 'Join your team' : 'Sign in';
-  const actionLabel = busy ? 'Please wait…' : mode === 'recovery' ? (cooldown ? `Try again in ${cooldown}s` : 'Send recovery link') : mode === 'signup' ? 'Send secure sign-in link' : loginMethod !== 'email' ? 'Sign in securely' : (cooldown ? `Email sent · ${cooldown}s` : 'Email me a one-time code');
+  const actionLabel = busy ? 'Please wait…' : mode === 'recovery' ? (cooldown ? `Try again in ${cooldown}s` : 'Send recovery link') : mode === 'signup' ? 'Send email verification code' : loginMethod !== 'email' ? 'Sign in securely' : (cooldown ? `Email sent · ${cooldown}s` : 'Email me a one-time code');
 
   return <main className="min-h-screen bg-[#f7f5f2] lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(440px,.95fr)]">
     <aside className="relative hidden min-h-screen overflow-hidden bg-[#4b1728] px-12 py-12 text-white lg:flex lg:flex-col lg:justify-between xl:px-20">
@@ -233,7 +233,7 @@ export function SignIn({ initialError = '' }: { initialError?: string }) {
               <Button variant="outline" className="w-full" onClick={() => { setIdentifier(pendingEmail); setPendingEmail(''); setOtp(''); setMode('login'); setMessage(''); setError(''); }}>Back to sign-in</Button>
             </div> : <form className="space-y-4" onSubmit={e => { e.preventDefault(); if (mode === 'login' && loginMethod !== 'email') { void passwordLogin(); } else { void emailLogin(); } }}>
               {mode === 'login' && <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#f5f1ef] p-1" role="group" aria-label="Sign-in method">
-                <button type="button" className={`rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${loginMethod === 'email' ? 'bg-white text-[#4b1728] shadow-sm' : 'text-[#766b6c] hover:text-[#321b23]'}`} aria-pressed={loginMethod === 'email'} onClick={() => { setLoginMethod('email'); setError(''); setMessage(''); }}>Email link</button>
+                <button type="button" className={`rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${loginMethod === 'email' ? 'bg-white text-[#4b1728] shadow-sm' : 'text-[#766b6c] hover:text-[#321b23]'}`} aria-pressed={loginMethod === 'email'} onClick={() => { setLoginMethod('email'); setError(''); setMessage(''); }}>Email code</button>
                 <button type="button" className={`rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${loginMethod === 'mobile' ? 'bg-white text-[#4b1728] shadow-sm' : 'text-[#766b6c] hover:text-[#321b23]'}`} aria-pressed={loginMethod === 'mobile'} onClick={() => { setLoginMethod('mobile'); setError(''); setMessage(''); }}>Mobile + password</button>
                 <button type="button" className={`rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${loginMethod === 'employeeId' ? 'bg-white text-[#4b1728] shadow-sm' : 'text-[#766b6c] hover:text-[#321b23]'}`} aria-pressed={loginMethod === 'employeeId'} onClick={() => { setLoginMethod('employeeId'); setError(''); setMessage(''); }}>Employee ID</button>
               </div>}
