@@ -23,7 +23,7 @@ function Editor({ ctx, draft, mine, onClose }: { ctx: WorkspaceContext; draft: D
   const saving = useMutation({ mutationFn: () => save({ data: { businessId: ctx.businessId, ...(value.id ? { id: value.id } : {}), title: value.title, body: value.body, pinned: value.pinned } }), onSuccess: done, onError: e => setError(e instanceof Error ? e.message : 'Note could not be saved.') });
   const deleting = useMutation({ mutationFn: () => remove({ data: { businessId: ctx.businessId, id: draft.id! } }), onSuccess: done, onError: e => setError(e instanceof Error ? e.message : 'Note could not be deleted.') });
   return <Dialog open onOpenChange={o => { if (!o && !saving.isPending) onClose(); }}>
-    <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+    <DialogContent className="notebook-editor max-h-[90vh] overflow-y-auto sm:max-w-lg">
       <DialogHeader><DialogTitle>{draft.id ? (editable ? 'Edit note' : 'Note') : 'New note'}</DialogTitle><DialogDescription>Notes are shared with everyone in the business.</DialogDescription></DialogHeader>
       <form className="space-y-3" onSubmit={e => { e.preventDefault(); setError(''); saving.mutate(); }}>
         <label className="block text-sm">Title<Input aria-label="Note title" className="mt-1 h-11" required maxLength={160} disabled={!editable} value={value.title} onChange={e => setValue({ ...value, title: e.target.value })} /></label>
@@ -46,18 +46,18 @@ function Body({ ctx }: { ctx: WorkspaceContext }) {
   const q = text.trim().toLowerCase();
   const rows = (notes.data?.notes ?? []).filter(n => !q || `${n.title} ${n.body}`.toLowerCase().includes(q));
   const edit = (n: NoteRow) => setOpen({ draft: { id: n.id, title: n.title, body: n.body, pinned: n.pinned }, mine: n.created_by === notes.data?.userId });
-  return <>
-    <div className="mt-5 flex items-center gap-2 rounded-lg border bg-card px-3"><Search className="size-4 text-muted-foreground" /><Input aria-label="Search notes" className="h-11 border-0 px-0 shadow-none focus-visible:ring-0" placeholder="Search notes" value={text} onChange={e => setText(e.target.value)} /></div>
+  return <div className="notebook-workspace">
+    <div className="notebook-toolbar mt-5 flex items-center gap-2 rounded-lg border bg-card px-3"><Search className="size-4 text-muted-foreground" /><Input aria-label="Search notes" className="h-11 border-0 px-0 shadow-none focus-visible:ring-0" placeholder="Search notes" value={text} onChange={e => setText(e.target.value)} /></div>
     {notes.error ? <div className="py-8"><p role="alert" className="text-sm text-destructive">{notes.error.message}</p><Button className="mt-4" variant="outline" onClick={() => notes.refetch()}>Try again</Button></div>
       : notes.isPending ? <p role="status" className="py-8 text-sm">Loading notes…</p>
-      : <ul className="mt-4 space-y-3">{rows.map(n => <li key={n.id}><button type="button" className="block w-full rounded-2xl border bg-card p-4 text-left hover:bg-secondary/40" onClick={() => edit(n)}>
+      : <ul className="notebook-list mt-4 space-y-3">{rows.map(n => <li key={n.id}><button type="button" className="notebook-card block w-full rounded-2xl border bg-card p-4 text-left hover:bg-secondary/40" onClick={() => edit(n)}>
           <span className="flex items-start justify-between gap-3"><span className="min-w-0 break-words font-medium">{n.title}</span>{n.pinned && <Pin className="size-4 shrink-0 text-primary" aria-label="Pinned" />}</span>
           {n.body && <span className="mt-1 line-clamp-2 block whitespace-pre-line break-words text-sm text-muted-foreground">{n.body}</span>}
           <span className="mt-2 block text-xs text-muted-foreground">{dayOf(n.updated_at)}</span></button></li>)}
         {!rows.length && <li className="rounded-2xl border border-dashed px-4 py-12 text-center text-sm text-muted-foreground">{notes.data?.notes.length ? 'No notes match.' : ctx.canWrite ? 'No notes yet. Tap New note to write one.' : 'No notes yet.'}</li>}</ul>}
     {open && <Editor key={open.draft.id ?? 'new'} ctx={ctx} draft={open.draft} mine={open.mine} onClose={() => setOpen(null)} />}
-    {ctx.canWrite && <Button className="fixed bottom-20 right-4 z-20 h-12 rounded-full px-5 shadow-lg lg:bottom-6" onClick={() => setOpen({ draft: blank, mine: true })}><Plus />New note</Button>}
-  </>;
+    {ctx.canWrite && <Button className="notebook-create fixed bottom-20 right-4 z-20 h-12 rounded-full px-5 shadow-lg lg:bottom-6" onClick={() => setOpen({ draft: blank, mine: true })}><Plus />New note</Button>}
+  </div>;
 }
 
 export function Notebook() {
