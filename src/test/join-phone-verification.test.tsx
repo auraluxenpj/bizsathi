@@ -55,7 +55,8 @@ describe('team invitation phone verification', () => {
       } } });
       return { error: null };
     });
-    mocks.accept.mockClear();
+    mocks.accept.mockReset();
+    mocks.accept.mockResolvedValue({ businessId: 'business-1', onboarding: null, statusCheckFailed: false });
     mocks.getUser.mockResolvedValue({ data: { user: {
       id: 'user-1', email: 'staff@example.com',
       email_confirmed_at: '2026-11-16T00:00:00.000Z',
