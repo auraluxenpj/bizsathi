@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
   preview: vi.fn(async () => ({ invitation: {
     businessName: 'Auraluxe', branchName: 'Nepalgunj', roleName: 'Store Team',
     jobTitle: 'entry_person', inviterName: 'Store Manager', expiresAt: '2026-11-23T00:00:00.000Z',
-    seatsLeft: 1, inviteeMobileMasked: '••••5678', inviteeEmailMasked: 's***@example.com',
+    seatsLeft: 1, inviteeMobileMasked: '••••5678', inviteeEmailMasked: 's***@example.com', hrOnboarding: false,
   } })),
   accept: vi.fn(async () => ({ businessId: 'business-1', onboarding: null, statusCheckFailed: false })),
 }));
@@ -65,7 +65,7 @@ describe('team invitation phone verification', () => {
     mocks.preview.mockResolvedValue({ invitation: {
       businessName: 'Auraluxe', branchName: 'Nepalgunj', roleName: 'Store Team',
       jobTitle: 'entry_person', inviterName: 'Store Manager', expiresAt: '2026-11-23T00:00:00.000Z',
-      seatsLeft: 1, inviteeMobileMasked: '••••5678', inviteeEmailMasked: 's***@example.com',
+      seatsLeft: 1, inviteeMobileMasked: '••••5678', inviteeEmailMasked: 's***@example.com', hrOnboarding: false,
     } });
   });
 
@@ -73,7 +73,7 @@ describe('team invitation phone verification', () => {
     render(<Join />);
     expect(await screen.findByText(/You are invited to join Auraluxe/)).toBeInTheDocument();
 
-    const accept = screen.getByRole('button', { name: 'Set password & accept invitation' });
+    const accept = screen.getByRole('button', { name: 'Accept & Join' });
     expect(accept).toBeDisabled();
 
     fireEvent.change(screen.getByLabelText('Invited Nepal mobile number'), { target: { value: '+977 981-234-5678' } });
@@ -90,9 +90,15 @@ describe('team invitation phone verification', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Accept & Join' }));
     await waitFor(() => expect(mocks.accept).toHaveBeenCalledWith({ data: { token: 'a'.repeat(64) } }));
+    expect(mocks.updateUser).not.toHaveBeenCalledWith({ password: expect.any(String) });
   });
 
-  it('keeps a future-joining employee out of the dashboard until the joining date', async () => {
+  it('keeps a future-joining HR employee out of the dashboard until the joining date', async () => {
+    mocks.preview.mockResolvedValue({ invitation: {
+      businessName: 'Auraluxe', branchName: 'Nepalgunj', roleName: 'Store Team',
+      jobTitle: 'entry_person', inviterName: 'Store Manager', expiresAt: '2026-11-23T00:00:00.000Z',
+      seatsLeft: 1, inviteeMobileMasked: '••••5678', inviteeEmailMasked: 's***@example.com', hrOnboarding: true,
+    } });
     mocks.accept.mockResolvedValue({
       businessId: 'business-1',
       onboarding: { onboarding_status: 'accepted', joining_date: '2026-12-10' },
