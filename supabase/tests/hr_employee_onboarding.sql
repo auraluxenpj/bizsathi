@@ -1,0 +1,123 @@
+-- Isolated disposable PostgreSQL only. All synthetic users, memberships and HR records roll back.
+-- Verifies HR confirmation, password-gated acceptance, future-date access hold and idempotent activation.
+BEGIN;
+DO $tests$
+DECLARE
+  owner_id uuid := gen_random_uuid();
+  employee_id uuid := gen_random_uuid();
+  no_password_id uuid := gen_random_uuid();
+  v_business_id uuid := 'c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01';
+  v_branch_id uuid;
+  draft_id uuid;
+  no_password_draft_id uuid;
+  invite_id uuid;
+  no_password_invite_id uuid;
+  v_status text;
+  v_joining_date date;
+  v_activated integer;
+  v_count integer;
+BEGIN
+  INSERT INTO auth.users(id,email,phone,email_confirmed_at,phone_confirmed_at,encrypted_password,raw_user_meta_data,created_at,updated_at)
+  VALUES
+    (owner_id,'onboarding-owner+'||owner_id||'@example.invalid',NULL,now(),NULL,'owner-test-hash','{}'::jsonb,now(),now()),
+    (employee_id,'new-employee+'||employee_id||'@example.invalid','9841000001',now(),now(),'employee-test-hash','{}'::jsonb,now(),now()),
+    (no_password_id,'no-password+'||no_password_id||'@example.invalid','9841000002',now(),now(),'','{}'::jsonb,now(),now());
+
+  INSERT INTO public.businesses(id,name,created_by)
+  VALUES(v_business_id,'Synthetic HR onboarding test',owner_id);
+  INSERT INTO public.branches(business_id,code,name)
+  VALUES(v_business_id,'ONB','Onboarding test branch')
+  RETURNING id INTO v_branch_id;
+
+  INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
+  VALUES(v_business_id,owner_id,'owner','active');
+  INSERT INTO public.branch_memberships(business_id,branch_id,user_id,granted_by)
+  VALUES(v_business_id,v_branch_id,owner_id,owner_id);
+
+  INSERT INTO public.hr_employee_drafts(
+    business_id,branch_id,employee_number,full_name,email,phone,department,designation,
+    joining_date,job_title,employment_type,created_by
+  ) VALUES (
+    v_business_id,v_branch_id,'HRON-001','New Employee',
+    'new-employee+'||employee_id||'@example.invalid','9841000001','Store Operations',
+    'Cashier / POS',current_date+2,'sales_person','full_time',owner_id
+  ) RETURNING id INTO draft_id;
+
+  INSERT INTO public.hr_employee_drafts(
+    business_id,branch_id,employee_number,full_name,email,phone,department,designation,
+    joining_date,job_title,employment_type,created_by
+  ) VALUES (
+    v_business_id,v_branch_id,'HRON-002','No Password Employee',
+    'no-password+'||no_password_id||'@example.invalid','9841000002','Store Operations',
+    'Store Assistant',current_date-1,'entry_person','full_time',owner_id
+  ) RETURNING id INTO no_password_draft_id;
+
+  -- HR confirmation and invitation creation must be performed by an authorised administrator.
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
+  invite_id:=public.create_hr_employee_invitation(draft_id,repeat('a',64),now()+interval '7 days','HR onboarding test');
+  no_password_invite_id:=public.create_hr_employee_invitation(no_password_draft_id,repeat('b',64),now()+interval '7 days','Password gate test');
+  RESET ROLE;
+
+  SELECT onboarding_status INTO v_status FROM public.hr_employee_drafts WHERE id=draft_id;
+  ASSERT v_status='invited','HR confirmation creates an invited onboarding state';
+
+  -- The invited employee accepts with verified contacts and a password.
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',employee_id,'role','authenticated')::text,true);
+  ASSERT public.accept_team_invitation(repeat('a',64))=v_business_id,'verified employee accepts HR invitation';
+  SELECT onboarding_status,joining_date INTO v_status,v_joining_date
+    FROM public.hr_get_my_onboarding_status();
+  ASSERT v_status='accepted' AND v_joining_date=current_date+2,'future joining date remains scheduled';
+  SELECT count(*) INTO v_count FROM public.business_memberships
+    WHERE business_id=v_business_id AND user_id=employee_id;
+  ASSERT v_count=0,'future employee receives no early business membership';
+  SELECT count(*) INTO v_count FROM public.hr_employee_records
+    WHERE business_id=v_business_id AND user_id=employee_id;
+  ASSERT v_count=0,'future employee is not yet in the active HR directory';
+  RESET ROLE;
+
+  -- A verified user without a password cannot accept the invitation.
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',no_password_id,'role','authenticated')::text,true);
+  BEGIN
+    PERFORM public.accept_team_invitation(repeat('b',64));
+    RAISE EXCEPTION 'Passwordless employee unexpectedly accepted the invitation';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+  RESET ROLE;
+  SELECT onboarding_status INTO v_status FROM public.hr_employee_drafts WHERE id=no_password_draft_id;
+  ASSERT v_status='invited','passwordless acceptance leaves the invitation pending';
+
+  -- Simulate the joining date arriving; the database scheduler invokes the same idempotent function.
+  UPDATE public.hr_employee_drafts SET joining_date=current_date-1 WHERE id=draft_id;
+  SELECT public.hr_activate_due_employee_onboarding() INTO v_activated;
+  ASSERT v_activated=1,'due employee activates once';
+  ASSERT EXISTS(
+    SELECT 1 FROM public.business_memberships
+    WHERE business_id=v_business_id AND user_id=employee_id AND role_code='staff' AND status='active'
+  ),'position maps to the expected application authority role';
+  ASSERT EXISTS(
+    SELECT 1 FROM public.business_memberships
+    WHERE business_id=v_business_id AND user_id=employee_id AND job_title='sales_person'
+  ),'assigned position is preserved';
+  ASSERT EXISTS(
+    SELECT 1 FROM public.branch_memberships
+    WHERE business_id=v_business_id AND branch_id=v_branch_id AND user_id=employee_id
+  ),'only the assigned branch is granted';
+  ASSERT EXISTS(
+    SELECT 1 FROM public.hr_employee_records
+    WHERE business_id=v_business_id AND user_id=employee_id
+      AND employee_number='HRON-001' AND employment_status='active'
+  ),'employee HR record is created at activation';
+  SELECT onboarding_status INTO v_status FROM public.hr_employee_drafts WHERE id=draft_id;
+  ASSERT v_status='active','draft is marked active after provisioning';
+
+  SELECT public.hr_activate_due_employee_onboarding() INTO v_activated;
+  ASSERT v_activated=0,'repeated scheduled runs do not duplicate membership or HR records';
+
+  RAISE NOTICE 'HR_EMPLOYEE_ONBOARDING_TESTS_PASSED';
+END;
+$tests$;
+ROLLBACK;
