@@ -2,6 +2,7 @@
 -- Backward-compatible for existing non-HR team invitations.
 ALTER TABLE public.hr_employee_drafts
   ADD COLUMN IF NOT EXISTS job_title text,
+  ADD COLUMN IF NOT EXISTS authority_role_code text NOT NULL DEFAULT 'staff',
   ADD COLUMN IF NOT EXISTS employment_type text NOT NULL DEFAULT 'full_time',
   ADD COLUMN IF NOT EXISTS onboarding_status text NOT NULL DEFAULT 'draft',
   ADD COLUMN IF NOT EXISTS confirmed_by uuid REFERENCES public.profiles(id) ON DELETE RESTRICT,
@@ -14,6 +15,9 @@ ALTER TABLE public.hr_employee_drafts
   DROP CONSTRAINT IF EXISTS hr_employee_drafts_job_title_check,
   ADD CONSTRAINT hr_employee_drafts_job_title_check
     CHECK (job_title IS NULL OR job_title IN ('partner','manager','branch_manager','accountant','department_manager','sales_person','stock_manager','entry_person')),
+  DROP CONSTRAINT IF EXISTS hr_employee_drafts_authority_role_check,
+  ADD CONSTRAINT hr_employee_drafts_authority_role_check
+    CHECK (authority_role_code IN ('admin','accountant','branch_manager','staff','viewer')),
   DROP CONSTRAINT IF EXISTS hr_employee_drafts_employment_type_check,
   ADD CONSTRAINT hr_employee_drafts_employment_type_check
     CHECK (employment_type IN ('full_time','part_time','contract','temporary','intern')),
@@ -72,8 +76,8 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'The selected branch is not active';
   END IF;
-  IF public.job_title_role(d.job_title) IS NULL THEN
-    RAISE EXCEPTION 'The selected employee position is not supported for application access';
+  IF d.authority_role_code IS NULL OR d.authority_role_code='owner' THEN
+    RAISE EXCEPTION 'Choose a valid authority role for this employee';
   END IF;
   -- Reissuing is allowed only while the prior invitation remains unused; revoke it first.
   UPDATE public.team_invitations
@@ -87,7 +91,7 @@ BEGIN
     RAISE EXCEPTION 'This email already has a membership in the business. Review the existing employee account instead';
   END IF;
 
-  role_code := public.job_title_role(d.job_title);
+  role_code := d.authority_role_code;
   invitation_id := public.create_team_invitation(
     d.business_id,d.branch_id,role_code,d.job_title,'{}'::text[],
     lower(trim(d.email)),d.phone,_token_hash,_expires_at,1,_label
