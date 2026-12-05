@@ -23,6 +23,8 @@ BEGIN
     'Authenticated users cannot set onboarding status during direct draft insertion';
   ASSERT NOT has_column_privilege('authenticated','public.hr_employee_drafts','accepted_user_id','INSERT'),
     'Authenticated users cannot self-assign an accepted user identity';
+  ASSERT has_column_privilege('authenticated','public.hr_employee_drafts','profile_status','INSERT'),
+    'Legacy draft creation remains compatible with the profile_status field';
 
   INSERT INTO auth.users(id,email,phone,email_confirmed_at,phone_confirmed_at,encrypted_password,raw_user_meta_data,created_at,updated_at)
   VALUES
@@ -40,6 +42,23 @@ BEGIN
   VALUES(v_business_id,owner_id,'owner','active');
   INSERT INTO public.branch_memberships(business_id,branch_id,user_id,granted_by)
   VALUES(v_business_id,v_branch_id,owner_id,owner_id);
+
+  -- The legacy insert permission remains usable, but lifecycle states cannot be forged.
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
+  BEGIN
+    INSERT INTO public.hr_employee_drafts(
+      business_id,branch_id,employee_number,full_name,email,phone,joining_date,
+      designation,profile_status,created_by
+    ) VALUES (
+      v_business_id,v_branch_id,'FORGED-01','Forged Employee','forged@example.invalid',
+      '9841000099',current_date,'Sales Associate','linked',owner_id
+    );
+    RAISE EXCEPTION 'Client unexpectedly forged a linked HR profile';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+  RESET ROLE;
 
   INSERT INTO public.hr_employee_drafts(
     business_id,branch_id,employee_number,full_name,email,phone,department,designation,
