@@ -249,3 +249,286 @@
 .pos-workspace .pos-payment-collection {
   border-color: #dce5f2 !important;
 }
+
+
+/* Unified Karobar-inspired theme across every workspace window.
+   Applies to POS, inventory, commerce, reports, accounting and admin screens.
+   Presentation only: preserve each screen's existing structure and behaviour. */
+.app-workspace {
+  --kb-blue: #00B382;
+  --kb-blue-strong: #168C68;
+  --kb-blue-soft: #E4F7EF;
+  --kb-pink-soft: #FFEEF1;
+  --kb-ink: #242129;
+  --kb-muted: #6F6A73;
+  --kb-line: #EEEAF0;
+  --primary: #00B382;
+  --primary-foreground: #FFFFFF;
+  --ring: #36C39C;
+  --accent: #E4F7EF;
+  --accent-foreground: #168C68;
+  --muted: #F5F3F5;
+  --muted-foreground: #6F6A73;
+  --border: #EEEAF0;
+  --input: #E8E4EA;
+  background: #FFFFFF !important;
+  color: #242129 !important;
+  font-family: "Inter", "Noto Sans Devanagari", Arial, sans-serif !important;
+}
+.app-workspace :where(button, input, select, textarea, option, label, table, th, td, a, p, span, div, h1, h2, h3, h4, h5, h6) {
+  font-family: "Inter", "Noto Sans Devanagari", Arial, sans-serif;
+}
+.app-workspace main,
+.app-workspace .app-workspace-content,
+.app-workspace .screen-shell,
+.app-workspace .workspace-page,
+.app-workspace .products-workspace,
+.app-workspace .reports-hub {
+  color: #242129;
+  background-color: transparent;
+}
+.app-workspace .app-sidebar {
+  background: #FBF9FB !important;
+  color: #66616B !important;
+  border-color: #E8E3E9 !important;
+  box-shadow: none !important;
+}
+.app-workspace .app-sidebar-brand { background: transparent !important; }
+.app-workspace .workspace-nav-group {
+  color: #85808A !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+}
+.app-workspace .workspace-nav-item {
+  color: #66616B !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  border-radius: 9px !important;
+}
+.app-workspace .workspace-nav-item[aria-current="page"],
+.app-workspace .workspace-nav-item:has([aria-current="page"]),
+.app-workspace .app-sidebar a[aria-current="page"] {
+  background: #4EAA87 !important;
+  color: #FFFFFF !important;
+  border-color: #36C39C !important;
+  box-shadow: none !important;
+}
+.app-workspace .app-topbar {
+  background: #FFFFFF !important;
+  border-color: #EAE6EC !important;
+  box-shadow: none !important;
+}
+.app-workspace main :where(button:not([data-variant="destructive"]), [role="button"]:not([data-variant="destructive"])):focus-visible,
+.app-workspace main :where(input, textarea, select):focus-visible,
+.app-workspace .app-sidebar button:focus-visible,
+.app-workspace .app-topbar button:focus-visible {
+  outline-color: #36C39C !important;
+}
+.app-workspace main :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+  border-color: #E8E4EA !important;
+  border-radius: 9px;
+}
+.app-workspace main :where([data-slot="card"], .screen-heading, .reports-heading, .reports-filters, .products-table-wrap, .commerce-document-list, .report-link-card) {
+  border-color: #EEEAF0 !important;
+  box-shadow: none !important;
+}
+.app-workspace main :where(table thead, .products-table-wrap thead, [role="rowgroup"]:first-child) {
+  background: #F5F3F5 !important;
+}
+.app-workspace main :where(th) { color: #6F6A73 !important; }
+.app-workspace main :where(tr) { border-color: #EEEAF0 !important; }
+.app-workspace main :where(tbody tr:hover, .commerce-document-row:hover) {
+  background: #F3FBF7 !important;
+}
+.app-workspace .products-toolbar,
+.app-workspace .commerce-document-toolbar,
+.app-workspace .reports-heading,
+.app-workspace .reports-filters,
+.app-workspace .report-link-card,
+.app-workspace .screen-heading {
+  background: #FFFFFF !important;
+  border-color: #EEEAF0 !important;
+  box-shadow: none !important;
+}
+.app-workspace .products-table-wrap,
+.app-workspace .commerce-document-list {
+  background: #FFFFFF !important;
+  border-color: #EEEAF0 !important;
+  box-shadow: none !important;
+}
+.app-workspace .products-table-wrap thead {
+  background: #F5F3F5 !important;
+}
+.app-workspace .products-table-wrap tbody tr:hover,
+.app-workspace .commerce-document-row:hover {
+  background: #F3FBF7 !important;
+}
+.app-workspace .report-group > div:first-child {
+  border-left-color: #36C39C !important;
+}
+.app-workspace .report-link-card:hover,
+.app-workspace .products-toolbar button:hover {
+  border-color: #B7E8D5 !important;
+  background-color: #F3FBF7 !important;
+}
+
+/* POS keeps its dedicated checkout layout but shares the green/ivory workspace palette. */
+.app-workspace .pos-workspace {
+  --pos-surface: #FFFFFF;
+  --auraluxe-burgundy: #00B382;
+  --auraluxe-burgundy-deep: #168C68;
+  --auraluxe-ivory: #F3FBF7;
+  --auraluxe-line: #EEEAF0;
+  background: #FFFFFF !important;
+  color: #242129 !important;
+  font-family: "Inter", "Noto Sans Devanagari", Arial, sans-serif !important;
+}
+.app-workspace .pos-workspace :where(button, input, select, textarea, label, p, span, div, h1, h2, h3, h4) {
+  font-family: "Inter", "Noto Sans Devanagari", Arial, sans-serif;
+}
+.app-workspace .pos-workspace .pos-billing-checkout {
+  background: #FFFFFF !important;
+}
+.app-workspace .pos-workspace .pos-checkout-details,
+.app-workspace .pos-workspace .pos-billing-catalogue,
+.app-workspace .pos-workspace .pos-billing-cart {
+  border-color: #EEEAF0 !important;
+  background: #FFFFFF !important;
+  box-shadow: none !important;
+}
+.app-workspace .pos-workspace .pos-detail-heading h2,
+.app-workspace .pos-workspace .pos-cart-heading h2,
+.app-workspace .pos-workspace .pos-catalogue-heading h2 {
+  color: #242129 !important;
+}
+.app-workspace .pos-workspace .pos-checkout-steps button[aria-current="step"] {
+  border-bottom-color: #00B382 !important;
+  color: #168C68 !important;
+}
+.app-workspace .pos-workspace .pos-checkout-steps button[aria-current="step"] > span:first-child {
+  background: #00B382 !important;
+  border-color: #00B382 !important;
+  color: #FFFFFF !important;
+}
+.app-workspace .pos-workspace .pos-category-filters button[aria-pressed="true"] {
+  background: #00B382 !important;
+  border-color: #00B382 !important;
+  color: #FFFFFF !important;
+}
+.app-workspace .pos-workspace .pos-desktop-order-totals .pos-grand-total {
+  background: #E4FBEE !important;
+  color: #168C68 !important;
+}
+.app-workspace .pos-workspace .pos-checkout-footer {
+  border-color: #EEEAF0 !important;
+  background: #FFFFFF !important;
+}
+.app-workspace .pos-workspace .pos-product-card {
+  border-color: #EEEAF0 !important;
+  background: #FFFFFF !important;
+  box-shadow: none !important;
+}
+.app-workspace .pos-workspace .pos-product-card:hover {
+  border-color: #B7E8D5 !important;
+  box-shadow: 0 8px 20px -16px rgb(0 179 130 / 24%) !important;
+}
+.app-workspace .pos-workspace .pos-cart-with-catalogue,
+.app-workspace .pos-workspace .pos-cart-heading,
+.app-workspace .pos-workspace .pos-payment-collection {
+  border-color: #EEEAF0 !important;
+}
+.app-workspace .pos-workspace .pos-catalogue-heading {
+  background: #F3FBF7 !important;
+  border-color: #EEEAF0 !important;
+}
+.app-workspace .pos-workspace .pos-cart-count {
+  background: #E4FBEE !important;
+  color: #168C68 !important;
+}
+.app-workspace .pos-workspace :where(button, a, input, select):focus-visible {
+  outline-color: #36C39C !important;
+}
+
+/* Dark appearance remains supported with green accents and dark neutral surfaces. */
+.dark .app-workspace {
+  --kb-blue: #63D6AF;
+  --kb-blue-strong: #8AE2C5;
+  --kb-blue-soft: #203C34;
+  --kb-pink-soft: #3B2D35;
+  --kb-ink: #F2EFF3;
+  --kb-muted: #B7B0BA;
+  --kb-line: #39343D;
+  --primary: #63D6AF;
+  --primary-foreground: #14241F;
+  --ring: #63D6AF;
+  --accent: #203C34;
+  --accent-foreground: #B6F0DA;
+  --muted: #29252E;
+  --muted-foreground: #B7B0BA;
+  --border: #39343D;
+  --input: #49424E;
+  background: #17151B !important;
+  color: #F2EFF3 !important;
+}
+.dark .app-workspace .app-sidebar {
+  background: #211E25 !important;
+  color: #D2CBD5 !important;
+  border-color: #39343D !important;
+}
+.dark .app-workspace .workspace-nav-item { color: #D2CBD5 !important; }
+.dark .app-workspace .workspace-nav-item[aria-current="page"],
+.dark .app-workspace .workspace-nav-item:has([aria-current="page"]),
+.dark .app-workspace .app-sidebar a[aria-current="page"] {
+  background: #285B49 !important;
+  color: #FFFFFF !important;
+  border-color: #397D65 !important;
+}
+.dark .app-workspace .app-topbar,
+.dark .app-workspace .products-toolbar,
+.dark .app-workspace .commerce-document-toolbar,
+.dark .app-workspace .reports-heading,
+.dark .app-workspace .reports-filters,
+.dark .app-workspace .screen-heading,
+.dark .app-workspace .products-table-wrap,
+.dark .app-workspace .commerce-document-list,
+.dark .app-workspace .report-link-card,
+.dark .app-workspace main :where([data-slot="card"]) {
+  background: #211E25 !important;
+  color: #F2EFF3 !important;
+  border-color: #39343D !important;
+}
+.dark .app-workspace main :where(table thead, .products-table-wrap thead) {
+  background: #29252E !important;
+}
+.dark .app-workspace main :where(th) { color: #B7B0BA !important; }
+.dark .app-workspace main :where(tr) { border-color: #39343D !important; }
+.dark .app-workspace main :where(tbody tr:hover, .commerce-document-row:hover) {
+  background: #252F2A !important;
+}
+.dark .app-workspace .pos-workspace {
+  background: #17151B !important;
+  color: #F2EFF3 !important;
+}
+.dark .app-workspace .pos-workspace .pos-checkout-details,
+.dark .app-workspace .pos-workspace .pos-billing-catalogue,
+.dark .app-workspace .pos-workspace .pos-billing-cart,
+.dark .app-workspace .pos-workspace .pos-product-card,
+.dark .app-workspace .pos-workspace .pos-checkout-footer {
+  background: #211E25 !important;
+  border-color: #39343D !important;
+  color: #F2EFF3 !important;
+}
+.dark .app-workspace .pos-workspace .pos-detail-heading h2,
+.dark .app-workspace .pos-workspace .pos-cart-heading h2,
+.dark .app-workspace .pos-workspace .pos-catalogue-heading h2 {
+  color: #F2EFF3 !important;
+}
+.dark .app-workspace .pos-workspace .pos-desktop-order-totals .pos-grand-total,
+.dark .app-workspace .pos-workspace .pos-cart-count {
+  background: #203C34 !important;
+  color: #B6F0DA !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-workspace * { transition-duration: .01ms !important; }
+}
