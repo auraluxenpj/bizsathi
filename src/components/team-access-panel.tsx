@@ -176,8 +176,8 @@ export function TeamAccessPanel({
     mutationFn: (v: { userId: string; jobTitle: JobTitle; status: string }) => updateMemberFn({ data: {
       businessId, userId: v.userId, role: (members.find((m) => m.user_id === v.userId)?.role_code as RoleCode | undefined) ?? 'staff', status: v.status === 'suspended' ? 'suspended' : 'active', jobTitle: v.jobTitle,
     } }),
-    onSuccess: () => { setMessage('Employee position updated.'); void client.invalidateQueries({ queryKey: ['business-access', businessId] }); void client.invalidateQueries({ queryKey: ['permissions', businessId] }); },
-    onError: (error) => setMessage(error instanceof Error ? error.message : 'Employee position could not be changed.'),
+    onSuccess: () => { setMessage('Employee role updated.'); void client.invalidateQueries({ queryKey: ['business-access', businessId] }); void client.invalidateQueries({ queryKey: ['permissions', businessId] }); },
+    onError: (error) => setMessage(error instanceof Error ? error.message : 'Employee role could not be changed.'),
   });
   const revokeInvite = useMutation({
     mutationFn: (invitationId: string) => revokeInviteFn({ data: { invitationId } }),
@@ -190,8 +190,8 @@ export function TeamAccessPanel({
       {viewMode !== 'positions' && <>
       <section className="rounded-xl border p-4 md:p-5">
         <div className="mb-3 flex items-center gap-2"><Users className="size-4 text-primary" /><h3 className="font-semibold">Employees & branch access</h3></div>
-        <p className="mb-4 text-sm text-muted-foreground">Position determines the employee’s default screens, actions and authority tier. Additional custom roles can be assigned for extra responsibilities; branch membership limits where the employee can work.</p>
-        {members.length ? <div className="overflow-x-auto"><table className="w-full min-w-[820px] text-left text-sm"><thead><tr className="border-b text-xs text-muted-foreground"><th className="py-2 pr-4 font-medium">Employee</th><th className="py-2 pr-4 font-medium">Authority tier</th><th className="py-2 pr-4 font-medium">Position</th>{branches.map((b) => <th key={b.id} className="px-3 py-2 text-center font-medium">{b.name}</th>)}</tr></thead><tbody className="divide-y">{members.map((m) => {
+        <p className="mb-4 text-sm text-muted-foreground">Each employee has one assigned role. Branch access is managed separately, so a role never grants access to an unassigned store.</p>
+        {members.length ? <div className="overflow-x-auto"><table className="w-full min-w-[820px] text-left text-sm"><thead><tr className="border-b text-xs text-muted-foreground"><th className="py-2 pr-4 font-medium">Employee</th><th className="py-2 pr-4 font-medium">Role</th>{branches.map((b) => <th key={b.id} className="px-3 py-2 text-center font-medium">{b.name}</th>)}</tr></thead><tbody className="divide-y">{members.map((m) => {
           const assignedAuthority = memberRoles.filter((r) => r.userId === m.user_id).reduce((rank, r) => Math.max(rank, r.authorityRank), 0);
           const effectiveAuthority = Math.max(roleRank[m.role_code] ?? 0, assignedAuthority);
           const protectedMember = m.user_id === userId || effectiveAuthority >= (isOwner ? 100 : 80);
@@ -200,7 +200,7 @@ export function TeamAccessPanel({
           return <tr key={m.user_id}>
             <td className="py-3 pr-4 font-medium">{employeeName}</td>
             <td className="py-3 pr-4">{({staff:'Staff',viewer:'Viewer',accountant:'Accountant',branch_manager:'Branch Manager',admin:'Administrator',owner:'Owner'} as Record<string,string>)[m.role_code] ?? m.role_code}</td>
-            <td className="py-3 pr-4">{isAdmin && !protectedMember ? <select aria-label={`Position for ${employeeName}`} className="h-9 max-w-48 rounded-md border bg-background px-2" value={m.job_title ?? ''} disabled={positionMutation.isPending} onChange={(e) => positionMutation.mutate({ userId: m.user_id, jobTitle: e.target.value as JobTitle, status: m.status })}>
+            <td className="py-3 pr-4">{isAdmin && !protectedMember ? <select aria-label={`Role for ${employeeName}`} className="h-9 max-w-48 rounded-md border bg-background px-2" value={m.job_title ?? ''} disabled={positionMutation.isPending} onChange={(e) => positionMutation.mutate({ userId: m.user_id, jobTitle: e.target.value as JobTitle, status: m.status })}>
               <option value="" disabled>Select position</option>
               {permittedPositions.map((title) => <option key={title} value={title}>{jobTitles[title].label}</option>)}
             </select> : (jobTitles[(m.job_title ?? '') as JobTitle]?.label ?? 'Position not assigned')}</td>
@@ -237,7 +237,7 @@ export function TeamAccessPanel({
                 </div>
               )}
               <div className="mb-4 space-y-2 text-sm">
-                <p className="font-medium">Positions this manager may invite</p>
+                <p className="font-medium">Roles this manager may invite</p>
                 {(['staff', 'viewer'] as const).map((r) => (
                   <label key={r} className="flex items-center gap-2"><input type="checkbox" checked={delegatedRoles.includes(r)} onChange={(e) => setDelegatedRoles((old) => e.target.checked ? [...old, r] : old.filter((x) => x !== r))} />{r === 'staff' ? 'Department Manager, Cashier / POS, Inventory Manager and Store Assistant' : 'Read-only access'}</label>
                 ))}
@@ -267,7 +267,7 @@ export function TeamAccessPanel({
               {branches.map((b) => <option key={b.id} value={b.id}>{b.name} ({b.code})</option>)}
             </select>
           </label>
-          {availableTitles.length > 0 && <label className="mb-3 block text-sm">Employee position
+          {availableTitles.length > 0 && <label className="mb-3 block text-sm">Employee role
             <select className="mt-1 h-10 w-full rounded-md border bg-background px-3" value={jobTitle} onChange={(e) => setJobTitle(e.target.value as JobTitle)}>
               {availableTitles.map((t) => <option key={t} value={t}>{titleLabel[t]}</option>)}
             </select>
@@ -324,7 +324,7 @@ export function TeamAccessPanel({
               return <article key={i.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
                 <div className="min-w-0"><p className="break-all font-medium">{i.invitee_name ? `${i.invitee_name} · ` : ''}{i.mobile ?? i.email ?? 'Invitee not identified'}</p><p className="text-xs text-muted-foreground">{(i.job_title && jobTitles[i.job_title as JobTitle]?.label) || i.role_code} · {status} · created {new Date(i.created_at).toLocaleDateString()} · expires {new Date(i.expires_at).toLocaleDateString()}</p></div>
                 {open && <div className="flex flex-wrap items-center gap-2">
-                  <select aria-label={`Change invited position for ${i.invitee_name || i.mobile || i.email || i.id}`} className="h-9 rounded-md border bg-card px-2 text-sm" value={i.job_title ?? ''} disabled={legacyActionsPending} onChange={(e) => { const next = e.target.value as JobTitle; if (next) onLegacyChangeRole?.(i.id, next); }}>
+                  <select aria-label={`Change invited role for ${i.invitee_name || i.mobile || i.email || i.id}`} className="h-9 rounded-md border bg-card px-2 text-sm" value={i.job_title ?? ''} disabled={legacyActionsPending} onChange={(e) => { const next = e.target.value as JobTitle; if (next) onLegacyChangeRole?.(i.id, next); }}>
                     {!i.job_title && <option value="" disabled>{i.role_code}</option>}{legacyTitles.map((t) => <option key={t} value={t}>{jobTitles[t].label}</option>)}
                   </select>
                   {i.mobile && <Button size="sm" variant="outline" disabled={legacyActionsPending} onClick={() => onLegacyReissue?.(i.id, i.mobile!)}>New link</Button>}
@@ -350,7 +350,7 @@ export function TeamAccessPanel({
       </details>
       </>}
       {viewMode !== 'employees' && !isBranchManager && <details name="team-access-sections" className="rounded-xl border p-4 md:p-5">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold [&::-webkit-details-marker]:hidden"><span className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary" />Position permissions</span><span className="text-xs font-normal text-muted-foreground">Configure the standard access for each position</span></summary>
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold [&::-webkit-details-marker]:hidden"><span className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary" />Role permissions</span><span className="text-xs font-normal text-muted-foreground">Configure the standard access for each position</span></summary>
         <div className="mt-4"><RolePermissions businessId={businessId} isOwner={isOwner} /></div>
       </details>}
     </section>
