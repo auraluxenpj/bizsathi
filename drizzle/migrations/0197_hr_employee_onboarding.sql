@@ -110,6 +110,7 @@ BEGIN
     WHERE id=invitation_id;
   UPDATE public.hr_employee_drafts
     SET onboarding_status='invited', confirmed_by=actor, confirmed_at=now(),
+        accepted_user_id=NULL,accepted_at=NULL,activated_at=NULL,
         profile_status='ready_to_link', updated_at=now()
     WHERE id=d.id;
 
