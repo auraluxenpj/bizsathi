@@ -104,7 +104,7 @@ describe('Navigation and sign-in', () => {
     mount(<AppNavigation pathname="/dashboard"><p>page body</p></AppNavigation>);
     fireEvent.click(await screen.findByRole('button', { name: 'Open navigation menu' }));
     const nav = await screen.findByRole('navigation', { name: 'Main navigation' });
-    for (const n of ['Dashboard', 'Sales', 'Purchases', 'Products & Stock', 'Customers & Suppliers', 'Money & Accounts', 'Reporting', 'Staff & Team', 'Settings & Security', 'Business Tools']) expect(within(nav).getByText(n)).toBeInTheDocument();
+    for (const n of ['Dashboard', 'Sales', 'Purchases', 'Products & Stock', 'Customers & Suppliers', 'Money & Accounts', 'Reports', 'Staff & Team', 'Settings & Security', 'Business Tools']) expect(within(nav).getByText(n)).toBeInTheDocument();
     fireEvent.click(within(nav).getByRole('button', { name: /Customers & Suppliers/ }));
     expect(await within(nav).findByText('Customers')).toBeInTheDocument();
     expect((await screen.findAllByText('Auraluxe', { selector: 'span' })).length).toBeGreaterThan(0);
