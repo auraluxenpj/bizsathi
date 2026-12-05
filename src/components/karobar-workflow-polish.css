@@ -3077,3 +3077,137 @@
   .app-workspace .calculator-card { padding: 1rem; }
   .app-workspace .calculator-fields { gap: .65rem; }
 }
+
+
+/* Release 45: trading documents, document editor and invoice presentation.
+   Presentation only; document calculations, tax, payment, stock and posting logic remain untouched. */
+.app-workspace .trading-documents-workspace {
+  min-width: 0;
+  color: var(--kb-ink);
+}
+.app-workspace .trading-documents-workspace > section,
+.app-workspace .trading-documents-workspace > div {
+  min-width: 0;
+}
+.app-workspace .trading-documents-workspace .commerce-document-toolbar {
+  align-items: end;
+  padding: .9rem;
+  border: 1px solid var(--kb-line);
+  border-radius: 13px;
+  background: #fff;
+}
+.app-workspace .trading-documents-workspace .commerce-document-toolbar :where(input, select) {
+  min-width: 0;
+  min-height: 42px;
+  border-color: #E8E4EA;
+  border-radius: 8px;
+}
+.app-workspace .trading-documents-workspace .commerce-document-list {
+  overflow: hidden;
+  border: 1px solid var(--kb-line);
+  border-radius: 13px;
+  background: #fff;
+}
+.app-workspace .trading-documents-workspace .commerce-document-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: .85rem;
+  padding: .55rem .8rem;
+  border-bottom: 1px solid var(--kb-line);
+}
+.app-workspace .trading-documents-workspace .commerce-document-row:last-child { border-bottom: 0; }
+.app-workspace .trading-documents-workspace .commerce-document-row > span { flex: 0 0 auto; }
+.app-workspace .trading-documents-workspace .commerce-document-row button {
+  min-width: 0;
+  min-height: 48px;
+  border-radius: 9px;
+}
+.app-workspace .commerce-document-editor {
+  min-width: 0;
+  color: var(--kb-ink);
+}
+.app-workspace .commerce-document-editor :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  min-width: 0;
+  border-color: #E8E4EA;
+  border-radius: 8px;
+}
+.app-workspace .commerce-document-editor :where(button, input, select, textarea):focus-visible,
+.app-workspace .trading-documents-workspace :where(button, input, select, textarea, a):focus-visible {
+  outline: 2px solid #36C39C;
+  outline-offset: 2px;
+}
+.app-workspace .commerce-document-editor .pos-checkout-steps {
+  border-color: var(--kb-line);
+  border-radius: 12px;
+}
+.app-workspace .invoice-actions {
+  padding: .55rem;
+  border: 1px solid var(--kb-line);
+  border-radius: 11px;
+  background: #FBF9FB;
+}
+.app-workspace .invoice-actions > button,
+.app-workspace .invoice-actions a,
+.app-workspace .invoice-actions [role="group"] button {
+  min-height: 38px;
+  border-radius: 8px;
+}
+.app-workspace .invoice-sheet {
+  overflow-wrap: anywhere;
+  box-shadow: 0 8px 28px -24px rgb(36 33 41 / 32%);
+}
+.app-workspace .invoice-sheet--a4 {
+  border: 1px solid #EEEAF0;
+  border-radius: 12px;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+.app-workspace .invoice-sheet--a4 table { border-collapse: collapse; }
+.app-workspace .invoice-sheet--a4 th,
+.app-workspace .invoice-sheet--a4 td { padding-right: .5rem; }
+.app-workspace .invoice-sheet--thermal { border-radius: 8px; }
+.app-workspace .checkout-receipt {
+  overflow: hidden;
+  border-color: var(--kb-line);
+  border-radius: 14px;
+  background: #fff;
+  color: #242129;
+  box-shadow: 0 8px 24px -22px rgb(36 33 41 / 28%);
+}
+.app-workspace .checkout-receipt dl { font-variant-numeric: tabular-nums; }
+.dark .app-workspace .trading-documents-workspace .commerce-document-toolbar,
+.dark .app-workspace .trading-documents-workspace .commerce-document-list,
+.dark .app-workspace .invoice-actions {
+  border-color: #39343D;
+  background: #211E25;
+}
+.dark .app-workspace .trading-documents-workspace .commerce-document-row {
+  border-color: #39343D;
+}
+.dark .app-workspace .commerce-document-editor :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border-color: #49424E;
+}
+.dark .app-workspace .checkout-receipt {
+  border-color: #39343D;
+  background: #211E25;
+  color: #F2EFF3;
+}
+@media (max-width: 640px) {
+  .app-workspace .trading-documents-workspace .commerce-document-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+    padding: .75rem;
+  }
+  .app-workspace .trading-documents-workspace .commerce-document-row {
+    align-items: flex-start;
+    padding: .45rem .55rem;
+  }
+  .app-workspace .invoice-actions { align-items: stretch; }
+  .app-workspace .invoice-actions > button,
+  .app-workspace .invoice-actions a { flex: 1 1 auto; justify-content: center; }
+  .app-workspace .invoice-sheet--a4 { padding: .85rem; }
+}
+@media print {
+  .app-workspace .invoice-actions { display: none !important; }
+  .app-workspace .invoice-sheet { box-shadow: none !important; }
+}

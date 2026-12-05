@@ -32,7 +32,7 @@ export function InvoiceActions({ data, layout, onLayout, onStatus }: { data: Inv
       else { await navigator.clipboard.writeText(text); onStatus('Invoice text copied.'); }
     } catch { onStatus('Sharing was cancelled or is unavailable.'); }
   }
-  return <div className="flex flex-wrap items-center gap-2">
+  return <div className="invoice-actions flex flex-wrap items-center gap-2">
     <span role="group" aria-label="Print layout" className="flex rounded-md border text-sm">
       {([['a4', 'A4'], ['thermal', '80mm']] as const).map(([k, label]) => <button key={k} type="button" aria-pressed={layout === k} onClick={() => onLayout(k)} className={`px-3 py-2 ${layout === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}>{label}</button>)}
     </span>
@@ -95,7 +95,7 @@ export function InvoiceSheet({ data: d, layout, extra }: { data: InvoiceData; la
             .thermal-receipt__logo { display:block !important; visibility:visible !important; width:38mm !important; height:auto !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
           }
         `}</style>
-        <article aria-label="Invoice receipt" data-layout="thermal" className="thermal-receipt mx-auto box-border w-[76mm] max-w-full font-mono text-xs leading-snug text-black print:max-w-none">
+        <article aria-label="Invoice receipt" data-layout="thermal" className="invoice-sheet invoice-sheet--thermal thermal-receipt mx-auto box-border w-[76mm] max-w-full font-mono text-xs leading-snug text-black print:max-w-none">
           <header className="thermal-receipt__header">
             <img src="/brand/auraluxe-invoice-logo.jpg" alt="AURALUXE logo" className="thermal-receipt__logo" width="400" height="233" loading="eager" decoding="sync" />
             <h2>AURALUXE</h2>
@@ -131,7 +131,7 @@ export function InvoiceSheet({ data: d, layout, extra }: { data: InvoiceData; la
         </article>
       </>
     ) : (
-      <article aria-label="Invoice receipt" data-layout="a4" className="mx-auto box-border max-w-3xl border-y bg-white px-4 py-7 text-black print:max-w-none">
+      <article aria-label="Invoice receipt" data-layout="a4" className="invoice-sheet invoice-sheet--a4 mx-auto box-border max-w-3xl border-y bg-white px-4 py-7 text-black print:max-w-none">
         <div className="flex flex-wrap justify-between gap-4 border-b pb-6">
           <div><img src="/brand/auraluxe-invoice-logo.jpg" alt="AURALUXE" className="mb-3 h-auto w-36 max-w-full object-contain mix-blend-multiply [filter:brightness(1.06)_contrast(1.08)]" />{d.pan && <p className="mt-2 text-sm text-neutral-600">PAN/VAT {d.pan}</p>}{d.branch && <p className="text-sm text-neutral-600">{d.branch}</p>}</div>
           <div className="text-right text-sm"><p className="text-lg font-semibold uppercase tracking-wide">{invoiceTitle(d.kind)}</p><p className="font-semibold">{d.reference}</p><p>{formatBsAd(d.date)}</p><p className="capitalize">{d.status}</p></div>
