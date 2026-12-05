@@ -8,11 +8,11 @@ DECLARE
   ba uuid; bb uuid; br_a uuid; br_b uuid; iid uuid; iid2 uuid; iid_email uuid; ok boolean; n int;
   h1 text:=repeat('1',64); h2 text:=repeat('2',64); h3 text:=repeat('3',64); h4 text:=repeat('4',64); h6 text:=repeat('6',64);
 BEGIN
-  INSERT INTO auth.users(id,email,phone,email_confirmed_at,phone_confirmed_at,encrypted_password)
-  SELECT u,'t+'||u||'@example.invalid',NULL,now(),NULL,'test-password-hash' FROM unnest(ARRAY[master,owner_a,mgr_a,staff_a,owner_b]) u;
-  INSERT INTO auth.users(id,email,phone,email_confirmed_at,phone_confirmed_at,encrypted_password) VALUES
-    (new1,'n1@example.invalid','9841000001',now(),now(),'test-password-hash'), (new2,'n2@example.invalid','9841000002',now(),now(),'test-password-hash'), (new3,'n3@example.invalid','9841000003',now(),now(),'test-password-hash'), (new4,'other@example.invalid','9841000004',now(),now(),'test-password-hash'),
-    (unverified,'u@example.invalid','9841000009',now(),NULL,'test-password-hash');
+  INSERT INTO auth.users(id,email,phone,email_confirmed_at,phone_confirmed_at)
+  SELECT u,'t+'||u||'@example.invalid',NULL,now(),NULL FROM unnest(ARRAY[master,owner_a,mgr_a,staff_a,owner_b]) u;
+  INSERT INTO auth.users(id,email,phone,email_confirmed_at,phone_confirmed_at) VALUES
+    (new1,'n1@example.invalid','9841000001',now(),now()), (new2,'n2@example.invalid','9841000002',now(),now()), (new3,'n3@example.invalid','9841000003',now(),now()), (new4,'other@example.invalid','9841000004',now(),now()),
+    (unverified,'u@example.invalid','9841000009',now(),NULL);
   INSERT INTO public.businesses(name,created_by) VALUES('Biz A',owner_a) RETURNING id INTO ba;
   INSERT INTO public.businesses(name,created_by) VALUES('Biz B',owner_b) RETURNING id INTO bb;
   INSERT INTO public.branches(business_id,code,name) VALUES(ba,'A','Branch A') RETURNING id INTO br_a;
