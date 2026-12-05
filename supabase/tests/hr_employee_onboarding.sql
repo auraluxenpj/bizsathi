@@ -106,7 +106,7 @@ BEGIN
   -- The invited employee accepts with verified contacts and a password.
   SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claims',json_build_object('sub',employee_id,'role','authenticated')::text,true);
-  ASSERT public.accept_hr_employee_invitation(repeat('d',64))=v_business_id,'verified employee accepts the latest HR invitation';
+  ASSERT public.accept_hr_employee_invitation(repeat('c',64))=v_business_id,'verified employee accepts the latest HR invitation';
   SELECT onboarding_status,joining_date INTO v_status,v_joining_date
     FROM public.hr_get_my_onboarding_status();
   ASSERT v_status='accepted' AND v_joining_date=current_date+2,'future joining date remains scheduled';
