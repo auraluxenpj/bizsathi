@@ -2945,3 +2945,88 @@
 @media (prefers-reduced-motion: reduce) {
   .app-workspace .fiscal-year-row { transition: none; }
 }
+
+
+/* Trading settings: compact cards for periods, VAT, invoice branding and payment QR. */
+.app-workspace .trading-settings-workspace { min-width: 0; border-color: #EEEAF0; }
+.app-workspace .trading-settings-toggle {
+  min-height: 2.6rem;
+  padding-inline: .85rem;
+  border: 1px solid #EEEAF0;
+  border-radius: 8px;
+  color: #29252E;
+  font-weight: 600;
+}
+.app-workspace .trading-settings-grid { align-items: start; gap: 1rem; }
+.app-workspace .trading-settings-card,
+.app-workspace .trading-settings-branding,
+.app-workspace .payment-qr-settings {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid #EEEAF0;
+  border-radius: 10px;
+  background: #FFFFFF;
+}
+.app-workspace .trading-settings-card h2,
+.app-workspace .trading-settings-branding h2,
+.app-workspace .payment-qr-settings h2 {
+  color: #29252E;
+  font-size: .98rem;
+  font-weight: 650;
+}
+.app-workspace .trading-settings-card label,
+.app-workspace .trading-settings-branding label,
+.app-workspace .payment-qr-form label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: .4rem;
+  color: #625D66;
+  font-weight: 500;
+}
+.app-workspace .trading-settings-card :where(input,select),
+.app-workspace .trading-settings-branding :where(input,textarea),
+.app-workspace .payment-qr-form :where(input:not([type="file"]),textarea) {
+  min-height: 2.55rem;
+  border-color: #E7E2E9;
+  border-radius: 7px;
+  background: #FFFFFF;
+}
+.app-workspace .trading-settings-branding,
+.app-workspace .payment-qr-settings { margin-top: 1rem; }
+.app-workspace .trading-settings-branding { max-width: 48rem; }
+.app-workspace .payment-qr-settings { max-width: 48rem; }
+.app-workspace .payment-qr-actions { align-items: center; }
+.app-workspace .payment-qr-preview { overflow: hidden; border-radius: 8px; }
+.app-workspace .trading-settings-workspace :where(button,input,textarea,select):focus-visible,
+.app-workspace .payment-qr-settings :where(button,input,textarea,select):focus-visible {
+  outline: 2px solid #36C39C;
+  outline-offset: 2px;
+}
+.dark .app-workspace .trading-settings-workspace { border-color: #39343D; }
+.dark .app-workspace .trading-settings-toggle { border-color: #39343D; color: #F2EFF3; }
+.dark .app-workspace .trading-settings-card,
+.dark .app-workspace .trading-settings-branding,
+.dark .app-workspace .payment-qr-settings {
+  border-color: #39343D;
+  background: #211E25;
+}
+.dark .app-workspace .trading-settings-card h2,
+.dark .app-workspace .trading-settings-branding h2,
+.dark .app-workspace .payment-qr-settings h2 { color: #F2EFF3; }
+.dark .app-workspace .trading-settings-card label,
+.dark .app-workspace .trading-settings-branding label,
+.dark .app-workspace .payment-qr-form label { color: #B7B0BA; }
+.dark .app-workspace .trading-settings-card :where(input,select),
+.dark .app-workspace .trading-settings-branding :where(input,textarea),
+.dark .app-workspace .payment-qr-form :where(input:not([type="file"]),textarea) {
+  border-color: #49424E;
+  background: #211E25;
+  color: #F2EFF3;
+}
+@media (max-width: 639px) {
+  .app-workspace .trading-settings-card,
+  .app-workspace .trading-settings-branding,
+  .app-workspace .payment-qr-settings { padding: .85rem; }
+  .app-workspace .payment-qr-actions > button { flex: 1 1 auto; }
+}
