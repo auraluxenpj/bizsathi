@@ -12,6 +12,7 @@ DECLARE
   no_password_draft_id uuid;
   invite_id uuid;
   no_password_invite_id uuid;
+  standard_invite_id uuid;
   v_status text;
   v_joining_date date;
   v_activated integer;
@@ -83,6 +84,8 @@ BEGIN
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
   invite_id:=public.create_hr_employee_invitation(draft_id,repeat('a',64),now()+interval '7 days','HR onboarding test');
   no_password_invite_id:=public.create_hr_employee_invitation(no_password_draft_id,repeat('b',64),now()+interval '7 days','Password gate test');
+  ASSERT public.preview_hr_employee_invitation(repeat('a',64)) IS TRUE,'HR invitation preview identifies the HR onboarding path';
+  ASSERT public.preview_hr_employee_invitation(repeat('z',64)) IS FALSE,'unknown token is not identified as an HR invitation';
   RESET ROLE;
 
   SELECT onboarding_status INTO v_status FROM public.hr_employee_drafts WHERE id=draft_id;
@@ -114,7 +117,29 @@ BEGIN
   END;
   RESET ROLE;
   SELECT onboarding_status INTO v_status FROM public.hr_employee_drafts WHERE id=no_password_draft_id;
-  ASSERT v_status='invited','passwordless acceptance leaves the invitation pending';
+  ASSERT v_status='invited','passwordless HR acceptance leaves the invitation pending';
+
+  -- The HR-specific acceptor must fall through for ordinary invitations; the old path remains passwordless.
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
+  standard_invite_id:=public.create_team_invitation(
+    v_business_id,v_branch_id,'staff','entry_person','{}'::text[],
+    'no-password+'||no_password_id||'@example.invalid','9841000002',
+    repeat('c',64),now()+interval '7 days',1,'Standard invitation regression'
+  );
+  RESET ROLE;
+
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',no_password_id,'role','authenticated')::text,true);
+  BEGIN
+    PERFORM public.accept_hr_employee_invitation(repeat('c',64));
+    RAISE EXCEPTION 'Standard invitation was incorrectly classified as HR';
+  EXCEPTION WHEN SQLSTATE 'P0002' THEN
+    NULL;
+  END;
+  ASSERT public.accept_team_invitation(repeat('c',64))=v_business_id,
+    'standard invitation acceptance remains compatible without a password';
+  RESET ROLE;
 
   -- Simulate the joining date arriving; the database scheduler invokes the same idempotent function.
   UPDATE public.hr_employee_drafts SET joining_date=current_date-1 WHERE id=draft_id;
