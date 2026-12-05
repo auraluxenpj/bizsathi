@@ -97,7 +97,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/icons/bizsathi-icon.svg", type: "image/svg+xml" },
       { rel: "apple-touch-icon", href: "/icons/bizsathi-icon.svg" },
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap' },
+      { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap' },
     ],
   }),
   shellComponent: RootShell,
