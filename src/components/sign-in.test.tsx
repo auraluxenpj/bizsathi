@@ -20,10 +20,12 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 
 const mobileMocks = vi.hoisted(() => ({ signInWithMobile: vi.fn(), signInWithEmployeeId: vi.fn() }));
+const invitationMocks = vi.hoisted(() => ({ startInvitedEmailOtp: vi.fn() }));
 vi.mock("@/lib/mobile-login.functions", () => ({
   signInWithEmployeeId: mobileMocks.signInWithEmployeeId,
   signInWithMobile: mobileMocks.signInWithMobile,
 }));
+vi.mock("@/lib/team-access.functions", () => ({ startInvitedEmailOtp: invitationMocks.startInvitedEmailOtp }));
 
 import { SignIn } from "./sign-in";
 
@@ -36,6 +38,7 @@ describe("SignIn Google OAuth", () => {
     authMocks.verifyOtp.mockResolvedValue({ data: { user: { id: "user-1" }, session: { access_token: "access-token" } }, error: null });
     authMocks.setSession.mockResolvedValue({ data: { session: {} }, error: null });
     mobileMocks.signInWithMobile.mockResolvedValue({ access_token: 'access-token', refresh_token: 'refresh-token' });
+    invitationMocks.startInvitedEmailOtp.mockResolvedValue({ ok: true });
     sessionStorage.clear();
   });
 
@@ -83,13 +86,8 @@ describe("SignIn email OTP", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send email verification code" }));
 
     await waitFor(() => {
-      expect(authMocks.signInWithOtp).toHaveBeenCalledWith({
-        email: "employee@example.com",
-        options: {
-          shouldCreateUser: true,
-          data: { full_name: "Test Employee", mobile: "+9779812345678" },
-          emailRedirectTo: expect.stringMatching(/\/join#token=invite-token-123$/),
-        },
+      expect(invitationMocks.startInvitedEmailOtp).toHaveBeenCalledWith({
+        data: { token: "invite-token-123", email: "employee@example.com", fullName: "Test Employee" },
       });
     });
     expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();

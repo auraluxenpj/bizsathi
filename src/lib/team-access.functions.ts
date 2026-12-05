@@ -1,4 +1,5 @@
 import { createServerFn } from '@tanstack/react-start';
+import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { delegationGrantInput, delegationListInput, delegationRevokeInput, teamInviteAcceptInput, teamInviteInput, teamInviteListInput, teamInvitePreviewInput, teamInviteRevokeInput } from './team-access-schemas';
@@ -17,6 +18,69 @@ const hashOf = async (token: string) => hex(new Uint8Array(await crypto.subtle.d
 // 42501 = not authorised / unavailable (kept generic on purpose); P0001 = our own plain-language validation messages.
 const friendly = (error: { code?: string; message?: string }, fallback: string) =>
   error.code === 'P0001' && error.message ? error.message : error.code === '42501' ? fallback : fallback;
+
+// Invitation-scoped account provisioning for projects where public Auth signups are disabled.
+// The raw invitation token is validated server-side; the browser cannot provision arbitrary accounts.
+const invitedEmailOtpInput = z.object({ token: z.string().min(64).max(128), email: z.string().email().max(254), fullName: z.string().min(2).max(120) });
+export const startInvitedEmailOtp = createServerFn({ method: 'POST' }).inputValidator(invitedEmailOtpInput).handler(async ({ data }) => {
+  const [{ supabaseAdmin }, { createClient }] = await Promise.all([
+    import('@/integrations/supabase/client.server'),
+    import('@supabase/supabase-js'),
+  ]);
+  const url = process.env['SUPABASE_URL'];
+  const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
+  if (!url || !key) throw new Error('Employee invitation sign-in is temporarily unavailable. Contact your administrator.');
+
+  const tokenHash = await hashOf(data.token);
+  const admin = anyDb(supabaseAdmin);
+  const { data: invitation, error: invitationError } = await admin
+    .from('team_invitations')
+    .select('id,invitee_email,invitee_mobile,hr_employee_draft_id,expires_at,revoked_at,use_count,max_uses')
+    .eq('token_hash', tokenHash)
+    .maybeSingle();
+  if (invitationError || !invitation || invitation.revoked_at || new Date(invitation.expires_at).getTime() <= Date.now() || invitation.use_count >= invitation.max_uses) {
+    throw new Error('This invitation is invalid or has expired. Ask HR for a new invitation.');
+  }
+  const email = String(invitation.invitee_email ?? '').trim().toLowerCase();
+  if (!email || email !== data.email.trim().toLowerCase()) {
+    throw new Error('Use the exact email address registered by HR for this invitation.');
+  }
+
+  let fullName = data.fullName.trim();
+  let mobile = String(invitation.invitee_mobile ?? '');
+  if (invitation.hr_employee_draft_id) {
+    const { data: draft, error: draftError } = await admin.from('hr_employee_drafts')
+      .select('full_name,email,phone,onboarding_status,confirmed_at,joining_date')
+      .eq('id', invitation.hr_employee_draft_id).maybeSingle();
+    if (draftError || !draft || draft.onboarding_status !== 'invited' || !draft.confirmed_at || !draft.joining_date || String(draft.email).trim().toLowerCase() !== email) {
+      throw new Error('This employee invitation is not confirmed by HR or is no longer available.');
+    }
+    fullName = String(draft.full_name);
+    mobile = String(draft.phone ?? mobile);
+  }
+
+  // Create only the account tied to this valid invitation. Existing accounts are allowed to proceed to OTP.
+  const { error: createError } = await supabaseAdmin.auth.admin.createUser({
+    email,
+    email_confirm: false,
+    user_metadata: { full_name: fullName, mobile },
+  });
+  if (createError && createError.code !== 'email_exists' && createError.status !== 422) {
+    console.error('[Auth] Invitation account provisioning failed:', createError.code ?? createError.status);
+    throw new Error('We could not prepare your employee account. Please contact HR.');
+  }
+
+  const anon = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { error: otpError } = await anon.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: false },
+  });
+  if (otpError) {
+    console.error('[Auth] Invitation email OTP request failed:', otpError.code ?? otpError.status);
+    throw new Error('Your account is prepared, but the email code could not be sent. Please wait a minute and try again.');
+  }
+  return { ok: true };
+});
 
 export const createTeamInvitation = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(teamInviteInput).handler(async ({ data, context }) => {
   const { token, hash } = await newToken();
