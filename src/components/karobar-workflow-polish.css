@@ -623,3 +623,35 @@
   background: #203C34 !important;
   color: #B6F0DA !important;
 }
+
+
+/* Sales list-only refinements. Purchases keeps its existing toolbar and layout. */
+.app-workspace .sales-document-toolbar {
+  grid-template-columns: minmax(220px, 1.5fr) minmax(180px, 1fr) repeat(2, minmax(140px, .8fr));
+  align-items: center;
+  padding: .75rem;
+  border-radius: 12px;
+}
+.app-workspace .sales-memberships-panel {
+  border-top: 1px solid #EEEAF0;
+  padding-top: .85rem;
+}
+.app-workspace .sales-memberships-panel > summary {
+  width: fit-content;
+  cursor: pointer;
+  color: #6F6A73;
+  font-size: .875rem;
+  font-weight: 600;
+  list-style-position: inside;
+}
+.app-workspace .sales-memberships-panel[open] > summary {
+  margin-bottom: .25rem;
+  color: #168C68;
+}
+.dark .app-workspace .sales-memberships-panel {
+  border-color: #39343D;
+}
+.dark .app-workspace .sales-memberships-panel > summary { color: #B7B0BA; }
+@media (max-width: 767px) {
+  .app-workspace .sales-document-toolbar { grid-template-columns: minmax(0, 1fr); }
+}
