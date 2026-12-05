@@ -2000,3 +2000,72 @@
   .app-workspace .cash-counter-denominations { padding: .7rem; }
   .app-workspace .cash-counter-history-row { align-items: flex-start; }
 }
+
+
+/* Sale return requests: clear request/review hierarchy with a compact audit trail.
+   Presentation only; request validation, reservations, approval posting and permissions are unchanged. */
+.app-workspace .sale-return-workspace { min-width: 0; }
+.app-workspace .sale-return-heading { max-width: 62rem; padding-bottom: .9rem; border-bottom: 1px solid #EEEAF0; }
+.app-workspace .sale-return-heading h2 { color: #29252E; font-size: 1.05rem; font-weight: 650; }
+.app-workspace .sale-return-heading p { max-width: 58rem; color: #77717B; line-height: 1.55; }
+.app-workspace .sale-return-form {
+  max-width: 58rem;
+  border-color: #EEEAF0;
+  border-radius: 10px;
+  background: #FFFFFF;
+  padding: 1rem 1.1rem;
+}
+.app-workspace .sale-return-form h3 { color: #29252E; font-size: .9rem; font-weight: 650; }
+.app-workspace .sale-return-form label { color: #625D66; font-size: .8rem; font-weight: 550; }
+.app-workspace .sale-return-form :where(input, select, textarea),
+.app-workspace .sale-return-actions input {
+  border-color: #E8E4EA;
+  border-radius: 7px;
+  background: #FFFFFF;
+  font-size: .82rem;
+}
+.app-workspace .sale-return-items { padding: .85rem; border: 1px solid #EEEAF0; border-radius: 8px; background: #FBF9FB; }
+.app-workspace .sale-return-item { padding: .45rem 0; border-bottom: 1px solid #EEEAF0; }
+.app-workspace .sale-return-item:last-child { border-bottom: 0; }
+.app-workspace .sale-return-item p:first-child { color: #29252E; font-weight: 600; }
+.app-workspace .sale-return-item p:last-child { color: #77717B; }
+.app-workspace .sale-return-form button,
+.app-workspace .sale-return-actions button { min-height: 2.35rem; border-radius: 7px; font-size: .78rem; }
+.app-workspace .sale-return-list { max-width: 68rem; }
+.app-workspace .sale-return-row {
+  border-color: #EEEAF0;
+  border-radius: 9px;
+  background: #FFFFFF;
+  padding: .95rem 1rem;
+  box-shadow: none;
+}
+.app-workspace .sale-return-row > div:first-child { min-width: 0; }
+.app-workspace .sale-return-row > div:first-child p:first-child { color: #29252E; font-size: .88rem; font-weight: 650; overflow-wrap: anywhere; }
+.app-workspace .sale-return-row > div:first-child p:nth-child(2) { color: #77717B; font-size: .74rem; font-variant-numeric: tabular-nums; }
+.app-workspace .sale-return-row ul { padding: .7rem .8rem; border-radius: 7px; background: #F8F7F8; color: #514B55; }
+.app-workspace .sale-return-row > p { line-height: 1.5; }
+.app-workspace .sale-return-row > p span { color: #625D66; }
+.app-workspace .sale-return-actions { align-items: center; }
+.app-workspace .sale-return-actions input { min-width: 0; }
+.dark .app-workspace .sale-return-heading { border-color: #39343D; }
+.dark .app-workspace .sale-return-heading h2,
+.dark .app-workspace .sale-return-form h3,
+.dark .app-workspace .sale-return-item p:first-child,
+.dark .app-workspace .sale-return-row > div:first-child p:first-child { color: #F2EFF3; }
+.dark .app-workspace .sale-return-heading p,
+.dark .app-workspace .sale-return-form label,
+.dark .app-workspace .sale-return-item p:last-child,
+.dark .app-workspace .sale-return-row > div:first-child p:nth-child(2) { color: #B7B0BA; }
+.dark .app-workspace .sale-return-form,
+.dark .app-workspace .sale-return-row { border-color: #39343D; background: #211E25; }
+.dark .app-workspace .sale-return-form :where(input, select, textarea),
+.dark .app-workspace .sale-return-actions input { border-color: #49424E; background: #211E25; color: #F2EFF3; }
+.dark .app-workspace .sale-return-items,
+.dark .app-workspace .sale-return-row ul { border-color: #39343D; background: #29252E; color: #E8E3E9; }
+.dark .app-workspace .sale-return-item { border-color: #39343D; }
+@media (max-width: 639px) {
+  .app-workspace .sale-return-form { padding: .8rem; }
+  .app-workspace .sale-return-row { padding: .8rem; }
+  .app-workspace .sale-return-actions { grid-template-columns: minmax(0, 1fr); }
+  .app-workspace .sale-return-actions button { width: 100%; }
+}
