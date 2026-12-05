@@ -201,7 +201,11 @@ BEGIN
       AND au.email_confirmed_at IS NOT NULL
       AND au.phone_confirmed_at IS NOT NULL
       AND lower(au.email)=lower(i.invitee_email)
+      AND lower(d.email)=lower(i.invitee_email)
       AND public.normalize_member_mobile(au.phone)=i.invitee_mobile
+      AND public.normalize_member_mobile(d.phone)=i.invitee_mobile
+      AND d.authority_role_code=i.role_code
+      AND d.job_title=i.job_title
       AND COALESCE(au.encrypted_password,'')<>''
     ORDER BY d.joining_date,d.created_at
     FOR UPDATE OF d SKIP LOCKED
@@ -376,7 +380,11 @@ BEGIN
   WHERE id=i.hr_employee_draft_id FOR UPDATE;
   IF d.id IS NULL OR d.onboarding_status<>'invited' OR d.confirmed_at IS NULL
      OR d.confirmed_by IS NULL OR d.joining_date IS NULL
-     OR d.business_id<>i.business_id OR d.branch_id<>i.branch_id THEN
+     OR d.business_id<>i.business_id OR d.branch_id<>i.branch_id
+     OR lower(d.email) IS DISTINCT FROM i.invitee_email
+     OR public.normalize_member_mobile(d.phone) IS DISTINCT FROM i.invitee_mobile
+     OR d.authority_role_code IS DISTINCT FROM i.role_code
+     OR d.job_title IS DISTINCT FROM i.job_title THEN
     RAISE EXCEPTION 'This employee invitation is no longer available' USING ERRCODE='42501';
   END IF;
   IF EXISTS (SELECT 1 FROM public.business_memberships WHERE business_id=i.business_id AND user_id=actor)
