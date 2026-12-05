@@ -62,7 +62,8 @@ export const createHrmDraftEmployee = createServerFn({ method: 'POST' })
       responsibilities: data.responsibilities ?? [], created_by: context.userId,
     }).select('id').single();
     if (error || !row) {
-      if (error?.code === '23505') throw new Error('This employee number is already used in this business. Choose a different number.');
+      if (error?.code === '23505' && String(error?.constraint || '').includes('active_email')) throw new Error('Another active HR profile already uses this employee email. Check the existing employee record.');
+      if (error?.code === '23505') throw new Error('This employee number or identity is already used in this business. Check the existing HR profile.');
       if (error?.code === '23503') throw new Error('The selected branch is not part of this business. Choose a valid branch or Unassigned.');
       if (error?.code === '42501' || error?.code === 'PGRST301') throw new Error('Your account does not have HR administrator permission for this business.');
       throw new Error(error?.message || 'Employee draft could not be saved. Check the employee number and branch.');
