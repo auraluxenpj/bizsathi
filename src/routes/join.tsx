@@ -30,7 +30,6 @@ export function Join() {
   const [phoneVerified, setPhoneVerified] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [passwordSet, setPasswordSet] = useState(false);
   const [scheduledJoiningDate, setScheduledJoiningDate] = useState('');
   const [acceptedScheduled, setAcceptedScheduled] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -85,6 +84,7 @@ export function Join() {
     try {
       const normalizedMobile = mobile.replace(/\\D/g, '').replace(/^977/, '');
       if (!/^9[678]\\d{8}$/.test(normalizedMobile)) throw new Error('Enter a valid Nepal mobile number beginning with 96, 97 or 98.');
+      if (currentPhoneConfirmed && currentPhone.replace(/\\D/g, '').replace(/^977/, '') === normalizedMobile) { setPhoneVerified(true); setMessage('Your invited mobile number is already verified.'); return; }
       const e164 = `+977${normalizedMobile}`;
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user || auth.user.id !== userId || !auth.user.email_confirmed_at) throw new Error('Verify your email first.');
@@ -120,7 +120,6 @@ export function Join() {
       if (details.hrOnboarding) {
         const { error } = await supabase.auth.updateUser({ password: newPassword });
         if (error) throw error;
-        setPasswordSet(true);
       } else {
         const normalized = mobile.replace(/\\D/g, '').replace(/^977/, '');
         const current = (auth.user.phone ?? '').replace(/\\D/g, '').replace(/^977/, '');
@@ -176,10 +175,10 @@ export function Join() {
                 <>
                   <p className="text-sm text-emerald-700">Your email is verified. Set your own password to accept this employee invitation. Your mobile number remains a contact detail; no SMS verification is required.</p>
                   <label className="block text-sm">Create password
-                    <Input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="password" autoComplete="new-password" minLength={8} maxLength={128} value={newPassword} disabled={busy} onChange={(e) => { setNewPassword(e.target.value); setPasswordSet(false); }}/>
+                    <Input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="password" autoComplete="new-password" minLength={8} maxLength={128} value={newPassword} disabled={busy} onChange={(e) => { setNewPassword(e.target.value); }}/>
                   </label>
                   <label className="block text-sm">Confirm password
-                    <Input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="password" autoComplete="new-password" minLength={8} maxLength={128} value={confirmPassword} disabled={busy} onChange={(e) => { setConfirmPassword(e.target.value); setPasswordSet(false); }}/>
+                    <Input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="password" autoComplete="new-password" minLength={8} maxLength={128} value={confirmPassword} disabled={busy} onChange={(e) => { setConfirmPassword(e.target.value); }}/>
                   </label>
                   <Button className="w-full" disabled={busy || !token || newPassword.length < 8 || newPassword !== confirmPassword} onClick={handleAccept}>{busy ? 'Please wait…' : 'Set password & accept invitation'}</Button>
                 </>
