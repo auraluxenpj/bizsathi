@@ -65,7 +65,7 @@ export function HrmDraftEmployeeProfiles({ businessId, branches, isAdmin }: { bu
   });
   if (!isAdmin) return null;
   return <section className="rounded-xl border p-4 md:p-5 space-y-4">
-    <div><h2 className="font-semibold">Employee onboarding</h2><p className="mt-1 text-sm text-muted-foreground">Create the HR profile first. Position controls day-to-day application permissions; authority role controls approval and administrative powers. HR confirmation sends a secure, single-use invitation. The employee must verify email and mobile, set a password and accept before access is scheduled.</p></div>
+    <div><h2 className="font-semibold">Employee onboarding</h2><p className="mt-1 text-sm text-muted-foreground">Create the HR profile first. Position controls day-to-day application permissions; authority role controls approval and administrative powers. HR confirmation generates a secure, single-use invitation link for you to share with the employee. The employee must verify email and mobile, set a password and accept before access is scheduled.</p></div>
     {message && <p role="status" className="text-sm text-green-700">{message}</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {inviteLink && <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
@@ -114,7 +114,7 @@ export function HrmDraftEmployeeProfiles({ businessId, branches, isAdmin }: { bu
         <td className="px-3 py-3 font-medium">{row.full_name}</td>
         <td className="px-3 py-3 font-mono text-xs">{row.employee_number}</td>
         <td className="px-3 py-3">{row.job_title && row.job_title in jobTitles ? jobTitles[row.job_title as JobTitle].label : row.designation || '—'}</td>
-        <td className="px-3 py-3">{row.authority_role_code || 'staff'}</td>
+        <td className="px-3 py-3">{authorityRoles.find(role=>role.value===row.authority_role_code)?.label || 'Staff'}</td>
         <td className="px-3 py-3">{row.department || '—'}</td>
         <td className="px-3 py-3">{branches.find(b=>b.id===row.branch_id)?.name || 'Unassigned'}</td>
         <td className="px-3 py-3">{row.joining_date || 'Not set'}</td>
