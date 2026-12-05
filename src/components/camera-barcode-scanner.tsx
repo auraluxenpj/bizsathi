@@ -38,9 +38,9 @@ export function CameraBarcodeScanner({onDetected,onClose}:{onDetected:(value:str
   void start();
   return()=>{active=false;stop();};
  },[]);
- return <section aria-label="Camera barcode scanner" className="mt-3 rounded-lg border bg-card p-3">
+ return <section aria-label="Camera barcode scanner" className="camera-scanner-panel mt-3 rounded-lg border bg-card p-3">
   <div className="mb-2 flex items-center justify-between gap-2"><p className="text-sm font-medium">Camera scanner</p><Button type="button" variant="ghost" size="sm" onClick={onClose}><CameraOff className="mr-2 size-4"/>Close</Button></div>
-  <video ref={video} muted playsInline className="mx-auto aspect-[9/16] max-h-[70vh] w-full max-w-xs rounded-md bg-black object-contain" aria-label="Live portrait barcode camera preview"/>
+  <video ref={video} muted playsInline className="camera-scanner-preview mx-auto aspect-[9/16] max-h-[70vh] w-full max-w-xs rounded-md bg-black object-contain" aria-label="Live portrait barcode camera preview"/>
   <p role="status" className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">{busy&&<LoaderCircle className="size-4 animate-spin"/>}{status}</p>
  </section>;
 }
