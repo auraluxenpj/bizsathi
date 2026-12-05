@@ -2214,3 +2214,30 @@
   .app-workspace .inventory-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
   .app-workspace .inventory-tabs .inventory-tab { width: 100%; min-height: 2.7rem; }
 }
+
+
+/* Website inventory returns: review-first layout, without changing return rules. */
+.app-workspace .website-inventory-returns { border-color: #EEEAF0; }
+.app-workspace .website-returns-heading h3 { color: #29252E; font-size: 1rem; font-weight: 650; }
+.app-workspace .website-return-card { border-color: #EEEAF0; border-radius: 9px; background: #FFFFFF; padding: .9rem; }
+.app-workspace .website-return-card > div:first-child p:first-child { color: #29252E; font-weight: 600; }
+.app-workspace .website-return-editor { border-top: 1px solid #EEEAF0; padding-top: 1rem; }
+.app-workspace .website-return-editor > label { display: block; max-width: 34rem; font-weight: 550; }
+.app-workspace .website-return-table { border: 1px solid #EEEAF0; border-radius: 8px; }
+.app-workspace .website-return-table table { border-collapse: separate; border-spacing: 0; }
+.app-workspace .website-return-table thead { background: #FBF9FB; }
+.app-workspace .website-return-table th { padding-top: .7rem; padding-bottom: .7rem; font-size: .72rem; font-weight: 600; white-space: nowrap; }
+.app-workspace .website-return-table td { padding-top: .65rem; padding-bottom: .65rem; }
+.app-workspace .website-return-table tbody tr:last-child { border-bottom: 0; }
+.app-workspace .website-return-table input { min-height: 2.35rem; font-variant-numeric: tabular-nums; }
+.app-workspace .website-return-submit { padding-top: .25rem; }
+.dark .app-workspace .website-return-card { border-color: #39343D; background: #211E25; }
+.dark .app-workspace .website-return-card > div:first-child p:first-child { color: #F2EFF3; }
+.dark .app-workspace .website-return-editor { border-color: #39343D; }
+.dark .app-workspace .website-return-table { border-color: #39343D; }
+.dark .app-workspace .website-return-table thead { background: #29252E; }
+@media (max-width: 639px) {
+  .app-workspace .website-return-card { padding: .75rem; }
+  .app-workspace .website-return-table { margin-inline: -.1rem; }
+  .app-workspace .website-return-submit > button { width: 100%; }
+}
