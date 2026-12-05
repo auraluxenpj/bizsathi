@@ -78,8 +78,8 @@ BEGIN
   IF d.branch_id IS NULL OR d.joining_date IS NULL OR d.email IS NULL OR d.phone IS NULL OR d.job_title IS NULL THEN
     RAISE EXCEPTION 'Branch, joining date, email, mobile and position are required before confirming this employee';
   END IF;
-  IF d.joining_date>(now() AT TIME ZONE 'Asia/Kathmandu')::date+90 THEN
-    RAISE EXCEPTION 'Send the employee invitation within 90 days of the joining date';
+  IF d.joining_date>(now() AT TIME ZONE 'Asia/Kathmandu')::date+23 THEN
+    RAISE EXCEPTION 'Send the employee invitation within 23 days of the joining date';
   END IF;
   invitation_expires_at := GREATEST(_expires_at, ((d.joining_date+7)::timestamp AT TIME ZONE 'Asia/Kathmandu'));
   IF NOT EXISTS (
