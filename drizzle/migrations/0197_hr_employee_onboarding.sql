@@ -457,5 +457,17 @@ BEGIN
     '*/5 * * * *',
     'SELECT public.hr_activate_due_employee_onboarding();'
   );
+
+  SELECT jobid INTO existing_job FROM cron.job
+  WHERE jobname='hr_employee_onboarding_history_cleanup';
+  IF existing_job IS NOT NULL THEN
+    PERFORM cron.unschedule(existing_job);
+  END IF;
+  -- Supabase retains cron.job_run_details indefinitely; keep only 30 days for these HR jobs.
+  PERFORM cron.schedule(
+    'hr_employee_onboarding_history_cleanup',
+    '0 3 * * *',
+    'DELETE FROM cron.job_run_details WHERE jobid IN (SELECT jobid FROM cron.job WHERE jobname IN (''hr_employee_onboarding_activation'',''hr_employee_onboarding_history_cleanup'')) AND end_time < now() - interval ''30 days'''
+  );
 END;
 $schedule$;
