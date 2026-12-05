@@ -2423,3 +2423,133 @@ body { font-weight: 400; letter-spacing: 0; }
   }
 }
 /* Keep Auraluxe's separate POS identity and all receipt/label print styling isolated. */
+
+
+/* Karobar reference correction — exact light-theme direction from supplied screenshot.
+   Keep POS transaction behaviour and all print layouts untouched. */
+:root {
+  --workspace: #FFFFFF;
+  --background: #FFFFFF;
+  --foreground: #242129;
+  --card: #FFFFFF;
+  --card-foreground: #242129;
+  --primary: #00B382;
+  --primary-foreground: #FFFFFF;
+  --secondary: #E4F7EF;
+  --secondary-foreground: #168C68;
+  --muted: #F5F3F5;
+  --muted-foreground: #6F6A73;
+  --accent: #E4F7EF;
+  --accent-foreground: #168C68;
+  --border: #EEEAF0;
+  --input: #E8E4EA;
+  --ring: #36C39C;
+  --sidebar: #FBF9FB;
+  --sidebar-foreground: #66616B;
+  --sidebar-primary: #00B382;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #E4F7EF;
+  --sidebar-accent-foreground: #168C68;
+  --sidebar-border: #E8E3E9;
+}
+html, body, button, input, select, textarea, [role="button"] {
+  font-family: "Inter", "Noto Sans Devanagari", Arial, sans-serif !important;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  letter-spacing: 0 !important;
+}
+body { background: #FFFFFF !important; color: #242129 !important; }
+html, body, #root { background-color: #FFFFFF !important; }
+.app-workspace { background: #FFFFFF !important; color: #242129 !important; }
+.app-workspace .app-sidebar {
+  background: #FBF9FB !important;
+  color: #66616B !important;
+  border-color: #E8E3E9 !important;
+  box-shadow: none !important;
+}
+.app-workspace .app-sidebar-brand { background: transparent !important; }
+.app-workspace .workspace-nav-group {
+  color: #85808A !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+}
+.app-workspace .workspace-nav-item {
+  color: #66616B !important;
+  font-size: 16px !important;
+  font-weight: 500 !important;
+  border-radius: 9px !important;
+}
+.app-workspace .workspace-nav-item[aria-current="page"],
+.app-workspace .workspace-nav-item:has([aria-current="page"]) {
+  background: #4EAA87 !important;
+  color: #FFFFFF !important;
+  border: 2px solid #36C39C !important;
+  box-shadow: none !important;
+}
+.app-workspace .app-topbar {
+  background: #FFFFFF !important;
+  border-color: #EAE6EC !important;
+  box-shadow: none !important;
+}
+.app-workspace .dashboard-shell { background: #FFFFFF !important; }
+.app-workspace .dashboard-header,
+.app-workspace .dashboard-toolbar,
+.app-workspace .dashboard-panel,
+.app-workspace .dashboard-quick-actions {
+  border: 1px solid #EEEAF0 !important;
+  border-radius: 12px !important;
+  background: #FFFFFF !important;
+  box-shadow: none !important;
+}
+.app-workspace .dashboard-header {
+  border: 0 !important;
+  padding: 0 0 12px !important;
+}
+.app-workspace .dashboard-header h1,
+.app-workspace .dashboard-panel h2 {
+  color: #242129 !important;
+  font-family: "Inter", "Noto Sans Devanagari", Arial, sans-serif !important;
+  letter-spacing: -0.02em !important;
+}
+.app-workspace .dashboard-quick-actions {
+  border: 0 !important;
+  padding: 0 !important;
+}
+.app-workspace .dashboard-quick-actions button {
+  border-radius: 8px !important;
+  font-family: "Inter", "Noto Sans Devanagari", Arial, sans-serif !important;
+}
+.app-workspace .dashboard-summary { gap: 22px !important; }
+.app-workspace .dashboard-summary > * {
+  border: 0 !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+.app-workspace .dashboard-summary > *:nth-child(1) { background: #E4FBEE !important; }
+.app-workspace .dashboard-summary > *:nth-child(2) { background: #FFEEF1 !important; }
+.app-workspace .dashboard-summary > *:nth-child(3) { background: #E4FBEE !important; }
+.app-workspace .dashboard-summary > *:nth-child(4) { background: #EDF5FF !important; }
+.app-workspace .dashboard-summary > *:nth-child(5) { background: #FFEEF1 !important; }
+.app-workspace .dashboard-summary > *:hover {
+  transform: none !important;
+  box-shadow: none !important;
+}
+.app-workspace .dashboard-shell .text-revenue { color: #4DBB82 !important; }
+.app-workspace .dashboard-shell .text-expense { color: #F05B67 !important; }
+.app-workspace .dashboard-panel { padding: 16px !important; }
+.app-workspace .dashboard-panel h2 { font-weight: 700 !important; }
+.app-workspace .mobile-tab-bar,
+.app-workspace nav[aria-label="Main"] {
+  background: #FFFFFF !important;
+  border-color: #EAE6EC !important;
+}
+.app-workspace .mobile-tab-bar a[aria-current="page"],
+.app-workspace nav[aria-label="Main"] a[aria-current="page"] {
+  background: #E4FBEE !important;
+  color: #168C68 !important;
+}
+.app-workspace .mobile-tab-bar a[aria-current="page"] > span,
+.app-workspace nav[aria-label="Main"] a[aria-current="page"] > span {
+  background: #00B382 !important;
+}
