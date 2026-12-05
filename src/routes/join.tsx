@@ -171,7 +171,7 @@ export function Join() {
             </p>
           ) : (
             <>
-              {details.hrOnboarding ? (
+              {details?.hrOnboarding ? (
                 <>
                   <p className="text-sm text-emerald-700">Your email is verified. Set your own password to accept this employee invitation. Your mobile number remains a contact detail; no SMS verification is required.</p>
                   <label className="block text-sm">Create password
