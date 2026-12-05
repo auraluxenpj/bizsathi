@@ -238,8 +238,25 @@ $$;
 REVOKE ALL ON FUNCTION public.hr_get_my_onboarding_status() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.hr_get_my_onboarding_status() TO authenticated;
 
--- Replace invitation acceptance with a password-required, HR-aware variant.
-CREATE OR REPLACE FUNCTION public.accept_team_invitation(_token_hash text)
+-- Expose only whether a valid invitation belongs to the HR onboarding workflow.
+CREATE OR REPLACE FUNCTION public.preview_hr_employee_invitation(_token_hash text)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.team_invitations i
+    WHERE i.token_hash=_token_hash AND i.hr_employee_draft_id IS NOT NULL
+      AND i.revoked_at IS NULL AND i.expires_at>now() AND i.use_count<i.max_uses
+  )
+$$;
+REVOKE ALL ON FUNCTION public.preview_hr_employee_invitation(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.preview_hr_employee_invitation(text) TO anon, authenticated;
+
+-- HR invitations have their own acceptance RPC so ordinary team invitations keep their existing behaviour.
+CREATE OR REPLACE FUNCTION public.accept_hr_employee_invitation(_token_hash text)
 RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -250,89 +267,77 @@ DECLARE
   i public.team_invitations;
   au record;
   mobile text;
-  m public.business_memberships;
   d public.hr_employee_drafts;
 BEGIN
-  IF actor IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501'; END IF;
+  IF actor IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
   SELECT email,email_confirmed_at,phone_confirmed_at,phone,encrypted_password
     INTO au FROM auth.users WHERE id=actor;
   mobile := public.normalize_member_mobile(au.phone);
   IF au.email_confirmed_at IS NULL OR au.phone_confirmed_at IS NULL OR mobile IS NULL
      OR COALESCE(au.encrypted_password,'')='' THEN
-    RAISE EXCEPTION 'Verify your email and mobile number and set a password before accepting' USING ERRCODE = '42501';
+    RAISE EXCEPTION 'Verify your email and mobile number and set a password before accepting' USING ERRCODE='42501';
   END IF;
 
   SELECT * INTO i FROM public.team_invitations WHERE token_hash=_token_hash FOR UPDATE;
-  IF i.id IS NULL OR i.invitee_email IS NULL OR lower(au.email) IS DISTINCT FROM i.invitee_email
-     OR i.invitee_mobile IS NULL OR mobile IS DISTINCT FROM i.invitee_mobile
-     OR i.revoked_at IS NOT NULL OR i.expires_at<=now()
+  IF i.id IS NULL OR i.revoked_at IS NOT NULL OR i.expires_at<=now()
      OR i.use_count>=i.max_uses OR i.invited_by=actor THEN
-    RAISE EXCEPTION 'Invitation unavailable for this account' USING ERRCODE = '42501';
+    RAISE EXCEPTION 'Invitation unavailable for this account' USING ERRCODE='42501';
+  END IF;
+  IF i.hr_employee_draft_id IS NULL THEN
+    RAISE EXCEPTION 'This is not an HR employee invitation' USING ERRCODE='P0002';
+  END IF;
+  IF i.invitee_email IS NULL OR lower(au.email) IS DISTINCT FROM i.invitee_email
+     OR i.invitee_mobile IS NULL OR mobile IS DISTINCT FROM i.invitee_mobile THEN
+    RAISE EXCEPTION 'Invitation unavailable for this account' USING ERRCODE='42501';
   END IF;
   IF EXISTS (SELECT 1 FROM public.team_invitation_uses WHERE invitation_id=i.id AND user_id=actor) THEN
-    RAISE EXCEPTION 'Invitation unavailable for this account' USING ERRCODE = '42501';
+    RAISE EXCEPTION 'Invitation unavailable for this account' USING ERRCODE='42501';
   END IF;
 
   IF NOT public.platform_owner_check(i.invited_by) THEN
     PERFORM 1 FROM public.business_memberships
     WHERE business_id=i.business_id AND user_id=i.invited_by AND status='active'
     FOR SHARE;
-    IF NOT FOUND THEN RAISE EXCEPTION 'Invitation no longer authorized' USING ERRCODE = '42501'; END IF;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Invitation no longer authorized' USING ERRCODE='42501'; END IF;
     IF COALESCE(public.business_role_rank(i.business_id,i.invited_by),0)<80 THEN
       PERFORM 1 FROM public.delegation_grants
       WHERE business_id=i.business_id AND branch_id=i.branch_id
         AND manager_user_id=i.invited_by AND revoked_at IS NULL
         AND can_invite AND i.role_code=ANY(allowed_role_codes)
       FOR SHARE;
-      IF NOT FOUND THEN RAISE EXCEPTION 'Invitation no longer authorized' USING ERRCODE = '42501'; END IF;
+      IF NOT FOUND THEN RAISE EXCEPTION 'Invitation no longer authorized' USING ERRCODE='42501'; END IF;
       PERFORM 1 FROM public.branch_memberships
       WHERE business_id=i.business_id AND branch_id=i.branch_id AND user_id=i.invited_by
       FOR SHARE;
-      IF NOT FOUND THEN RAISE EXCEPTION 'Invitation no longer authorized' USING ERRCODE = '42501'; END IF;
+      IF NOT FOUND THEN RAISE EXCEPTION 'Invitation no longer authorized' USING ERRCODE='42501'; END IF;
     END IF;
   END IF;
-
   IF NOT public.team_invite_authority(i.invited_by,i.business_id,i.branch_id,i.role_code) THEN
-    RAISE EXCEPTION 'Invitation no longer authorized' USING ERRCODE = '42501';
+    RAISE EXCEPTION 'Invitation no longer authorized' USING ERRCODE='42501';
+  END IF;
+
+  SELECT * INTO d FROM public.hr_employee_drafts
+  WHERE id=i.hr_employee_draft_id FOR UPDATE;
+  IF d.id IS NULL OR d.onboarding_status<>'invited' OR d.confirmed_at IS NULL
+     OR d.confirmed_by IS NULL OR d.joining_date IS NULL
+     OR d.business_id<>i.business_id OR d.branch_id<>i.branch_id THEN
+    RAISE EXCEPTION 'This employee invitation is no longer available' USING ERRCODE='42501';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.business_memberships WHERE business_id=i.business_id AND user_id=actor)
+     OR EXISTS (SELECT 1 FROM public.hr_employee_records WHERE business_id=i.business_id AND user_id=actor) THEN
+    RAISE EXCEPTION 'An existing business account must be reviewed by HR before this invitation can be accepted' USING ERRCODE='42501';
   END IF;
 
   BEGIN
     UPDATE public.profiles SET phone=mobile
     WHERE id=actor AND phone IS DISTINCT FROM mobile;
   EXCEPTION WHEN unique_violation THEN
-    RAISE EXCEPTION 'This mobile number is already registered' USING ERRCODE = '42501';
+    RAISE EXCEPTION 'This mobile number is already registered' USING ERRCODE='42501';
   END;
 
-  IF i.hr_employee_draft_id IS NOT NULL THEN
-    SELECT * INTO d FROM public.hr_employee_drafts
-    WHERE id=i.hr_employee_draft_id FOR UPDATE;
-    IF d.id IS NULL OR d.onboarding_status<>'invited' OR d.confirmed_at IS NULL
-       OR d.joining_date IS NULL OR d.business_id<>i.business_id OR d.branch_id<>i.branch_id THEN
-      RAISE EXCEPTION 'This employee invitation is no longer available' USING ERRCODE='42501';
-    END IF;
-    IF EXISTS (SELECT 1 FROM public.business_memberships WHERE business_id=i.business_id AND user_id=actor) THEN
-      RAISE EXCEPTION 'An existing business account must be reviewed by HR before this invitation can be accepted' USING ERRCODE='42501';
-    END IF;
-    UPDATE public.hr_employee_drafts
-      SET onboarding_status='accepted',accepted_user_id=actor,accepted_at=now(),updated_at=now()
-    WHERE id=d.id;
-  ELSE
-    SELECT * INTO m FROM public.business_memberships
-    WHERE business_id=i.business_id AND user_id=actor FOR UPDATE;
-    IF m.id IS NULL THEN
-      INSERT INTO public.business_memberships(business_id,user_id,role_code,job_title,invited_by)
-      VALUES(i.business_id,actor,i.role_code,i.job_title,i.invited_by);
-      INSERT INTO public.member_permission_denials(business_id,user_id,permission,granted_by)
-      SELECT i.business_id,actor,p.permission,i.invited_by
-      FROM unnest(COALESCE(i.denied_permissions,'{}')) AS p(permission)
-      ON CONFLICT DO NOTHING;
-    ELSIF m.status<>'active' THEN
-      RAISE EXCEPTION 'Invitation unavailable for this account' USING ERRCODE='42501';
-    END IF;
-    INSERT INTO public.branch_memberships(business_id,branch_id,user_id,granted_by)
-    VALUES(i.business_id,i.branch_id,actor,i.invited_by)
-    ON CONFLICT DO NOTHING;
-  END IF;
+  UPDATE public.hr_employee_drafts
+    SET onboarding_status='accepted',accepted_user_id=actor,accepted_at=now(),updated_at=now()
+  WHERE id=d.id;
 
   INSERT INTO public.team_invitation_uses
     (invitation_id,business_id,user_id,email_verified_at,phone_verified_at)
@@ -341,17 +346,16 @@ BEGIN
 
   INSERT INTO public.audit_logs(business_id,actor_id,action,entity_table,entity_id,new_data)
   VALUES(i.business_id,actor,'team_invite.accept','team_invitations',i.id::text,
-    jsonb_build_object('branch',i.branch_id,'position',i.job_title,'hr_onboarding',i.hr_employee_draft_id IS NOT NULL));
+    jsonb_build_object('branch',i.branch_id,'position',i.job_title,'hr_onboarding',true));
 
-  IF i.hr_employee_draft_id IS NOT NULL
-     AND d.joining_date<=(now() AT TIME ZONE 'Asia/Kathmandu')::date THEN
+  IF d.joining_date<=(now() AT TIME ZONE 'Asia/Kathmandu')::date THEN
     PERFORM public.hr_activate_due_employee_onboarding();
   END IF;
   RETURN i.business_id;
 END;
 $function$;
-REVOKE ALL ON FUNCTION public.accept_team_invitation(text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.accept_team_invitation(text) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public.accept_hr_employee_invitation(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.accept_hr_employee_invitation(text) TO authenticated, service_role;
 
 -- Keep the existing invitation-revocation RPC unchanged; this trigger synchronises HR state.
 CREATE OR REPLACE FUNCTION public.hr_sync_onboarding_invitation_revocation()
