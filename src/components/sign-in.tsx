@@ -66,7 +66,11 @@ export function SignIn({ initialError = '' }: { initialError?: string }) {
     if (isSupabaseConfigured()) {
       supabase.auth.getUser().then(({ data }) => setSignedIn(Boolean(data.user))).catch(() => setSignedIn(false));
     }
-    setHasInvite(Boolean(sessionStorage.getItem('bizsathi-invite') || sessionStorage.getItem('bizsathi-team-token')));
+    const hasTeamInvitation = Boolean(sessionStorage.getItem('bizsathi-team-token'));
+    setHasInvite(Boolean(sessionStorage.getItem('bizsathi-invite') || hasTeamInvitation));
+    // A secure HR invitation must enter the invitation-only onboarding flow,
+    // never the normal email OTP login path (public signups remain disabled).
+    if (hasTeamInvitation) setMode('signup');
   }, []);
 
   useEffect(() => {
