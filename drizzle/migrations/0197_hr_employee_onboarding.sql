@@ -61,6 +61,7 @@ DECLARE
   d public.hr_employee_drafts;
   role_code text;
   invitation_id uuid;
+  revoked_invitation_ids uuid[] := '{}'::uuid[];
   invitation_expires_at timestamptz;
 BEGIN
   IF actor IS NULL OR NOT public.hr_is_manager((SELECT business_id FROM public.hr_employee_drafts WHERE id=_draft_id)) THEN
@@ -88,9 +89,12 @@ BEGIN
     RAISE EXCEPTION 'Choose a valid authority role for this employee';
   END IF;
   -- Reissuing is allowed only while the prior invitation remains unused; revoke it first.
-  UPDATE public.team_invitations
-    SET revoked_at=now(),revoked_by=actor
-    WHERE hr_employee_draft_id=d.id AND revoked_at IS NULL AND use_count=0;
+  WITH revoked AS (
+    UPDATE public.team_invitations
+      SET revoked_at=now(),revoked_by=actor
+      WHERE hr_employee_draft_id=d.id AND revoked_at IS NULL AND use_count=0
+      RETURNING id
+  ) SELECT COALESCE(array_agg(id),'{}'::uuid[]) INTO revoked_invitation_ids FROM revoked;
   IF EXISTS (
     SELECT 1 FROM public.business_memberships m
     JOIN auth.users u ON u.id=m.user_id
@@ -116,7 +120,7 @@ BEGIN
 
   INSERT INTO public.audit_logs(business_id,actor_id,action,entity_table,entity_id,new_data)
   VALUES (d.business_id,actor,'hr.employee.confirm_invite','hr_employee_drafts',d.id::text,
-    jsonb_build_object('invitation_id',invitation_id,'joining_date',d.joining_date,'branch_id',d.branch_id,'job_title',d.job_title,'role_code',role_code));
+    jsonb_build_object('invitation_id',invitation_id,'revoked_invitation_ids',revoked_invitation_ids,'joining_date',d.joining_date,'branch_id',d.branch_id,'job_title',d.job_title,'role_code',role_code));
   RETURN invitation_id;
 END;
 $$;
