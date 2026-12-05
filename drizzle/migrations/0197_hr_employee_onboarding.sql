@@ -41,6 +41,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS hr_employee_drafts_accepted_user_unique
 
 -- The browser may create and read drafts, but lifecycle transitions are RPC-only.
 REVOKE UPDATE ON public.hr_employee_drafts FROM PUBLIC, anon, authenticated;
+REVOKE INSERT ON public.hr_employee_drafts FROM PUBLIC, anon, authenticated;
+GRANT INSERT (business_id,branch_id,employee_number,full_name,email,phone,department,designation,joining_date,job_title,authority_role_code,employment_type,responsibilities,created_by)
+  ON public.hr_employee_drafts TO authenticated;
 DROP POLICY IF EXISTS hr_employee_drafts_update ON public.hr_employee_drafts;
 
 CREATE OR REPLACE FUNCTION public.create_hr_employee_invitation(
