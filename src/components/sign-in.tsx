@@ -31,6 +31,7 @@ function authErrorMessage(error: unknown, action: AuthAction): string {
     return 'We could not reach the sign-in service. Check your internet connection and try again.';
   }
   if (action === 'mobile') return 'Mobile number or password is incorrect. Check your details and try again.';
+  if (action === 'employeeId') return 'Employee ID or password is incorrect. Check your details and try again.';
   if (action === 'google') return 'Google sign-in could not be completed. Please try again or use another sign-in method.';
   if (action === 'recovery') return 'We could not send the recovery email. Check the address and try again.';
   return 'We could not send your email code. Check the email address and try again.';
