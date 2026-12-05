@@ -6,6 +6,7 @@ const authMocks = vi.hoisted(() => ({
   getUser: vi.fn(),
   signInWithOAuth: vi.fn(),
   signInWithOtp: vi.fn(),
+  verifyOtp: vi.fn(),
   setSession: vi.fn(),
 }));
 
@@ -18,9 +19,9 @@ vi.mock("@/integrations/supabase/client", () => ({
   supabase: { auth: authMocks },
 }));
 
-const mobileMocks = vi.hoisted(() => ({ signInWithMobile: vi.fn() }));
+const mobileMocks = vi.hoisted(() => ({ signInWithMobile: vi.fn(), signInWithEmployeeId: vi.fn() }));
 vi.mock("@/lib/mobile-login.functions", () => ({
-  signInWithEmployeeId: vi.fn(),
+  signInWithEmployeeId: mobileMocks.signInWithEmployeeId,
   signInWithMobile: mobileMocks.signInWithMobile,
 }));
 
@@ -32,6 +33,7 @@ describe("SignIn Google OAuth", () => {
     authMocks.getUser.mockResolvedValue({ data: { user: null } });
     authMocks.signInWithOAuth.mockResolvedValue({ data: { provider: "google", url: "https://accounts.google.com" }, error: null });
     authMocks.signInWithOtp.mockResolvedValue({ data: { user: null, session: null }, error: null });
+    authMocks.verifyOtp.mockResolvedValue({ data: { user: { id: "user-1" }, session: { access_token: "access-token" } }, error: null });
     authMocks.setSession.mockResolvedValue({ data: { session: {} }, error: null });
     mobileMocks.signInWithMobile.mockResolvedValue({ access_token: 'access-token', refresh_token: 'refresh-token' });
     sessionStorage.clear();
@@ -64,7 +66,7 @@ describe("SignIn email OTP", () => {
     sessionStorage.clear();
   });
 
-  it("creates invited accounts with a passwordless email link", async () => {
+  it("creates invited accounts with a passwordless email OTP", async () => {
     sessionStorage.setItem("bizsathi-team-token", "invite-token-123");
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
@@ -77,7 +79,7 @@ describe("SignIn email OTP", () => {
     fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Test Employee" } });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "employee@example.com" } });
     fireEvent.change(screen.getByLabelText("Mobile number"), { target: { value: "9812345678" } });
-    fireEvent.click(screen.getByRole("button", { name: "Send secure sign-in link" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send email verification code" }));
 
     await waitFor(() => {
       expect(authMocks.signInWithOtp).toHaveBeenCalledWith({
@@ -91,7 +93,7 @@ describe("SignIn email OTP", () => {
     });
     expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Confirm password")).not.toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("secure link");
+    expect(screen.getByRole("status")).toHaveTextContent("one-time code");
   });
 
   it("explains email rate limits instead of showing a generic login error", async () => {
@@ -99,11 +101,11 @@ describe("SignIn email OTP", () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={queryClient}><SignIn /></QueryClientProvider>);
     fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "owner@example.com" } });
-    fireEvent.click(screen.getByRole("button", { name: "Email me a sign-in link" }));
+    fireEvent.click(screen.getByRole("button", { name: "Email me a one-time code" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("wait 26 seconds");
   });
 
-  it("sends a passwordless email link and uses the BizSathi product name", async () => {
+  it("sends a passwordless email OTP and uses the BizSathi product name", async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={queryClient}>
@@ -123,7 +125,7 @@ describe("SignIn email OTP", () => {
         },
       });
     });
-    expect(screen.getByRole("status")).toHaveTextContent("BizSathi");
+    expect(screen.getByRole("status")).toHaveTextContent("one-time sign-in code");
   });
 });
 
