@@ -2380,3 +2380,53 @@
  .app-workspace .membership-workspace .membership-toolbar > div:last-child button { min-width: 0; padding-inline: .45rem; font-size: .72rem; }
  .app-workspace .membership-workspace .membership-directory > div:first-child { align-items: flex-start; gap: .5rem; }
 }
+
+
+/* Credit reminders: clear collection summary and compact, action-first party rows.
+   Presentation only; balances and WhatsApp/SMS/call link generation are unchanged. */
+.app-workspace .credit-reminder-summary {
+  border: 1px solid #DCEFE6;
+  border-radius: 13px;
+  background: #F0F8F3;
+}
+.app-workspace .credit-reminder-summary > p:nth-child(2) {
+  color: #176B4C;
+  font-size: clamp(1.5rem, 3vw, 1.9rem);
+  letter-spacing: -.035em;
+}
+.app-workspace .credit-reminder-list {
+  overflow: hidden;
+  border-color: var(--kb-line);
+  border-radius: 13px;
+}
+.app-workspace .credit-reminder-row {
+  min-height: 88px;
+  transition: background-color .14s ease;
+}
+.app-workspace .credit-reminder-row:hover { background: #F3FBF7; }
+.app-workspace .credit-reminder-row .credit-reminder-party > span:last-child {
+  color: #16845F;
+}
+.app-workspace .credit-reminder-actions button {
+  min-height: 36px;
+  border-radius: 8px;
+}
+.app-workspace .credit-reminder-actions button:first-child {
+  background: #16845F;
+  box-shadow: none;
+}
+.app-workspace .credit-reminder-empty { min-height: 150px; }
+.dark .app-workspace .credit-reminder-summary {
+  border-color: #315343;
+  background: #1E3028;
+}
+.dark .app-workspace .credit-reminder-summary > p:nth-child(2) { color: #8FE0B9; }
+.dark .app-workspace .credit-reminder-row:hover { background: #29252E; }
+.dark .app-workspace .credit-reminder-row .credit-reminder-party > span:last-child { color: #8FE0B9; }
+@media (max-width: 640px) {
+  .app-workspace .credit-reminder-summary { padding: 1rem; }
+  .app-workspace .credit-reminder-row { padding: .9rem .75rem; }
+  .app-workspace .credit-reminder-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .app-workspace .credit-reminder-actions button { min-width: 0; padding-inline: .35rem; font-size: .75rem; }
+  .app-workspace .credit-reminder-actions button svg { width: .9rem; height: .9rem; }
+}
