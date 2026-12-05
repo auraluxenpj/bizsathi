@@ -31,11 +31,11 @@ describe('Team Access invitations', () => {
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><RouterProvider router={router} /></QueryClientProvider>);
 
     await screen.findByText('Add New Staff');
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Employee role' }).querySelectorAll('option').length).toBeGreaterThan(0));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Employee role' }), { target: { value: 'accountant' } });
-    fireEvent.change(screen.getByLabelText('Invitee email address'), { target: { value: 'staff@example.com' } });
-    fireEvent.change(screen.getByLabelText('Invitee Nepal mobile number'), { target: { value: '9800000000' } });
-    fireEvent.click(screen.getByRole('button', { name: /Create invitation link/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add New Staff' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Accountant' }));
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'staff@example.com' } });
+    fireEvent.change(screen.getByLabelText('Mobile number'), { target: { value: '9800000000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add Staff' }));
 
     await waitFor(() => expect(invite).toHaveBeenCalledTimes(1));
     expect((invite.mock.calls[0]![0] as { data: Record<string, unknown> }).data).toMatchObject({
