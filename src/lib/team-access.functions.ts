@@ -76,7 +76,9 @@ export const startInvitedEmailOtp = createServerFn({ method: 'POST' }).inputVali
   });
 
   if (createError) {
-    if (createError.code !== 'email_exists' && createError.status !== 422) {
+    const isExistingEmail = createError.code === 'email_exists'
+      || /already registered/i.test(createError.message ?? '');
+    if (!isExistingEmail) {
       console.error('[Auth] Invitation account provisioning failed:', createError.code ?? createError.status);
       throw new Error('We could not prepare your employee account. Please contact HR.');
     }
