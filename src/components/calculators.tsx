@@ -22,7 +22,7 @@ export function Calculators() {
     </header>
     <div className="calculators-grid grid gap-4 lg:grid-cols-2">
       <section className="calculator-card rounded-2xl border bg-card p-5"><div className="calculator-card-heading"><h2 className="font-semibold">VAT calculator</h2><p className="mt-1 text-xs text-muted-foreground">Add VAT or separate VAT from an inclusive amount</p></div>
-        <div className="calculator-fields mt-4 grid grid-cols-2 gap-3"><Field label="Amount (NPR)" value={amount} onChange={setAmount} /><Field label="VAT rate %" value={rate} onChange={setRate} /></div>
+        <div className="calculator-fields mt-4 grid grid-cols-2 gap-3"><Field label="Amount" value={amount} onChange={setAmount} /><Field label="VAT rate %" value={rate} onChange={setRate} /></div>
         {a !== null && <div className="calculator-results mt-4 grid gap-3 sm:grid-cols-2"><div className="calculator-result-group"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Add VAT</p><Out label="VAT amount" value={formatNPR(addVat(a, r).vat)} /><Out label="Total with VAT" value={formatNPR(addVat(a, r).total)} /></div><div className="calculator-result-group"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">VAT inclusive</p><Out label="Price before VAT" value={formatNPR(removeVat(a, r).base)} /><Out label="VAT amount" value={formatNPR(removeVat(a, r).vat)} /></div></div>}
       </section>
       <section className="calculator-card rounded-2xl border bg-card p-5"><div className="calculator-card-heading"><h2 className="font-semibold">Discount calculator</h2><p className="mt-1 text-xs text-muted-foreground">Calculate savings and final selling price</p></div>
