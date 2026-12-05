@@ -54,7 +54,7 @@ CREATE OR REPLACE FUNCTION public.guard_hr_employee_draft_insert()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = public
-AS $
+AS $guard$
 BEGIN
   IF current_user IN ('authenticated','anon') AND (
     NEW.profile_status IS DISTINCT FROM 'draft'
@@ -68,7 +68,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$guard$;
 REVOKE ALL ON FUNCTION public.guard_hr_employee_draft_insert() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.guard_hr_employee_draft_insert() TO authenticated;
 CREATE TRIGGER hr_employee_draft_insert_lifecycle_guard
