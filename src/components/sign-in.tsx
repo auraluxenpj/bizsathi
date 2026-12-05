@@ -147,7 +147,6 @@ export function SignIn({ initialError = '' }: { initialError?: string }) {
           if (!hasInvite) throw new Error('An invitation is required to create an account.');
           const values = validateSignup({ fullName, email, mobile });
           const teamToken = sessionStorage.getItem('bizsathi-team-token');
-          const emailRedirectTo = teamToken ? `${window.location.origin}/join#token=${encodeURIComponent(teamToken)}` : `${window.location.origin}/auth`;
           if (!teamToken) throw new Error('Open the secure HR invitation link before creating your employee account.');
           await startInvitedEmailOtp({ data: { token: teamToken, email: values.email, fullName: values.full_name } });
           setPendingEmail(values.email);
