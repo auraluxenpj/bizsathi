@@ -63,9 +63,15 @@ export const previewTeamInvitation = createServerFn({ method: 'POST' }).inputVal
 
 // The database refuses unless BOTH email and mobile are verified in Supabase Auth, re-checks the inviter's authority, and serialises concurrent acceptances.
 export const acceptTeamInvitation = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(teamInviteAcceptInput).handler(async ({ data, context }) => {
-  const { data: businessId, error } = await anyDb(context.supabase).rpc('accept_team_invitation', { _token_hash: await hashOf(data.token) });
-  if (error) throw new Error('This invitation is unavailable, expired, full, or your email and mobile number are not both verified yet.');
-  return { businessId: businessId as string };
+  const client = anyDb(context.supabase);
+  const { data: businessId, error } = await client.rpc('accept_team_invitation', { _token_hash: await hashOf(data.token) });
+  if (error) throw new Error('This invitation is unavailable, expired, full, or your email, mobile and password are not all verified and set.');
+  const { data: rows, error: statusError } = await client.rpc('hr_get_my_onboarding_status');
+  return {
+    businessId: businessId as string,
+    onboarding: statusError ? null : (Array.isArray(rows) ? rows[0] ?? null : null),
+    statusCheckFailed: Boolean(statusError),
+  };
 });
 
 export const grantBranchDelegation = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(delegationGrantInput).handler(async ({ data, context }) => {
