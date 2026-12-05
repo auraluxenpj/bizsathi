@@ -3793,3 +3793,69 @@
 @media (prefers-reduced-motion: reduce) {
   .app-workspace .help-contents-link { transition: none; }
 }
+
+
+/* Release 50: utility and support controls.
+   Presentation and product labels only; PIN storage, lock timing, date conversion, period creation and network state remain unchanged. */
+.app-workspace .dual-date-input { min-width: 0; }
+.app-workspace .dual-date-input-switch {
+  overflow: hidden;
+  border-color: #EEEAF0;
+  border-radius: 8px;
+  background: #F8F7F8;
+  padding: 2px;
+}
+.app-workspace .dual-date-input-switch button {
+  min-height: 30px;
+  border-radius: 6px;
+  transition: background-color .14s ease, color .14s ease;
+}
+.app-workspace .dual-date-input-switch button[aria-pressed="true"] {
+  background: #E4F7EF;
+  color: #087D59;
+  box-shadow: 0 1px 2px rgb(24 90 66 / 8%);
+}
+.app-workspace .dual-date-input-hint { min-height: 1rem; }
+.app-workspace .period-notice {
+  border-color: #E8D7A9;
+  border-radius: 11px;
+  background: #FFFCF3;
+  color: #574622;
+}
+.app-workspace .period-notice button { min-height: 36px; }
+.app-workspace .network-status { white-space: nowrap; }
+.app-workspace .screen-lock-settings {
+  border-color: #EEEAF0;
+  border-radius: 13px;
+  background: #FFFFFF;
+}
+.app-workspace .screen-lock-settings :where(button, input, select):focus-visible {
+  outline: 2px solid #36C39C;
+  outline-offset: 2px;
+}
+.screen-lock-overlay {
+  background: radial-gradient(ellipse at top, #15966D 0%, #087D59 54%, #075E45 100%);
+}
+.screen-lock-overlay :where(button, input):focus-visible {
+  outline: 2px solid #B7F2D8;
+  outline-offset: 3px;
+}
+.dark .app-workspace .dual-date-input-switch { border-color: #39343D; background: #29252E; }
+.dark .app-workspace .dual-date-input-switch button[aria-pressed="true"] {
+  border-color: #345647;
+  background: #24372F;
+  color: #8BE0BD;
+}
+.dark .app-workspace .period-notice {
+  border-color: #66552E;
+  background: #302A1C;
+  color: #F1DDA8;
+}
+.dark .app-workspace .screen-lock-settings { border-color: #39343D; background: #211E25; }
+@media (max-width: 640px) {
+  .app-workspace .screen-lock-settings { padding: 1rem; }
+  .app-workspace .period-notice { padding: .75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-workspace .dual-date-input-switch button { transition: none; }
+}
