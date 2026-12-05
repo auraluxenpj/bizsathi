@@ -27,7 +27,7 @@ export function Join() {
   const [mobile, setMobile] = useState('');
   const [pendingPhone, setPendingPhone] = useState('');
   const [otp, setOtp] = useState('');
-  const validNepalMobile = /^9[678]\\d{8}$/.test(mobile.replace(/\\D/g, '').replace(/^977/, ''));
+  const validNepalMobile = /^9[678]\d{8}$/.test(mobile.replace(/\D/g, '').replace(/^977/, ''));
   const [phoneVerified, setPhoneVerified] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
