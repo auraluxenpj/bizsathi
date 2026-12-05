@@ -55,17 +55,39 @@ export const previewTeamInvitation = createServerFn({ method: 'POST' }).inputVal
   const url = process.env['SUPABASE_URL']; const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
   if (!url || !key) return { invitation: null };
   const anon = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: rows, error } = await anyDb(anon).rpc('preview_team_invitation', { _token_hash: await hashOf(data.token) });
+  const tokenHash = await hashOf(data.token);
+  const { data: rows, error } = await anyDb(anon).rpc('preview_team_invitation', { _token_hash: tokenHash });
   const row = Array.isArray(rows) ? rows[0] : null;
   if (error || !row) return { invitation: null };
-  return { invitation: { businessName: row.business_name as string, branchName: row.branch_name as string, roleName: row.role_name as string, jobTitle: (row.job_title ?? null) as string | null, inviterName: row.inviter_name as string, expiresAt: row.expires_at as string, seatsLeft: row.seats_left as number, inviteeMobileMasked: (row.invitee_mobile_masked ?? null) as string | null, inviteeEmailMasked: (row.invitee_email_masked ?? null) as string | null } };
+  const { data: hrOnboarding, error: hrPreviewError } = await anyDb(anon).rpc('preview_hr_employee_invitation', { _token_hash: tokenHash });
+  if (hrPreviewError) return { invitation: null };
+  return { invitation: { businessName: row.business_name as string, branchName: row.branch_name as string, roleName: row.role_name as string, jobTitle: (row.job_title ?? null) as string | null, inviterName: row.inviter_name as string, expiresAt: row.expires_at as string, seatsLeft: row.seats_left as number, inviteeMobileMasked: (row.invitee_mobile_masked ?? null) as string | null, inviteeEmailMasked: (row.invitee_email_masked ?? null) as string | null, hrOnboarding: hrOnboarding === true } };
 });
 
 // The database refuses unless BOTH email and mobile are verified in Supabase Auth, re-checks the inviter's authority, and serialises concurrent acceptances.
 export const acceptTeamInvitation = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(teamInviteAcceptInput).handler(async ({ data, context }) => {
-  const { data: businessId, error } = await anyDb(context.supabase).rpc('accept_team_invitation', { _token_hash: await hashOf(data.token) });
-  if (error) throw new Error('This invitation is unavailable, expired, full, or your email and mobile number are not both verified yet.');
-  return { businessId: businessId as string };
+  const client = anyDb(context.supabase);
+  const tokenHash = await hashOf(data.token);
+  const hrResult = await client.rpc('accept_hr_employee_invitation', { _token_hash: tokenHash });
+  let businessId: string | null = null;
+  let isHrOnboarding = false;
+  if (hrResult.error?.code === 'P0002') {
+    const standardResult = await client.rpc('accept_team_invitation', { _token_hash: tokenHash });
+    if (standardResult.error) throw new Error('This invitation is unavailable, expired, full, or your email and mobile number are not both verified.');
+    businessId = standardResult.data as string;
+  } else if (hrResult.error) {
+    throw new Error('This HR invitation is unavailable. Verify your email and mobile number, set a password, and contact Auraluxe HR if the problem continues.');
+  } else {
+    businessId = hrResult.data as string;
+    isHrOnboarding = true;
+  }
+  if (!isHrOnboarding) return { businessId, onboarding: null, statusCheckFailed: false };
+  const { data: rows, error: statusError } = await client.rpc('hr_get_my_onboarding_status');
+  return {
+    businessId,
+    onboarding: statusError ? null : (Array.isArray(rows) ? rows[0] ?? null : null),
+    statusCheckFailed: Boolean(statusError),
+  };
 });
 
 export const grantBranchDelegation = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(delegationGrantInput).handler(async ({ data, context }) => {

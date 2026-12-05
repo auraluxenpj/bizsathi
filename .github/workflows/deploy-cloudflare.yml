@@ -63,6 +63,7 @@ jobs:
             -o "$response"
           jq -e '.success == true' "$response" >/dev/null
           for name in \
+            AURALUXE_IMPORT_TRIGGER_TOKEN \
             GOOGLE_GENERATIVE_AI_API_KEY \
             GOOGLE_SERVICE_ACCOUNT_JSON \
             INVENTORY_SYNC_SECRET \
@@ -96,6 +97,7 @@ jobs:
             -o "$response"
           jq -e '.success == true' "$response" >/dev/null
           for name in \
+            AURALUXE_IMPORT_TRIGGER_TOKEN \
             GOOGLE_GENERATIVE_AI_API_KEY \
             GOOGLE_SERVICE_ACCOUNT_JSON \
             INVENTORY_SYNC_SECRET \

@@ -16,9 +16,9 @@ const mocks = vi.hoisted(() => ({
   preview: vi.fn(async () => ({ invitation: {
     businessName: 'Auraluxe', branchName: 'Nepalgunj', roleName: 'Store Team',
     jobTitle: 'entry_person', inviterName: 'Store Manager', expiresAt: '2026-11-23T00:00:00.000Z',
-    seatsLeft: 1, inviteeMobileMasked: '••••5678', inviteeEmailMasked: 's***@example.com',
+    seatsLeft: 1, inviteeMobileMasked: '••••5678', inviteeEmailMasked: 's***@example.com', hrOnboarding: false,
   } })),
-  accept: vi.fn(async () => ({ businessId: 'business-1' })),
+  accept: vi.fn(async () => ({ businessId: 'business-1', onboarding: null, statusCheckFailed: false })),
 }));
 
 vi.mock('@tanstack/react-router', () => ({
@@ -55,7 +55,8 @@ describe('team invitation phone verification', () => {
       } } });
       return { error: null };
     });
-    mocks.accept.mockClear();
+    mocks.accept.mockReset();
+    mocks.accept.mockResolvedValue({ businessId: 'business-1', onboarding: null, statusCheckFailed: false });
     mocks.getUser.mockResolvedValue({ data: { user: {
       id: 'user-1', email: 'staff@example.com',
       email_confirmed_at: '2026-11-16T00:00:00.000Z',
@@ -64,7 +65,7 @@ describe('team invitation phone verification', () => {
     mocks.preview.mockResolvedValue({ invitation: {
       businessName: 'Auraluxe', branchName: 'Nepalgunj', roleName: 'Store Team',
       jobTitle: 'entry_person', inviterName: 'Store Manager', expiresAt: '2026-11-23T00:00:00.000Z',
-      seatsLeft: 1, inviteeMobileMasked: '••••5678', inviteeEmailMasked: 's***@example.com',
+      seatsLeft: 1, inviteeMobileMasked: '••••5678', inviteeEmailMasked: 's***@example.com', hrOnboarding: false,
     } });
   });
 
@@ -89,6 +90,33 @@ describe('team invitation phone verification', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Accept & Join' }));
     await waitFor(() => expect(mocks.accept).toHaveBeenCalledWith({ data: { token: 'a'.repeat(64) } }));
+    expect(mocks.updateUser).not.toHaveBeenCalledWith({ password: expect.any(String) });
+  });
+
+  it('keeps a future-joining HR employee out of the dashboard until the joining date', async () => {
+    mocks.preview.mockResolvedValue({ invitation: {
+      businessName: 'Auraluxe', branchName: 'Nepalgunj', roleName: 'Store Team',
+      jobTitle: 'entry_person', inviterName: 'Store Manager', expiresAt: '2026-11-23T00:00:00.000Z',
+      seatsLeft: 1, inviteeMobileMasked: '••••5678', inviteeEmailMasked: 's***@example.com', hrOnboarding: true,
+    } });
+    mocks.accept.mockResolvedValue({
+      businessId: 'business-1',
+      onboarding: { onboarding_status: 'accepted', joining_date: '2026-12-10' },
+      statusCheckFailed: false,
+    });
+    render(<Join />);
+    await screen.findByText(/You are invited to join Auraluxe/);
+    fireEvent.change(screen.getByLabelText('Invited Nepal mobile number'), { target: { value: '+977 981-234-5678' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send mobile verification code' }));
+    await waitFor(() => expect(mocks.updateUser).toHaveBeenCalledWith({ phone: '+9779812345678' }));
+    fireEvent.change(await screen.findByLabelText('SMS verification code'), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verify mobile number' }));
+    await waitFor(() => expect(mocks.verifyOtp).toHaveBeenCalled());
+    fireEvent.change(await screen.findByLabelText('Create password'), { target: { value: 'SecurePass123!' } });
+    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'SecurePass123!' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Set password & accept invitation' }));
+    expect(await screen.findByText(/Invitation accepted — access scheduled/)).toBeInTheDocument();
+    expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
   it('does not send an OTP for a number outside the supported Nepal mobile range', async () => {
