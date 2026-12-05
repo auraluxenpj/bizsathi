@@ -891,3 +891,84 @@
   .app-workspace .accounting-report-results-head > div:last-child { width: 100%; }
   .app-workspace .accounting-report-results-head > div:last-child button { flex: 1 1 auto; }
 }
+
+
+/* Staff & Admin: compact Karobar-style branch and team access surfaces. */
+.app-workspace .business-access-header {
+  align-items: center;
+  padding-bottom: 1rem;
+  border-color: #EEEAF0;
+}
+.app-workspace .business-access-header h1 { color: #29252E; font-size: 1.55rem; }
+.app-workspace .business-access-title { margin-top: 1.25rem; margin-bottom: 1rem; }
+.app-workspace .business-access-title h2 { color: #29252E; font-size: 1.2rem; }
+.app-workspace .business-branches-panel {
+  margin-top: 1rem;
+  padding: 1rem 0;
+  border-color: #EEEAF0;
+}
+.app-workspace .business-branches-heading { margin-bottom: .75rem; }
+.app-workspace .business-branches-panel ul { margin-top: .75rem; margin-bottom: 1rem; }
+.app-workspace .business-branches-panel li { min-height: 2.75rem; align-items: center; }
+.app-workspace .business-branches-panel form { max-width: 100%; align-items: end; }
+.app-workspace .business-branches-panel input {
+  min-width: 0;
+  min-height: 2.5rem;
+  border-color: #E7E2E9;
+  border-radius: 7px;
+}
+.app-workspace .team-access-workspace { gap: 1rem; }
+.app-workspace .team-access-employee-card,
+.app-workspace .team-access-delegation-card,
+.app-workspace .team-access-invite-card {
+  border-color: #EEEAF0;
+  border-radius: 9px;
+  background: #FFFFFF;
+  box-shadow: none;
+}
+.app-workspace .team-access-employee-card { padding: 1rem; }
+.app-workspace .team-access-employee-card table { min-width: 760px; }
+.app-workspace .team-access-employee-card thead { background: #FBF9FB; }
+.app-workspace .team-access-employee-card th {
+  padding-top: .7rem;
+  padding-bottom: .7rem;
+  color: #625D66;
+  font-size: .72rem;
+  font-weight: 600;
+}
+.app-workspace .team-access-employee-card td { padding-top: .75rem; padding-bottom: .75rem; }
+.app-workspace .team-access-management-grid { align-items: start; }
+.app-workspace .team-access-delegation-card,
+.app-workspace .team-access-invite-card { padding: 1rem; }
+.app-workspace .team-access-invite-card > summary { min-height: 2rem; }
+.app-workspace .team-access-workspace :where(input:not([type="checkbox"]), select) {
+  min-height: 2.5rem;
+  border-color: #E7E2E9;
+  border-radius: 7px;
+}
+.app-workspace .team-access-workspace :where(button, a, input, select):focus-visible,
+.app-workspace .business-access-header :where(button, a):focus-visible {
+  outline-color: #36C39C;
+}
+.dark .app-workspace .business-access-header,
+.dark .app-workspace .business-branches-panel { border-color: #39343D; }
+.dark .app-workspace .business-access-header h1,
+.dark .app-workspace .business-access-title h2 { color: #F2EFF3; }
+.dark .app-workspace .business-branches-panel input,
+.dark .app-workspace .team-access-workspace :where(input:not([type="checkbox"]), select) {
+  border-color: #49424E;
+  background: #211E25;
+  color: #F2EFF3;
+}
+.dark .app-workspace .team-access-employee-card,
+.dark .app-workspace .team-access-delegation-card,
+.dark .app-workspace .team-access-invite-card { border-color: #39343D; background: #211E25; }
+.dark .app-workspace .team-access-employee-card thead { background: #29252E; }
+@media (max-width: 639px) {
+  .app-workspace .business-access-title { margin-top: 1rem; }
+  .app-workspace .business-branches-panel { padding: .85rem 0; }
+  .app-workspace .team-access-employee-card,
+  .app-workspace .team-access-delegation-card,
+  .app-workspace .team-access-invite-card { padding: .85rem; }
+  .app-workspace .team-access-invite-card > summary { align-items: flex-start; }
+}
