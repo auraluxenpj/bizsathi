@@ -736,6 +736,13 @@
       "when": 1796451054726,
       "tag": "0198_nepal_mobile_series_96",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1796470000000,
+      "tag": "0199_hr_email_only_acceptance",
+      "breakpoints": true
     }
   ]
 }

@@ -4,10 +4,8 @@ import { useServerFn } from '@tanstack/react-start';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { acceptTeamInvitation, previewTeamInvitation } from '@/lib/team-access.functions';
-import { normalizeLoginMobile, normalizeVerifiedNepalMobile } from '@/lib/login-identifier';
 import { supabase } from '@/integrations/supabase/client';
 import { pageHead } from '@/lib/head';
-import { verifiedContact } from '@/lib/signup-validation';
 import { Input } from '@/components/ui/input';
 
 export const Route = createFileRoute('/join')({
@@ -29,10 +27,10 @@ export function Join() {
   const [mobile, setMobile] = useState('');
   const [pendingPhone, setPendingPhone] = useState('');
   const [otp, setOtp] = useState('');
+  const validNepalMobile = /^9[678]\d{8}$/.test(mobile.replace(/\D/g, '').replace(/^977/, ''));
   const [phoneVerified, setPhoneVerified] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [passwordSet, setPasswordSet] = useState(false);
   const [scheduledJoiningDate, setScheduledJoiningDate] = useState('');
   const [acceptedScheduled, setAcceptedScheduled] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -82,113 +80,63 @@ export function Join() {
     });
   }, [previewFn]);
 
-  const normalizedMobile = normalizeVerifiedNepalMobile(mobile);
-  const validNepalMobile = Boolean(normalizedMobile);
-
   const sendPhoneCode = async () => {
-    if (!validNepalMobile || !normalizedMobile) {
-      setMessage('Enter the Nepal mobile number that received this invitation.');
-      return;
-    }
-    setBusy(true);
-    setMessage('');
+    setBusy(true); setMessage('');
     try {
-      if (currentPhoneConfirmed && normalizeLoginMobile(currentPhone) === normalizedMobile) {
-        setPhoneVerified(true);
-        setPendingPhone('');
-        setMessage('Your invited mobile number is already verified.');
-        return;
-      }
+      const normalizedMobile = mobile.replace(/\D/g, '').replace(/^977/, '');
+      if (!/^9[678]\d{8}$/.test(normalizedMobile)) throw new Error('Enter a valid Nepal mobile number beginning with 96, 97 or 98.');
+      if (currentPhoneConfirmed && currentPhone.replace(/\D/g, '').replace(/^977/, '') === normalizedMobile) { setPhoneVerified(true); setMessage('Your invited mobile number is already verified.'); return; }
       const e164 = `+977${normalizedMobile}`;
       const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user || auth.user.id !== userId || !auth.user.email_confirmed_at) throw new Error('Verification required');
+      if (!auth.user || auth.user.id !== userId || !auth.user.email_confirmed_at) throw new Error('Verify your email first.');
       const { error } = await supabase.auth.updateUser({ phone: e164 });
       if (error) throw error;
-      setPendingPhone(e164);
-      setPhoneVerified(false);
-      setOtp('');
+      setPendingPhone(e164); setPhoneVerified(false); setOtp('');
       setMessage('A verification code has been sent by SMS. Enter it below to confirm this mobile number.');
-    } catch {
-      setMessage('The verification code could not be sent. Check the mobile number or try again later.');
-    } finally {
-      setBusy(false);
-    }
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'The verification code could not be sent. Try again later.'); }
+    finally { setBusy(false); }
   };
 
   const verifyPhoneCode = async () => {
-    if (!pendingPhone || !/^\d{6,8}$/.test(otp.trim())) {
-      setMessage('Enter the SMS verification code.');
-      return;
-    }
-    setBusy(true);
-    setMessage('');
+    if (!pendingPhone || !/^\d{6,8}$/.test(otp.trim())) { setMessage('Enter the SMS verification code.'); return; }
+    setBusy(true); setMessage('');
     try {
-      const requestedPhone = pendingPhone;
-      const { error } = await supabase.auth.verifyOtp({
-        phone: pendingPhone,
-        token: otp.trim(),
-        type: 'phone_change',
-      });
+      const { error } = await supabase.auth.verifyOtp({ phone: pendingPhone, token: otp.trim(), type: 'phone_change' });
       if (error) throw error;
-      const { data: auth } = await supabase.auth.getUser();
-      if (!verifiedContact(auth.user, userId, requestedPhone)) throw new Error('Contact not verified');
-      setCurrentPhone(requestedPhone);
-      setCurrentPhoneConfirmed(true);
-      setPhoneVerified(true);
-      setPendingPhone('');
+      setCurrentPhone(pendingPhone); setCurrentPhoneConfirmed(true); setPhoneVerified(true); setPendingPhone('');
       setMessage('Mobile number verified. You can now accept the invitation.');
-    } catch {
-      setMessage('That verification code is invalid or expired. Request a new code and try again.');
-    } finally {
-      setBusy(false);
-    }
+    } catch { setMessage('That verification code is invalid or expired. Request a new code and try again.'); }
+    finally { setBusy(false); }
   };
 
   const handleAccept = async () => {
-    if (!token || !phoneVerified || !details) return;
-    if (details.hrOnboarding && (newPassword.length < 8 || newPassword.length > 128)) {
-      setMessage('Set a password between 8 and 128 characters.');
-      return;
-    }
-    if (details.hrOnboarding && newPassword !== confirmPassword) {
-      setMessage('The password confirmation does not match.');
-      return;
-    }
-    setBusy(true);
-    setMessage('');
+    if (!token || !details) return;
+    if (details.hrOnboarding && (newPassword.length < 8 || newPassword.length > 128)) { setMessage('Set a password between 8 and 128 characters.'); return; }
+    if (details.hrOnboarding && newPassword !== confirmPassword) { setMessage('The password confirmation does not match.'); return; }
+    if (!details.hrOnboarding && !phoneVerified) return;
+    setBusy(true); setMessage('');
     try {
       const { data: auth } = await supabase.auth.getUser();
-      if (!verifiedContact(auth.user, userId, mobile)) { setPhoneVerified(false); throw new Error('Confirm your email and invited mobile number before accepting.'); }
-      if (details.hrOnboarding && !passwordSet) {
-        const { error: passwordError } = await supabase.auth.updateUser({ password: newPassword });
-        if (passwordError) throw passwordError;
-        setPasswordSet(true);
+      if (!auth.user || auth.user.id !== userId || !auth.user.email_confirmed_at) throw new Error('Confirm your invited email address before accepting.');
+      if (details.hrOnboarding) {
+        const { error } = await supabase.auth.updateUser({ password: newPassword });
+        if (error) throw error;
+      } else {
+        const normalized = mobile.replace(/\D/g, '').replace(/^977/, '');
+        const current = (auth.user.phone ?? '').replace(/\D/g, '').replace(/^977/, '');
+        if (!auth.user.phone_confirmed_at || !/^9[678]\d{8}$/.test(normalized) || current !== normalized) throw new Error('Confirm your email and invited mobile number before accepting.');
       }
       const result = await acceptFn({ data: { token } });
-      sessionStorage.removeItem('bizsathi-team-token');
-      setToken('');
-      if (result.statusCheckFailed) {
-        setMessage('Your invitation was accepted, but we could not verify the activation status. Please contact Auraluxe HR before trying to sign in.');
-        return;
-      }
+      sessionStorage.removeItem('bizsathi-team-token'); setToken('');
+      if (result.statusCheckFailed) { setMessage('Your invitation was accepted, but we could not verify the activation status. Please contact Auraluxe HR before trying to sign in.'); return; }
       if (result.onboarding?.onboarding_status === 'accepted') {
-        const joiningDate = result.onboarding.joining_date as string;
-        setScheduledJoiningDate(joiningDate);
-        setAcceptedScheduled(true);
-        setMessage('');
-        return;
+        setScheduledJoiningDate(result.onboarding.joining_date as string); setAcceptedScheduled(true); setMessage(''); return;
       }
-      if (result.onboarding?.onboarding_status === 'blocked' || result.onboarding?.onboarding_status === 'revoked') {
-        setMessage('Your invitation was accepted but HR needs to review the employee record before access can be activated. Please contact Auraluxe HR.');
-        return;
-      }
+      if (result.onboarding?.onboarding_status === 'blocked' || result.onboarding?.onboarding_status === 'revoked') { setMessage('Your invitation was accepted but HR needs to review the employee record before access can be activated. Please contact Auraluxe HR.'); return; }
       setMessage('Invitation accepted. Your access is ready. Opening your workspace…');
       await navigate({ to: '/dashboard' });
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : 'Invitation could not be accepted. Confirm the invited mobile number matches this account.');
-    } finally {
-      setBusy(false);
-    }
+    } catch (e) { setMessage(e instanceof Error ? e.message : 'Invitation could not be accepted. Check the invitation and try again.'); }
+    finally { setBusy(false); }
   };
 
   return (
@@ -224,55 +172,33 @@ export function Join() {
             </p>
           ) : (
             <>
-              <label className="block text-sm">Invited Nepal mobile number
-                <Input
-                  className="mt-1 h-10 w-full rounded-md border bg-background px-3"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  placeholder="96 / 97 / 98 series (10 digits)"
-                  value={mobile}
-                  disabled={busy}
-                  onChange={(e) => { setMobile(e.target.value); setPhoneVerified(false); setPendingPhone(''); setOtp(''); }}
-                />
-              </label>
-              {!phoneVerified && !pendingPhone && (
-                <Button className="w-full" disabled={busy || !details || !validNepalMobile} onClick={sendPhoneCode}>
-                  {busy ? 'Please wait…' : currentPhoneConfirmed ? 'Check invited mobile number' : 'Send mobile verification code'}
-                </Button>
-              )}
-              {pendingPhone && (
+              {details?.hrOnboarding ? (
                 <>
-                  <label className="block text-sm">SMS verification code
-                    <Input
-                      className="mt-1 h-10 w-full rounded-md border bg-background px-3"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      maxLength={8}
-                      value={otp}
-                      onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                    />
-                  </label>
-                  <Button className="w-full" disabled={busy || !otp.trim()} onClick={verifyPhoneCode}>
-                    {busy ? 'Verifying…' : 'Verify mobile number'}
-                  </Button>
-                  <Button variant="outline" className="w-full" disabled={busy} onClick={sendPhoneCode}>Resend mobile verification code</Button>
-                </>
-              )}
-              {phoneVerified && details.hrOnboarding && (
-                <>
-                  <p className="text-sm text-emerald-700">Mobile verified. Set your own password before accepting this HR invitation. Your password is stored securely by Supabase Auth, never in the HR record.</p>
+                  <p className="text-sm text-emerald-700">Your email is verified. Set your own password to accept this employee invitation. Your mobile number remains a contact detail; no SMS verification is required.</p>
                   <label className="block text-sm">Create password
-                    <Input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="password" autoComplete="new-password" minLength={8} maxLength={128} value={newPassword} disabled={busy} onChange={(e) => { setNewPassword(e.target.value); setPasswordSet(false); }}/>
+                    <Input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="password" autoComplete="new-password" minLength={8} maxLength={128} value={newPassword} disabled={busy} onChange={(e) => { setNewPassword(e.target.value); }}/>
                   </label>
                   <label className="block text-sm">Confirm password
-                    <Input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="password" autoComplete="new-password" minLength={8} maxLength={128} value={confirmPassword} disabled={busy} onChange={(e) => { setConfirmPassword(e.target.value); setPasswordSet(false); }}/>
+                    <Input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="password" autoComplete="new-password" minLength={8} maxLength={128} value={confirmPassword} disabled={busy} onChange={(e) => { setConfirmPassword(e.target.value); }}/>
                   </label>
+                  <Button className="w-full" disabled={busy || !token || newPassword.length < 8 || newPassword !== confirmPassword} onClick={handleAccept}>{busy ? 'Please wait…' : 'Set password & accept invitation'}</Button>
+                </>
+              ) : (
+                <>
+                  <label className="block text-sm">Invited Nepal mobile number
+                    <Input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="tel" inputMode="tel" autoComplete="tel" placeholder="96 / 97 / 98 series (10 digits)" value={mobile} disabled={busy} onChange={(e) => { setMobile(e.target.value); setPhoneVerified(false); setPendingPhone(''); setOtp(''); }}/>
+                  </label>
+                  {!phoneVerified && !pendingPhone && <Button className="w-full" disabled={busy || !details || !validNepalMobile} onClick={sendPhoneCode}>{busy ? 'Please wait…' : currentPhoneConfirmed ? 'Check invited mobile number' : 'Send mobile verification code'}</Button>}
+                  {pendingPhone && <>
+                    <label className="block text-sm">SMS verification code
+                      <Input className="mt-1 h-10 w-full rounded-md border bg-background px-3" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}/>
+                    </label>
+                    <Button className="w-full" disabled={busy || !otp.trim()} onClick={verifyPhoneCode}>{busy ? 'Verifying…' : 'Verify mobile number'}</Button>
+                    <Button variant="outline" className="w-full" disabled={busy} onClick={sendPhoneCode}>Resend mobile verification code</Button>
+                  </>}
+                  <Button className="w-full" disabled={busy || !token || !phoneVerified} onClick={handleAccept}>{busy ? 'Please wait…' : 'Accept & Join'}</Button>
                 </>
               )}
-              <Button className="w-full" disabled={busy || !token || !details || !phoneVerified || (Boolean(details?.hrOnboarding) && (newPassword.length < 8 || newPassword !== confirmPassword))} onClick={handleAccept}>
-                {busy ? 'Please wait…' : details?.hrOnboarding ? (passwordSet ? 'Accept invitation' : 'Set password & accept invitation') : 'Accept & Join'}
-              </Button>
               {acceptedScheduled && <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900" role="status">
                 <p className="font-semibold">Invitation accepted — access scheduled</p>
                 <p className="mt-1">Your Auraluxe access will activate automatically on {scheduledJoiningDate}. You will not have dashboard access before your joining date.</p>

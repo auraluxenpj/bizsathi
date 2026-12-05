@@ -116,7 +116,7 @@ describe('Navigation and sign-in', () => {
     mount(<SignIn />);
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
     expect(screen.getByLabelText('Email address')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Email me a sign-in link/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Email me a one-time code/ })).toBeInTheDocument();
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Continue with Google/ })).toBeInTheDocument();
   });

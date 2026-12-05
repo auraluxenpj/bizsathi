@@ -64,7 +64,7 @@ export const previewTeamInvitation = createServerFn({ method: 'POST' }).inputVal
   return { invitation: { businessName: row.business_name as string, branchName: row.branch_name as string, roleName: row.role_name as string, jobTitle: (row.job_title ?? null) as string | null, inviterName: row.inviter_name as string, expiresAt: row.expires_at as string, seatsLeft: row.seats_left as number, inviteeMobileMasked: (row.invitee_mobile_masked ?? null) as string | null, inviteeEmailMasked: (row.invitee_email_masked ?? null) as string | null, hrOnboarding: hrOnboarding === true } };
 });
 
-// The database refuses unless BOTH email and mobile are verified in Supabase Auth, re-checks the inviter's authority, and serialises concurrent acceptances.
+// HR invitations require verified email + employee password; ordinary invitations retain their existing email-and-mobile checks.
 export const acceptTeamInvitation = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(teamInviteAcceptInput).handler(async ({ data, context }) => {
   const client = anyDb(context.supabase);
   const tokenHash = await hashOf(data.token);
@@ -76,7 +76,7 @@ export const acceptTeamInvitation = createServerFn({ method: 'POST' }).middlewar
     if (standardResult.error) throw new Error('This invitation is unavailable, expired, full, or your email and mobile number are not both verified.');
     businessId = standardResult.data as string;
   } else if (hrResult.error) {
-    throw new Error('This HR invitation is unavailable. Verify your email and mobile number, set a password, and contact Auraluxe HR if the problem continues.');
+    throw new Error('This HR invitation is unavailable. Verify your email, set a password, and contact Auraluxe HR if the problem continues.');
   } else {
     businessId = hrResult.data as string;
     isHrOnboarding = true;
