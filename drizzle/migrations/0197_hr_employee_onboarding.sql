@@ -45,9 +45,34 @@ CREATE UNIQUE INDEX IF NOT EXISTS hr_employee_drafts_active_email_unique
 -- The browser may create and read drafts, but lifecycle transitions are RPC-only.
 REVOKE UPDATE ON public.hr_employee_drafts FROM PUBLIC, anon, authenticated;
 REVOKE INSERT ON public.hr_employee_drafts FROM PUBLIC, anon, authenticated;
-GRANT INSERT (business_id,branch_id,employee_number,full_name,email,phone,department,designation,joining_date,job_title,authority_role_code,employment_type,responsibilities,created_by)
+GRANT INSERT (business_id,branch_id,employee_number,full_name,email,phone,department,designation,joining_date,job_title,authority_role_code,employment_type,responsibilities,profile_status,created_by)
   ON public.hr_employee_drafts TO authenticated;
 DROP POLICY IF EXISTS hr_employee_drafts_update ON public.hr_employee_drafts;
+
+-- Keep the legacy draft insert compatible while preventing client-side lifecycle forgery.
+CREATE OR REPLACE FUNCTION public.guard_hr_employee_draft_insert()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $
+BEGIN
+  IF auth.uid() IS NOT NULL AND (
+    NEW.profile_status IS DISTINCT FROM 'draft'
+    OR NEW.onboarding_status IS DISTINCT FROM 'draft'
+    OR NEW.confirmed_by IS NOT NULL OR NEW.confirmed_at IS NOT NULL
+    OR NEW.accepted_user_id IS NOT NULL OR NEW.accepted_at IS NOT NULL
+    OR NEW.activated_at IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'HR onboarding lifecycle fields are managed by secure HR actions'
+      USING ERRCODE='42501';
+  END IF;
+  RETURN NEW;
+END;
+$;
+REVOKE ALL ON FUNCTION public.guard_hr_employee_draft_insert() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER hr_employee_draft_insert_lifecycle_guard
+  BEFORE INSERT ON public.hr_employee_drafts
+  FOR EACH ROW EXECUTE FUNCTION public.guard_hr_employee_draft_insert();
 
 CREATE OR REPLACE FUNCTION public.create_hr_employee_invitation(
   _draft_id uuid,
