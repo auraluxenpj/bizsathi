@@ -48,9 +48,14 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     doc.setLineWidth(0.25);
     doc.rect(x+0.55,y+0.55,f.width-1.1,f.height-1.1,'S');
     // Keep the approved VCR label geometry; only position text within the existing sticker.
-    const baseBarcodeHeight=Math.min(10.5,Math.max(7.5,f.height*0.38));
-    // Keep barcode bar width unchanged when compacting the first/last row vertically.
-    const barcodeWidth=Math.min(f.width-inset*2,baseBarcodeHeight*(barcodeCanvas.width/barcodeCanvas.height));
+    const baseBarcodeHeight=Math.min(10.5,Math.max(6.5,f.height*0.34));
+    // Preserve the barcode's native aspect ratio: scale it down as a unit rather
+    // than stretching bars to fill a fixed-width/fixed-height box.
+    const barcodeAspect=barcodeCanvas.width/barcodeCanvas.height;
+    const maxBarcodeWidth=f.width-inset*2;
+    const barcodeWidthAtBaseHeight=baseBarcodeHeight*barcodeAspect;
+    const fittedBaseBarcodeHeight=Math.min(baseBarcodeHeight,maxBarcodeWidth/barcodeAspect);
+    const barcodeWidth=fittedBaseBarcodeHeight*barcodeAspect;
     const barcodeX=x+(f.width-barcodeWidth)/2;
     // VCR 40/48-up sheets reach the physical page edges. Reserve printer-safe
     // top/bottom bands for the edge rows, then fit the barcode into the remaining
@@ -63,10 +68,10 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     const priceY=y+f.height-4.3-bottomRowOffset;
     const priceChipTop=priceY-3.15;
     const barcodeY=y+4.2+topRowOffset;
-    const maxBarcodeHeight=topRowOffset||bottomRowOffset
-      ? Math.max(5.2,priceChipTop-barcodeY-2.8)
-      : baseBarcodeHeight;
-    const barcodeHeight=Math.min(baseBarcodeHeight,maxBarcodeHeight);
+    const verticalBarcodeSpace=Math.max(3.5,priceChipTop-barcodeY-2.8);
+    const barcodeHeight=Math.min(fittedBaseBarcodeHeight,verticalBarcodeSpace);
+    const finalBarcodeWidth=barcodeHeight*barcodeAspect;
+    const finalBarcodeX=x+(f.width-finalBarcodeWidth)/2;
     const nameFont=f.width<55?7.5:8.2;
     doc.setTextColor(23,23,23);
     doc.setFont('helvetica','bold');
@@ -74,7 +79,7 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     // Keep the first-row product title below the printer's top unprintable band.
     // Barcode and metadata move with it as one content group to preserve spacing.
     doc.text(name,x+f.width/2,y+3.7+topRowOffset,{align:'center'});
-    doc.addImage(barcodeCanvas.toDataURL('image/png'),'PNG',barcodeX,barcodeY,barcodeWidth,barcodeHeight,undefined,'FAST');
+    doc.addImage(barcodeCanvas.toDataURL('image/png'),'PNG',finalBarcodeX,barcodeY,finalBarcodeWidth,barcodeHeight,undefined,'FAST');
 
     // Place the model/SKU line directly below the barcode and anchor the price row
     // to the bottom of each physical sticker so it cannot drift beyond short 48-up labels.
