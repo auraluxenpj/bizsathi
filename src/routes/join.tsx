@@ -47,6 +47,7 @@ export function Join() {
     seatsLeft: number;
     inviteeMobileMasked: string | null;
     inviteeEmailMasked: string | null;
+    hrOnboarding: boolean;
   } | null>(null);
 
   useEffect(() => {
@@ -144,12 +145,12 @@ export function Join() {
   };
 
   const handleAccept = async () => {
-    if (!token || !phoneVerified) return;
-    if (newPassword.length < 8 || newPassword.length > 128) {
+    if (!token || !phoneVerified || !details) return;
+    if (details.hrOnboarding && (newPassword.length < 8 || newPassword.length > 128)) {
       setMessage('Set a password between 8 and 128 characters.');
       return;
     }
-    if (newPassword !== confirmPassword) {
+    if (details.hrOnboarding && newPassword !== confirmPassword) {
       setMessage('The password confirmation does not match.');
       return;
     }
@@ -158,7 +159,7 @@ export function Join() {
     try {
       const { data: auth } = await supabase.auth.getUser();
       if (!verifiedContact(auth.user, userId, mobile)) { setPhoneVerified(false); throw new Error('Confirm your email and invited mobile number before accepting.'); }
-      if (!passwordSet) {
+      if (details.hrOnboarding && !passwordSet) {
         const { error: passwordError } = await supabase.auth.updateUser({ password: newPassword });
         if (passwordError) throw passwordError;
         setPasswordSet(true);
@@ -258,9 +259,9 @@ export function Join() {
                   <Button variant="outline" className="w-full" disabled={busy} onClick={sendPhoneCode}>Resend mobile verification code</Button>
                 </>
               )}
-              {phoneVerified && (
+              {phoneVerified && details.hrOnboarding && (
                 <>
-                  <p className="text-sm text-emerald-700">Mobile verified. Set your own password before accepting. Your password is stored securely by Supabase Auth, never in the HR record.</p>
+                  <p className="text-sm text-emerald-700">Mobile verified. Set your own password before accepting this HR invitation. Your password is stored securely by Supabase Auth, never in the HR record.</p>
                   <label className="block text-sm">Create password
                     <Input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="password" autoComplete="new-password" minLength={8} maxLength={128} value={newPassword} disabled={busy} onChange={(e) => { setNewPassword(e.target.value); setPasswordSet(false); }}/>
                   </label>
@@ -269,8 +270,8 @@ export function Join() {
                   </label>
                 </>
               )}
-              <Button className="w-full" disabled={busy || !token || !details || !phoneVerified || newPassword.length < 8 || newPassword !== confirmPassword} onClick={handleAccept}>
-                {busy ? 'Please wait…' : passwordSet ? 'Accept invitation' : 'Set password & accept invitation'}
+              <Button className="w-full" disabled={busy || !token || !details || !phoneVerified || (Boolean(details?.hrOnboarding) && (newPassword.length < 8 || newPassword !== confirmPassword))} onClick={handleAccept}>
+                {busy ? 'Please wait…' : details?.hrOnboarding ? (passwordSet ? 'Accept invitation' : 'Set password & accept invitation') : 'Accept & Join'}
               </Button>
               {acceptedScheduled && <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900" role="status">
                 <p className="font-semibold">Invitation accepted — access scheduled</p>
