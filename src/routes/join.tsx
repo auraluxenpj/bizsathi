@@ -27,6 +27,7 @@ export function Join() {
   const [mobile, setMobile] = useState('');
   const [pendingPhone, setPendingPhone] = useState('');
   const [otp, setOtp] = useState('');
+  const validNepalMobile = /^9[678]\\d{8}$/.test(mobile.replace(/\\D/g, '').replace(/^977/, ''));
   const [phoneVerified, setPhoneVerified] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -187,7 +188,7 @@ export function Join() {
                   <label className="block text-sm">Invited Nepal mobile number
                     <Input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="tel" inputMode="tel" autoComplete="tel" placeholder="96 / 97 / 98 series (10 digits)" value={mobile} disabled={busy} onChange={(e) => { setMobile(e.target.value); setPhoneVerified(false); setPendingPhone(''); setOtp(''); }}/>
                   </label>
-                  {!phoneVerified && !pendingPhone && <Button className="w-full" disabled={busy || !details} onClick={sendPhoneCode}>{busy ? 'Please wait…' : currentPhoneConfirmed ? 'Check invited mobile number' : 'Send mobile verification code'}</Button>}
+                  {!phoneVerified && !pendingPhone && <Button className="w-full" disabled={busy || !details || !validNepalMobile} onClick={sendPhoneCode}>{busy ? 'Please wait…' : currentPhoneConfirmed ? 'Check invited mobile number' : 'Send mobile verification code'}</Button>}
                   {pendingPhone && <>
                     <label className="block text-sm">SMS verification code
                       <Input className="mt-1 h-10 w-full rounded-md border bg-background px-3" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}/>
