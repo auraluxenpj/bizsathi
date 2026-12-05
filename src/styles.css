@@ -2111,7 +2111,6 @@ html, body, #root {
   background-color: var(--app-sky) !important;
 }
 .app-topbar,
-.app-sidebar,
 .mobile-tab-bar,
 nav[aria-label="Mobile navigation"],
 nav[aria-label="Main"],
@@ -2122,7 +2121,6 @@ nav[aria-label="Main"],
   border-color: var(--app-sky-border) !important;
 }
 .app-topbar :where(button, a, svg, span),
-.app-sidebar :where(button, a, svg),
 .mobile-tab-bar :where(a, svg),
 nav[aria-label="Mobile navigation"] :where(a, svg),
 nav[aria-label="Main"] :where(a, svg) {
