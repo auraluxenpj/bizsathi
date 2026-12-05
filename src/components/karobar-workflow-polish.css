@@ -1195,3 +1195,136 @@
   .app-workspace .cash-bank-account-row > span:last-child { gap: 0; }
   .app-workspace .cash-bank-shortcuts > * { flex: 1 1 auto; }
 }
+
+
+/* Products catalogue: compact Karobar-style controls, report and item rows.
+   Presentation only; all catalogue actions and underlying workflows are unchanged. */
+.app-workspace .products-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .85rem;
+  border: 1px solid #EEEAF0;
+  border-radius: 10px;
+  background: #FFFFFF;
+  box-shadow: none;
+}
+.app-workspace .products-toolbar > div:first-child {
+  flex: 1 1 20rem;
+  align-items: center;
+}
+.app-workspace .products-toolbar > div:last-child {
+  align-items: center;
+  justify-content: flex-end;
+  gap: .45rem;
+}
+.app-workspace .products-toolbar input { min-height: 2.45rem; }
+.app-workspace .products-toolbar button {
+  min-height: 2.4rem;
+  border-radius: 7px;
+  font-size: .82rem;
+}
+.app-workspace .products-report-panel {
+  padding: 1rem;
+  border-color: #EEEAF0;
+  border-radius: 10px;
+  background: #FFFFFF;
+  box-shadow: none;
+}
+.app-workspace .products-report-heading {
+  padding-bottom: .75rem;
+  border-bottom: 1px solid #F0EDF1;
+}
+.app-workspace .products-report-heading h2 {
+  color: #29252E;
+  font-size: .95rem;
+  font-weight: 600;
+}
+.app-workspace .products-report-heading p {
+  margin-top: .2rem;
+  color: #77717B;
+  line-height: 1.45;
+}
+.app-workspace .products-report-table,
+.app-workspace .products-table-wrap {
+  border: 1px solid #EEEAF0;
+  border-radius: 9px;
+  background: #FFFFFF;
+}
+.app-workspace .products-report-table table,
+.app-workspace .products-table-wrap table { border-collapse: separate; border-spacing: 0; }
+.app-workspace .products-report-table thead,
+.app-workspace .products-table-wrap thead { background: #F5F3F5; }
+.app-workspace .products-report-table th,
+.app-workspace .products-table-wrap th {
+  padding: .75rem .85rem;
+  color: #6F6A73;
+  font-size: .72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.app-workspace .products-report-table td,
+.app-workspace .products-table-wrap td {
+  padding: .75rem .85rem;
+  border-color: #F0EDF1;
+  color: #39343D;
+  font-size: .82rem;
+}
+.app-workspace .products-catalogue-row { transition: background-color .14s ease; }
+.app-workspace .products-catalogue-row:hover { background: #F8FCFA; }
+.app-workspace .products-table-wrap td img {
+  width: 3.25rem;
+  height: 3.75rem;
+  flex: 0 0 3.25rem;
+  border-radius: 7px;
+  object-fit: cover;
+}
+.app-workspace .products-editor-form {
+  padding: 1rem;
+  border: 1px solid #EEEAF0;
+  border-radius: 10px;
+  background: #FFFFFF;
+}
+.app-workspace .products-editor-form label {
+  min-width: 0;
+  color: #625D66;
+  font-size: .8rem;
+  font-weight: 500;
+}
+.app-workspace .products-editor-form :where(input, select) {
+  min-height: 2.5rem;
+  margin-top: .35rem;
+  border-color: #E8E4EA;
+  border-radius: 7px;
+  background: #FFFFFF;
+}
+.dark .app-workspace .products-toolbar,
+.dark .app-workspace .products-report-panel,
+.dark .app-workspace .products-report-table,
+.dark .app-workspace .products-table-wrap,
+.dark .app-workspace .products-editor-form {
+  border-color: #39343D;
+  background: #211E25;
+}
+.dark .app-workspace .products-report-heading { border-color: #39343D; }
+.dark .app-workspace .products-report-heading h2 { color: #F2EFF3; }
+.dark .app-workspace .products-report-heading p,
+.dark .app-workspace .products-editor-form label { color: #B7B0BA; }
+.dark .app-workspace .products-report-table thead,
+.dark .app-workspace .products-table-wrap thead { background: #29252E; }
+.dark .app-workspace .products-report-table th,
+.dark .app-workspace .products-table-wrap th { color: #B7B0BA; }
+.dark .app-workspace .products-report-table td,
+.dark .app-workspace .products-table-wrap td { border-color: #39343D; color: #E8E3E9; }
+.dark .app-workspace .products-catalogue-row:hover { background: #252F2A; }
+.dark .app-workspace .products-editor-form :where(input, select) { border-color: #49424E; background: #211E25; color: #F2EFF3; }
+@media (max-width: 767px) {
+  .app-workspace .products-toolbar { align-items: stretch; padding: .75rem; }
+  .app-workspace .products-toolbar > div:first-child,
+  .app-workspace .products-toolbar > div:last-child { width: 100%; }
+  .app-workspace .products-toolbar > div:last-child { justify-content: flex-start; }
+  .app-workspace .products-toolbar > div:last-child button { flex: 1 1 auto; }
+  .app-workspace .products-report-panel { padding: .8rem; }
+  .app-workspace .products-editor-form { padding: .8rem; }
+}
