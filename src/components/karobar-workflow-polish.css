@@ -1910,3 +1910,69 @@
 @media (prefers-reduced-motion: reduce) {
   .app-workspace .bill-gallery-card { transition: none; }
 }
+
+
+/* Quotations: compact estimate list, filters and document preview.
+   Presentation only; quotation lifecycle, totals, conversion and permissions are unchanged. */
+.app-workspace .quotation-header { align-items: center; border-bottom: 1px solid #EEEAF0; }
+.app-workspace .quotation-header h2 { color: #29252E; font-size: 1.05rem; font-weight: 650; }
+.app-workspace .quotation-header button,
+.app-workspace .quotation-actions button { min-height: 2.4rem; border-radius: 7px; font-size: .78rem; }
+.app-workspace .quotation-filters { padding: .85rem 0; }
+.app-workspace .quotation-filters input,
+.app-workspace .quotation-filters select,
+.app-workspace .quotation-form input,
+.app-workspace .quotation-form select {
+  min-height: 2.55rem;
+  border-color: #E8E4EA;
+  border-radius: 7px;
+  background: #FFFFFF;
+  font-size: .82rem;
+}
+.app-workspace .quotation-list {
+  overflow: hidden;
+  border-color: #EEEAF0;
+  border-radius: 9px;
+  background: #FFFFFF;
+}
+.app-workspace .quotation-row { min-width: 0; align-items: center; padding: .8rem 1rem; border-color: #F0EDF1; }
+.app-workspace .quotation-row:hover { background: #F8FCFA; }
+.app-workspace .quotation-row > p { color: #29252E; font-size: .86rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.app-workspace .quotation-row button { justify-content: flex-start; min-width: 0; }
+.app-workspace .quotation-empty { border-color: #EEEAF0; border-radius: 9px; background: #FBF9FB; }
+.app-workspace .quotation-detail { min-width: 0; }
+.app-workspace .quotation-preview {
+  border-color: #EEEAF0;
+  border-radius: 10px;
+  background: #FFFFFF;
+  padding: 1.25rem;
+}
+.app-workspace .quotation-preview > div:first-child { gap: 1rem; }
+.app-workspace .quotation-preview .brand { color: #29252E; font-size: 1.25rem; font-weight: 700; }
+.app-workspace .quotation-form { max-width: 62rem; }
+.app-workspace .quotation-form fieldset { border: 1px solid #EEEAF0; border-radius: 9px; padding: 1rem; }
+.app-workspace .quotation-form label { display: grid; gap: .35rem; color: #625D66; font-weight: 500; }
+.dark .app-workspace .quotation-header { border-color: #39343D; }
+.dark .app-workspace .quotation-header h2,
+.dark .app-workspace .quotation-row > p,
+.dark .app-workspace .quotation-preview .brand { color: #F2EFF3; }
+.dark .app-workspace .quotation-filters input,
+.dark .app-workspace .quotation-filters select,
+.dark .app-workspace .quotation-form input,
+.dark .app-workspace .quotation-form select,
+.dark .app-workspace .quotation-list,
+.dark .app-workspace .quotation-preview,
+.dark .app-workspace .quotation-form fieldset { border-color: #39343D; background: #211E25; color: #F2EFF3; }
+.dark .app-workspace .quotation-row { border-color: #39343D; }
+.dark .app-workspace .quotation-row:hover { background: #252F2A; }
+.dark .app-workspace .quotation-empty { border-color: #39343D; background: #211E25; }
+.dark .app-workspace .quotation-form label { color: #B7B0BA; }
+@media (max-width: 639px) {
+  .app-workspace .quotation-header { align-items: stretch; }
+  .app-workspace .quotation-header > button { width: 100%; }
+  .app-workspace .quotation-row { align-items: stretch; padding: .75rem; }
+  .app-workspace .quotation-row > p { padding-left: .5rem; }
+  .app-workspace .quotation-preview { padding: .9rem; }
+  .app-workspace .quotation-actions { gap: .4rem; }
+  .app-workspace .quotation-actions button { flex: 1 1 auto; }
+}
