@@ -12,7 +12,7 @@ const authorityRole = z.enum(['admin','accountant','branch_manager','staff','vie
 const draftInput = tenant.extend({
   employeeNumber: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,24}$/),
   fullName: z.string().trim().min(2).max(120),
-  branchId: uuid.nullable().optional(),
+  branchId: uuid,
   jobTitle,
   authorityRoleCode: authorityRole.default('staff'),
   employmentType: z.enum(['full_time','part_time','contract','temporary','intern']).default('full_time'),
@@ -54,11 +54,11 @@ export const createHrmDraftEmployee = createServerFn({ method: 'POST' })
     const client = db(context.supabase);
     await requireHrManager(client, data.businessId);
     const { data: row, error } = await client.from('hr_employee_drafts').insert({
-      business_id: data.businessId, branch_id: data.branchId ?? null,
+      business_id: data.businessId, branch_id: data.branchId,
       employee_number: data.employeeNumber, full_name: data.fullName,
       job_title: data.jobTitle, authority_role_code: data.authorityRoleCode, employment_type: data.employmentType,
       department: data.department || null, designation: data.designation || null,
-      joining_date: data.joiningDate || null, email: data.email || null, phone: data.phone || null,
+      joining_date: data.joiningDate, email: data.email, phone: data.phone,
       responsibilities: data.responsibilities ?? [], created_by: context.userId,
     }).select('id').single();
     if (error || !row) {
