@@ -3030,3 +3030,50 @@
   .app-workspace .payment-qr-settings { padding: .85rem; }
   .app-workspace .payment-qr-actions > button { flex: 1 1 auto; }
 }
+
+
+/* Business calculators: compact, consistent Karobar-style tool cards. */
+.app-workspace .calculators-workspace { min-width: 0; }
+.app-workspace .calculators-header {
+  padding: 0 0 1rem;
+  border-bottom: 1px solid var(--kb-line);
+}
+.app-workspace .calculators-grid { align-items: start; }
+.app-workspace .calculator-card {
+  min-width: 0;
+  border-color: var(--kb-line);
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 8px 24px -22px rgb(45 67 105 / 38%);
+}
+.dark .app-workspace .calculator-card { background: #202c3e; }
+.app-workspace .calculator-card-heading {
+  padding-bottom: .85rem;
+  border-bottom: 1px solid var(--kb-line);
+}
+.app-workspace .calculator-fields { align-items: end; }
+.app-workspace .calculator-field { min-width: 0; color: var(--kb-ink); font-weight: 600; }
+.app-workspace .calculator-field input {
+  width: 100%;
+  min-height: 42px;
+  border-color: var(--kb-line);
+  border-radius: 9px;
+  background: #fff;
+  font-weight: 500;
+}
+.dark .app-workspace .calculator-field input { background: #182333; }
+.app-workspace .calculator-results {
+  padding: .8rem .9rem;
+  border: 1px solid var(--kb-line);
+  border-radius: 11px;
+  background: #f7fbf9;
+}
+.dark .app-workspace .calculator-results { background: #1a302c; }
+.app-workspace .calculator-result-group { min-width: 0; }
+.app-workspace .calculator-result-row { gap: .75rem; border-color: var(--kb-line); }
+.app-workspace .calculator-result-row > :last-child { text-align: right; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .app-workspace .calculators-workspace { padding-inline: 1rem; }
+  .app-workspace .calculator-card { padding: 1rem; }
+  .app-workspace .calculator-fields { gap: .65rem; }
+}
