@@ -85,7 +85,7 @@ describe('Dashboard', () => {
     expect(await screen.findByRole('heading',{name:'Auraluxe'})).toBeInTheDocument();
     for (const t of ['To collect', 'To pay', 'Cash & bank']) expect(screen.getAllByText(t).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Net sales')[0]).toBeInTheDocument();
-    expect(screen.getByText('Purchases')).toBeInTheDocument();
+    expect(screen.getByText(/Purchases ·/)).toBeInTheDocument();
     expect(screen.getAllByText('Expenses')[0]).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /Quick Billing/ }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('region', { name: 'Inventory health' })).toHaveLength(2);
