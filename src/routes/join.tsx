@@ -30,6 +30,11 @@ export function Join() {
   const [pendingPhone, setPendingPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [phoneVerified, setPhoneVerified] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordSet, setPasswordSet] = useState(false);
+  const [scheduledJoiningDate, setScheduledJoiningDate] = useState('');
+  const [acceptedScheduled, setAcceptedScheduled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [details, setDetails] = useState<{
@@ -140,17 +145,44 @@ export function Join() {
 
   const handleAccept = async () => {
     if (!token || !phoneVerified) return;
+    if (newPassword.length < 8 || newPassword.length > 128) {
+      setMessage('Set a password between 8 and 128 characters.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setMessage('The password confirmation does not match.');
+      return;
+    }
     setBusy(true);
     setMessage('');
     try {
       const { data: auth } = await supabase.auth.getUser();
       if (!verifiedContact(auth.user, userId, mobile)) { setPhoneVerified(false); throw new Error('Confirm your email and invited mobile number before accepting.'); }
-      await acceptFn({ data: { token } });
+      if (!passwordSet) {
+        const { error: passwordError } = await supabase.auth.updateUser({ password: newPassword });
+        if (passwordError) throw passwordError;
+        setPasswordSet(true);
+      }
+      const result = await acceptFn({ data: { token } });
       sessionStorage.removeItem('bizsathi-team-token');
       setToken('');
+      if (result.statusCheckFailed) {
+        setMessage('Your invitation was accepted, but we could not verify the activation status. Please contact Auraluxe HR before trying to sign in.');
+        return;
+      }
+      if (result.onboarding?.onboarding_status === 'accepted') {
+        const joiningDate = result.onboarding.joining_date as string;
+        setScheduledJoiningDate(joiningDate);
+        setAcceptedScheduled(true);
+        setMessage('');
+        return;
+      }
+      if (result.onboarding?.onboarding_status === 'blocked' || result.onboarding?.onboarding_status === 'revoked') {
+        setMessage('Your invitation was accepted but HR needs to review the employee record before access can be activated. Please contact Auraluxe HR.');
+        return;
+      }
       setMessage('Invitation accepted. Your access is ready. Opening your workspace…');
       await navigate({ to: '/dashboard' });
-
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Invitation could not be accepted. Confirm the invited mobile number matches this account.');
     } finally {
@@ -227,11 +259,23 @@ export function Join() {
                 </>
               )}
               {phoneVerified && (
-                <p className="text-sm text-emerald-700">Mobile verified. The server will confirm it matches the invitation before adding you.</p>
+                <>
+                  <p className="text-sm text-emerald-700">Mobile verified. Set your own password before accepting. Your password is stored securely by Supabase Auth, never in the HR record.</p>
+                  <label className="block text-sm">Create password
+                    <Input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="password" autoComplete="new-password" minLength={8} maxLength={128} value={newPassword} disabled={busy} onChange={(e) => { setNewPassword(e.target.value); setPasswordSet(false); }}/>
+                  </label>
+                  <label className="block text-sm">Confirm password
+                    <Input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="password" autoComplete="new-password" minLength={8} maxLength={128} value={confirmPassword} disabled={busy} onChange={(e) => { setConfirmPassword(e.target.value); setPasswordSet(false); }}/>
+                  </label>
+                </>
               )}
-              <Button className="w-full" disabled={busy || !token || !details || !phoneVerified} onClick={handleAccept}>
-                {busy ? 'Accepting…' : 'Accept & Join'}
+              <Button className="w-full" disabled={busy || !token || !details || !phoneVerified || newPassword.length < 8 || newPassword !== confirmPassword} onClick={handleAccept}>
+                {busy ? 'Please wait…' : passwordSet ? 'Accept invitation' : 'Set password & accept invitation'}
               </Button>
+              {acceptedScheduled && <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900" role="status">
+                <p className="font-semibold">Invitation accepted — access scheduled</p>
+                <p className="mt-1">Your Auraluxe access will activate automatically on {scheduledJoiningDate}. You will not have dashboard access before your joining date.</p>
+              </div>}
             </>
           )}
 
