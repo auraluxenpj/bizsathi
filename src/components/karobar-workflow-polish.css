@@ -3908,3 +3908,29 @@
   .app-workspace .profile-section { padding: 1rem; }
   .app-workspace .profile-section-heading { align-items: flex-start; }
 }
+
+
+/* Release 54: Bulk SKU cleanup review hierarchy. Presentation only. */
+.app-workspace .bulk-sku-cleanup-dialog { border-color:#E7E2E9; border-radius:14px; }
+.app-workspace .bulk-sku-cleanup-explanation { border:1px solid #E9E4EA; border-left:3px solid #36C39C; border-radius:8px; background:#FBF9FB; padding:.8rem .9rem; line-height:1.55; }
+.app-workspace .bulk-sku-cleanup-summary { margin:1rem 0; }
+.app-workspace .bulk-sku-cleanup-stat { min-width:0; border-color:#E9E4EA; border-radius:10px; background:#FFFFFF; }
+.app-workspace .bulk-sku-cleanup-stat p:last-child { margin-top:.2rem; color:#29252E; font-size:1.35rem; font-weight:650; }
+.app-workspace .bulk-sku-cleanup-selection { border-block:1px solid #EEEAF0; padding:.8rem 0; }
+.app-workspace .bulk-sku-cleanup-table { border-color:#E7E2E9; border-radius:10px; }
+.app-workspace .bulk-sku-cleanup-table table { border-collapse:separate; border-spacing:0; }
+.app-workspace .bulk-sku-cleanup-table thead { color:#625D66; font-size:.75rem; letter-spacing:.02em; }
+.app-workspace .bulk-sku-cleanup-table th { white-space:nowrap; font-weight:650; }
+.app-workspace .bulk-sku-cleanup-row:hover { background:#FBF9FB; }
+.app-workspace .bulk-sku-cleanup-eligible { font-weight:600; white-space:nowrap; }
+.app-workspace .bulk-sku-cleanup-blocked { display:inline-block; max-width:22rem; line-height:1.45; }
+.app-workspace .bulk-sku-cleanup-actions { border-top:1px solid #EEEAF0; padding-top:.9rem; }
+.app-workspace .bulk-sku-cleanup-actions button:last-child { min-height:2.55rem; }
+.app-workspace .bulk-sku-cleanup-dialog :where(button,input,[role="checkbox"]):focus-visible { outline:2px solid #36C39C; outline-offset:2px; }
+.dark .app-workspace .bulk-sku-cleanup-dialog { border-color:#39343D; background:#211E25; }
+.dark .app-workspace .bulk-sku-cleanup-explanation,.dark .app-workspace .bulk-sku-cleanup-stat { border-color:#39343D; background:#29252E; }
+.dark .app-workspace .bulk-sku-cleanup-stat p:last-child { color:#F2EFF3; }
+.dark .app-workspace .bulk-sku-cleanup-selection,.dark .app-workspace .bulk-sku-cleanup-actions { border-color:#39343D; }
+.dark .app-workspace .bulk-sku-cleanup-table { border-color:#39343D; }
+.dark .app-workspace .bulk-sku-cleanup-row:hover { background:#29252E; }
+@media(max-width:639px){.app-workspace .bulk-sku-cleanup-summary{grid-template-columns:1fr}.app-workspace .bulk-sku-cleanup-actions{flex-direction:column-reverse}.app-workspace .bulk-sku-cleanup-actions button{width:100%}}
