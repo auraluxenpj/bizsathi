@@ -190,8 +190,8 @@ export function TeamAccessPanel({
       {viewMode !== 'positions' && <>
       <section className="rounded-xl border p-4 md:p-5">
         <div className="mb-3 flex items-center gap-2"><Users className="size-4 text-primary" /><h3 className="font-semibold">Employees & branch access</h3></div>
-        <p className="mb-4 text-sm text-muted-foreground">Each employee has one assigned role. Branch access is managed separately, so a role never grants access to an unassigned store.</p>
-        {members.length ? <div className="overflow-x-auto"><table className="w-full min-w-[820px] text-left text-sm"><thead><tr className="border-b text-xs text-muted-foreground"><th className="py-2 pr-4 font-medium">Employee</th><th className="py-2 pr-4 font-medium">Role</th>{branches.map((b) => <th key={b.id} className="px-3 py-2 text-center font-medium">{b.name}</th>)}</tr></thead><tbody className="divide-y">{members.map((m) => {
+        <p className="mb-4 text-sm text-muted-foreground">Role sets the employee’s authority level. Position sets their day-to-day application permissions. Branch access is managed separately.</p>
+        {members.length ? <div className="overflow-x-auto"><table className="w-full min-w-[820px] text-left text-sm"><thead><tr className="border-b text-xs text-muted-foreground"><th className="py-2 pr-4 font-medium">Employee</th><th className="py-2 pr-4 font-medium">Role</th><th className="py-2 pr-4 font-medium">Position</th>{branches.map((b) => <th key={b.id} className="px-3 py-2 text-center font-medium">{b.name}</th>)}</tr></thead><tbody className="divide-y">{members.map((m) => {
           const assignedAuthority = memberRoles.filter((r) => r.userId === m.user_id).reduce((rank, r) => Math.max(rank, r.authorityRank), 0);
           const effectiveAuthority = Math.max(roleRank[m.role_code] ?? 0, assignedAuthority);
           const protectedMember = m.user_id === userId || effectiveAuthority >= (isOwner ? 100 : 80);
@@ -272,7 +272,7 @@ export function TeamAccessPanel({
               {availableTitles.map((t) => <option key={t} value={t}>{titleLabel[t]}</option>)}
             </select>
           </label>}
-          <p className="mb-4 text-xs text-muted-foreground">The selected position automatically sets the employee’s default application permissions and authority. Add an extra custom role only when the employee has additional responsibilities; branch access is assigned separately.</p>
+          <p className="mb-4 text-xs text-muted-foreground">Choose the employee’s primary position. Existing role and permission records are retained; branch access is assigned separately.</p>
           <label className="mb-3 block text-sm">Invitee email address
             <input className="mt-1 h-10 w-full rounded-md border bg-background px-3" type="email" autoComplete="email" maxLength={254} placeholder="staff@example.com" value={inviteeEmail} onChange={(e) => setInviteeEmail(e.target.value)} />
           </label>
