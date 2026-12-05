@@ -4,7 +4,7 @@ export function validateSignup(input: { fullName: string; email: string; mobile:
   if (input.fullName.trim().length < 2 || input.fullName.trim().length > 120) throw new Error('Enter your full name (2–120 characters).');
   if (!isEmailLoginIdentifier(input.email)) throw new Error('Enter a valid email address.');
   const mobile = normalizeVerifiedNepalMobile(input.mobile);
-  if (!mobile) throw new Error('Enter a Nepal mobile number beginning with 97 or 98, with optional +977 country code.');
+  if (!mobile) throw new Error('Enter a Nepal mobile number beginning with 96, 97 or 98, with optional +977 country code.');
   return { full_name: input.fullName.trim(), email: input.email.trim().toLowerCase(), mobile: `+977${mobile}` };
 }
 

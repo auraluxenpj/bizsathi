@@ -24,5 +24,5 @@ export function classifyLoginIdentifier(value: string):
 /** Return a Nepal mobile accepted by the membership verification policy. */
 export function normalizeVerifiedNepalMobile(value: string): string | null {
   const mobile = normalizeLoginMobile(value);
-  return mobile && /^9[78]\d{8}$/.test(mobile) ? mobile : null;
+  return mobile && /^9[678]\d{8}$/.test(mobile) ? mobile : null;
 }

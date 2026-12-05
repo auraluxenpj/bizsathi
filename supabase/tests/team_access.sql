@@ -5,7 +5,7 @@ DO $tests$
 DECLARE
   master uuid:=gen_random_uuid(); owner_a uuid:=gen_random_uuid(); mgr_a uuid:=gen_random_uuid(); staff_a uuid:=gen_random_uuid();
   new1 uuid:=gen_random_uuid(); new2 uuid:=gen_random_uuid(); new3 uuid:=gen_random_uuid(); new4 uuid:=gen_random_uuid(); unverified uuid:=gen_random_uuid(); owner_b uuid:=gen_random_uuid();
-  ba uuid; bb uuid; br_a uuid; br_b uuid; iid uuid; iid2 uuid; iid_email uuid; ok boolean; n int;
+  ba uuid; bb uuid; br_a uuid; br_b uuid; iid uuid; iid2 uuid; iid_email uuid; iid96 uuid; ok boolean; n int;
   h1 text:=repeat('1',64); h2 text:=repeat('2',64); h3 text:=repeat('3',64); h4 text:=repeat('4',64); h6 text:=repeat('6',64);
 BEGIN
   INSERT INTO auth.users(id,email,phone,email_confirmed_at,phone_confirmed_at)
@@ -46,13 +46,14 @@ BEGIN
   SET LOCAL ROLE authenticated; PERFORM set_config('request.jwt.claims',json_build_object('sub',mgr_a,'role','authenticated')::text,true);
   iid:=public.create_team_invitation(ba,br_a,'staff','sales_person','{}','N1@EXAMPLE.INVALID','9841000001',h1,now()+interval '2 days',1,'WhatsApp');
   iid_email:=public.create_team_invitation(ba,br_a,'viewer',NULL,'{}','someone@example.invalid','9841000004',h6,now()+interval '2 days',1);
+  iid96:=public.create_team_invitation(ba,br_a,'staff','sales_person','{}','n96@example.invalid','9612345678',repeat('7',64),now()+interval '2 days',1,'96-series mobile');
   ok:=false; BEGIN PERFORM public.create_team_invitation(ba,br_b,'staff',NULL,'{}','n1@example.invalid','9841000001',h2,now()+interval '2 days',1); EXCEPTION WHEN insufficient_privilege THEN ok:=true; END; ASSERT ok,'manager cannot invite into another branch';
   ok:=false; BEGIN PERFORM public.create_team_invitation(ba,br_a,'accountant',NULL,'{}','n1@example.invalid','9841000001',h2,now()+interval '2 days',1); EXCEPTION WHEN insufficient_privilege THEN ok:=true; END; ASSERT ok,'manager cannot assign an undelegated role';
   ok:=false; BEGIN PERFORM public.create_team_invitation(ba,br_a,'admin',NULL,'{}','n1@example.invalid','9841000001',h2,now()+interval '2 days',1); EXCEPTION WHEN insufficient_privilege THEN ok:=true; END; ASSERT ok,'manager cannot assign admin';
   ok:=false; BEGIN PERFORM public.create_team_invitation(ba,br_a,'staff',NULL,'{}','n1@example.invalid','9841000001',h2,now()+interval '2 days',50); EXCEPTION WHEN OTHERS THEN ok:=true; END; ASSERT ok,'phone-bound invitation must be single-use';
   ok:=false; BEGIN PERFORM public.create_team_invitation(bb,br_a,'staff',NULL,'{}','n1@example.invalid','9841000001',h2,now()+interval '2 days',1); EXCEPTION WHEN insufficient_privilege THEN ok:=true; END; ASSERT ok,'manager cannot invite into another business';
   ok:=false; BEGIN PERFORM public.grant_branch_delegation(ba,br_a,staff_a,ARRAY['staff'],1,1); EXCEPTION WHEN insufficient_privilege THEN ok:=true; END; ASSERT ok,'manager cannot self-delegate to others';
-  ASSERT (SELECT count(*) FROM public.team_invitations)=2,'manager sees only own invitations';
+  ASSERT (SELECT count(*) FROM public.team_invitations)=3,'manager sees only own invitations, including 96-series mobile';
   ASSERT (SELECT invitee_mobile_masked FROM public.team_invitations_status WHERE id=iid)='••••0001','invitation status exposes only masked mobile';
   ASSERT (SELECT invitee_email_masked FROM public.team_invitations_status WHERE id=iid)='n***@example.invalid','invitation status exposes only masked email';
   RESET ROLE;
