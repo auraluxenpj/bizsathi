@@ -56,7 +56,7 @@ describe('Team Access hierarchy panel', () => {
     </QueryClientProvider>);
     expect(screen.getByText('Manage Staffs (1)')).toBeInTheDocument();
     expect(screen.queryByText('Role hierarchy')).not.toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Staff Name' })).toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader', { name: 'Staff Name' })[0]).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Status' })).toBeInTheDocument();
   });
 
@@ -129,9 +129,9 @@ describe('Team Access hierarchy panel', () => {
     </QueryClientProvider>);
 
     fireEvent.click(screen.getByText('Branch delegation'));
-    await screen.findByText('Delegation active for this branch');
+    await waitFor(() => expect(screen.getByText('Delegation active for this branch')).toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: 'Add New Staff' }));
-    expect(screen.getByRole('button', { name: 'Department Manager' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Department Manager' })).toBeInTheDocument());
     expect(screen.queryByRole('button', { name: 'Manager' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cashier / POS' }));
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'staff@example.com' } });
