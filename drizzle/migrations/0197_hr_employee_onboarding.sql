@@ -132,6 +132,7 @@ DECLARE
   r record;
   activated integer := 0;
   nepal_today date := (now() AT TIME ZONE 'Asia/Kathmandu')::date;
+  v_sqlstate text;
 BEGIN
   -- A revoked invitation must never become an active employee.
   UPDATE public.hr_employee_drafts d
@@ -190,30 +191,40 @@ BEGIN
       CONTINUE;
     END IF;
 
-    UPDATE public.profiles SET full_name=r.full_name,updated_at=now() WHERE id=r.accepted_user_id;
+    BEGIN
+      UPDATE public.profiles SET full_name=r.full_name,updated_at=now() WHERE id=r.accepted_user_id;
 
-    INSERT INTO public.business_memberships(business_id,user_id,role_code,status,invited_by,job_title)
-    VALUES (r.business_id,r.accepted_user_id,r.role_code,'active',r.invited_by,r.job_title);
+      INSERT INTO public.business_memberships(business_id,user_id,role_code,status,invited_by,job_title)
+      VALUES (r.business_id,r.accepted_user_id,r.role_code,'active',r.invited_by,r.job_title);
 
-    INSERT INTO public.branch_memberships(business_id,branch_id,user_id,granted_by)
-    VALUES (r.business_id,r.branch_id,r.accepted_user_id,r.invited_by);
+      INSERT INTO public.branch_memberships(business_id,branch_id,user_id,granted_by)
+      VALUES (r.business_id,r.branch_id,r.accepted_user_id,r.invited_by);
 
-    INSERT INTO public.hr_employee_records(
-      business_id,user_id,branch_id,employee_number,department,designation,employment_type,
-      joining_date,employment_status,responsibilities,created_by
-    ) VALUES (
-      r.business_id,r.accepted_user_id,r.branch_id,r.employee_number,r.department,r.designation,
-      r.employment_type,r.joining_date,'active',COALESCE(r.responsibilities,'{}'),r.created_by
-    );
+      INSERT INTO public.hr_employee_records(
+        business_id,user_id,branch_id,employee_number,department,designation,employment_type,
+        joining_date,employment_status,responsibilities,created_by
+      ) VALUES (
+        r.business_id,r.accepted_user_id,r.branch_id,r.employee_number,r.department,r.designation,
+        r.employment_type,r.joining_date,'active',COALESCE(r.responsibilities,'{}'),r.created_by
+      );
 
-    UPDATE public.hr_employee_drafts
-      SET onboarding_status='active',profile_status='linked',activated_at=now(),updated_at=now()
-    WHERE id=r.draft_id;
+      UPDATE public.hr_employee_drafts
+        SET onboarding_status='active',profile_status='linked',activated_at=now(),updated_at=now()
+      WHERE id=r.draft_id;
 
-    INSERT INTO public.audit_logs(business_id,actor_id,action,entity_table,entity_id,new_data)
-    VALUES (r.business_id,NULL,'hr.employee.access_activated','hr_employee_drafts',r.draft_id::text,
-      jsonb_build_object('user_id',r.accepted_user_id,'joining_date',r.joining_date,'branch_id',r.branch_id,'job_title',r.job_title,'role_code',r.role_code));
-    activated := activated+1;
+      INSERT INTO public.audit_logs(business_id,actor_id,action,entity_table,entity_id,new_data)
+      VALUES (r.business_id,NULL,'hr.employee.access_activated','hr_employee_drafts',r.draft_id::text,
+        jsonb_build_object('user_id',r.accepted_user_id,'joining_date',r.joining_date,'branch_id',r.branch_id,'job_title',r.job_title,'role_code',r.role_code));
+      activated := activated+1;
+    EXCEPTION WHEN OTHERS THEN
+      GET STACKED DIAGNOSTICS v_sqlstate = RETURNED_SQLSTATE;
+      UPDATE public.hr_employee_drafts
+        SET onboarding_status='blocked',updated_at=now()
+      WHERE id=r.draft_id;
+      INSERT INTO public.audit_logs(business_id,actor_id,action,entity_table,entity_id,new_data)
+      VALUES (r.business_id,NULL,'hr.employee.activation_blocked','hr_employee_drafts',r.draft_id::text,
+        jsonb_build_object('reason','provisioning_error','sqlstate',v_sqlstate));
+    END;
   END LOOP;
 
   RETURN activated;
