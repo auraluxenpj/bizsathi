@@ -188,7 +188,7 @@ export function TeamAccessPanel({
   return (
     <section className="team-access-workspace space-y-6 border-b py-7" aria-labelledby="team-access-heading">
       {viewMode !== 'positions' && <>
-      <section className="rounded-xl border p-4 md:p-5">
+      <section className="team-access-employee-card rounded-xl border p-4 md:p-5">
         <div className="mb-3 flex items-center gap-2"><Users className="size-4 text-primary" /><h3 className="font-semibold">Employees & branch access</h3></div>
         <p className="mb-4 text-sm text-muted-foreground">Role sets the employee’s authority level. Position sets their day-to-day application permissions. Branch access is managed separately.</p>
         {members.length ? <div className="overflow-x-auto"><table className="w-full min-w-[820px] text-left text-sm"><thead><tr className="border-b text-xs text-muted-foreground"><th className="py-2 pr-4 font-medium">Employee</th><th className="py-2 pr-4 font-medium">Role</th><th className="py-2 pr-4 font-medium">Position</th>{branches.map((b) => <th key={b.id} className="px-3 py-2 text-center font-medium">{b.name}</th>)}</tr></thead><tbody className="divide-y">{members.map((m) => {
@@ -213,7 +213,7 @@ export function TeamAccessPanel({
       </section>
 
       <div className="team-access-management-grid grid gap-4 xl:grid-cols-[1fr_1fr]">
-        <section className="rounded-xl border p-4 md:p-5">
+        <section className="team-access-delegation-card rounded-xl border p-4 md:p-5">
           <div className="flex items-center justify-between gap-3 font-semibold"><span className="flex items-center gap-2"><GitBranch className="size-4 text-primary" />Branch delegation</span><span className="text-xs font-normal text-muted-foreground">Branch-scoped hiring authority</span></div>
           <div className="mt-4">
           <p className="mb-4 text-sm text-muted-foreground">{isBranchManager ? 'Manage employees in your assigned branch. You may invite Department Managers, Cashiers, Inventory Managers and Staff, and assign only roles within your own permissions.' : 'Administrators can assign a Branch Manager to a branch and invite employees into positions permitted by the branch delegation.'}</p>
