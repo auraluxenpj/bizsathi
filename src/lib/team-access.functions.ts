@@ -73,7 +73,7 @@ export const startInvitedEmailOtp = createServerFn({ method: 'POST' }).inputVali
   const anon = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const { error: otpError } = await anon.auth.signInWithOtp({
     email,
-    options: { shouldCreateUser: false, emailRedirectTo: 'https://bizsathi.auraluxe.com.np/join' },
+    options: { shouldCreateUser: false },
   });
   if (otpError) {
     console.error('[Auth] Invitation email OTP request failed:', otpError.code ?? otpError.status);
