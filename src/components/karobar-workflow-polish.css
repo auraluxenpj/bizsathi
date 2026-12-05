@@ -3537,3 +3537,147 @@
   .app-workspace .notebook-card,
   .app-workspace .parties-list > li > button { transition: none; }
 }
+
+
+/* Release 48: More menu and account preferences.
+   Scoped presentation only; destinations, role visibility, sign-out and saved settings are unchanged. */
+.app-workspace .more-menu-workspace { min-width: 0; }
+.app-workspace .more-menu-profile {
+  min-width: 0;
+  padding: 1rem 1.1rem;
+  border: 1px solid #EEEAF0;
+  border-radius: 14px;
+  background: linear-gradient(110deg, #FFFFFF 0%, #F7FCF9 100%);
+}
+.app-workspace .more-menu-profile h1 { color: #29252E; letter-spacing: -.02em; }
+.app-workspace .more-menu-profile-icon {
+  flex: 0 0 auto;
+  border: 1px solid #D8F0E5;
+  background: #EAF8F1;
+}
+.app-workspace .more-menu-group { min-width: 0; }
+.app-workspace .more-menu-section-title {
+  padding-left: .15rem;
+  color: #77717B;
+  font-size: .76rem;
+  font-weight: 700;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+.app-workspace .more-menu-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .55rem;
+  border: 0;
+  background: transparent;
+}
+.app-workspace .more-menu-list > li { min-width: 0; }
+.app-workspace .more-menu-link {
+  min-width: 0;
+  min-height: 58px;
+  gap: .7rem;
+  padding: .7rem .8rem;
+  border: 1px solid #EEEAF0;
+  border-radius: 11px;
+  background: #FFFFFF;
+  color: #35313A;
+  font-size: .9rem;
+  line-height: 1.3;
+  transition: border-color .14s ease, background-color .14s ease;
+}
+.app-workspace .more-menu-link:hover {
+  border-color: #B7E8D5;
+  background: #F5FBF8;
+}
+.app-workspace .more-menu-link-icon { flex: 0 0 auto; color: #168C68; }
+.app-workspace .more-menu-link-label { min-width: 0; }
+.app-workspace .more-menu-chevron { flex: 0 0 auto; width: 1rem; height: 1rem; color: #9B959F; }
+.app-workspace .more-menu-badge {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: .18rem .45rem;
+  background: #E4F7EF;
+  color: #168C68;
+  font-size: .65rem;
+  font-weight: 700;
+}
+.app-workspace .more-menu-signout-button {
+  min-height: 50px;
+  border-color: #EEEAF0;
+  border-radius: 11px;
+  background: #FFFFFF;
+  color: #A33B45;
+  font-size: .9rem;
+}
+.app-workspace .more-menu-signout-button svg { color: #A33B45; }
+.app-workspace .appearance-settings-panel {
+  overflow: hidden;
+  border-color: #EEEAF0;
+  border-radius: 13px;
+  background: #FFFFFF;
+}
+.app-workspace .appearance-settings-row {
+  min-width: 0;
+  min-height: 58px;
+  padding: .8rem 1rem;
+  color: #35313A;
+}
+.app-workspace .appearance-settings-row + .appearance-settings-row { border-top-color: #EEEAF0; }
+.app-workspace .appearance-settings-icon { flex: 0 0 auto; color: #168C68; }
+.app-workspace .appearance-settings-options {
+  flex: 0 0 auto;
+  padding: .2rem;
+  border: 1px solid #EEEAF0;
+  border-radius: 9px;
+  background: #F8F7F8;
+}
+.app-workspace .appearance-settings-option {
+  min-width: 4.1rem;
+  min-height: 34px;
+  border-color: transparent;
+  border-radius: 7px;
+  padding-inline: .65rem;
+}
+.app-workspace .appearance-settings-option[aria-pressed="true"] {
+  border-color: #B7E8D5;
+  background: #EAF8F1;
+  color: #087D59;
+  box-shadow: 0 1px 2px rgb(24 90 66 / 8%);
+}
+.app-workspace .more-menu-workspace :where(a, button):focus-visible,
+.app-workspace .appearance-settings :where(button):focus-visible {
+  outline: 2px solid #36C39C;
+  outline-offset: 2px;
+}
+.dark .app-workspace .more-menu-profile,
+.dark .app-workspace .more-menu-link,
+.dark .app-workspace .more-menu-signout-button,
+.dark .app-workspace .appearance-settings-panel {
+  border-color: #39343D;
+  background: #211E25;
+}
+.dark .app-workspace .more-menu-profile h1,
+.dark .app-workspace .more-menu-link,
+.dark .app-workspace .appearance-settings-row { color: #F2EFF3; }
+.dark .app-workspace .more-menu-profile-icon { border-color: #345647; background: #24372F; }
+.dark .app-workspace .more-menu-link:hover { border-color: #345647; background: #24372F; }
+.dark .app-workspace .more-menu-badge { background: #24372F; color: #8BE0BD; }
+.dark .app-workspace .appearance-settings-row + .appearance-settings-row,
+.dark .app-workspace .appearance-settings-options { border-color: #39343D; }
+.dark .app-workspace .appearance-settings-options { background: #2A2630; }
+.dark .app-workspace .appearance-settings-option[aria-pressed="true"] {
+  border-color: #345647;
+  background: #24372F;
+  color: #8BE0BD;
+}
+@media (max-width: 640px) {
+  .app-workspace .more-menu-workspace { padding-inline: 1rem; }
+  .app-workspace .more-menu-profile { padding: .85rem; }
+  .app-workspace .more-menu-list { grid-template-columns: minmax(0, 1fr); gap: .45rem; }
+  .app-workspace .more-menu-link { min-height: 52px; }
+  .app-workspace .appearance-settings-row { gap: .7rem; padding: .75rem; }
+  .app-workspace .appearance-settings-option { min-width: 3.7rem; padding-inline: .45rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-workspace .more-menu-link { transition: none; }
+}
