@@ -39,7 +39,7 @@ export function PartyImport({ businessId, kind, existing, onDone }: Props) {
   return <>
     <input ref={input} type="file" accept=".csv,text/csv" className="sr-only" aria-label="Party CSV file" onChange={e => choose(e.target.files?.[0])} />
     {can('features.import') && <Button variant="outline" onClick={() => input.current?.click()}><Upload />Import CSV</Button>}
-    {(preview || message) && <div className="basis-full rounded-lg border bg-card p-4 text-sm">
+    {(preview || message) && <div className="party-import-preview basis-full rounded-lg border bg-card p-4 text-sm">
       {preview && <>
         <p className="font-medium">{preview.fresh.length} new {kind}{preview.fresh.length === 1 ? '' : 's'} ready to import</p>
         <p className="mt-1 text-muted-foreground">{preview.known} already exist · {preview.repeated} repeated in file · {preview.blank} without a name</p>
