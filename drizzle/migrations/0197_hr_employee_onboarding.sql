@@ -69,7 +69,8 @@ BEGIN
   RETURN NEW;
 END;
 $;
-REVOKE ALL ON FUNCTION public.guard_hr_employee_draft_insert() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.guard_hr_employee_draft_insert() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.guard_hr_employee_draft_insert() TO authenticated;
 CREATE TRIGGER hr_employee_draft_insert_lifecycle_guard
   BEFORE INSERT ON public.hr_employee_drafts
   FOR EACH ROW EXECUTE FUNCTION public.guard_hr_employee_draft_insert();
