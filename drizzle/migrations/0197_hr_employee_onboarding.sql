@@ -272,11 +272,6 @@ BEGIN
   IF actor IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
   SELECT email,email_confirmed_at,phone_confirmed_at,phone,encrypted_password
     INTO au FROM auth.users WHERE id=actor;
-  mobile := public.normalize_member_mobile(au.phone);
-  IF au.email_confirmed_at IS NULL OR au.phone_confirmed_at IS NULL OR mobile IS NULL
-     OR COALESCE(au.encrypted_password,'')='' THEN
-    RAISE EXCEPTION 'Verify your email and mobile number and set a password before accepting' USING ERRCODE='42501';
-  END IF;
 
   SELECT * INTO i FROM public.team_invitations WHERE token_hash=_token_hash FOR UPDATE;
   IF i.id IS NULL OR i.revoked_at IS NOT NULL OR i.expires_at<=now()
@@ -285,6 +280,12 @@ BEGIN
   END IF;
   IF i.hr_employee_draft_id IS NULL THEN
     RAISE EXCEPTION 'This is not an HR employee invitation' USING ERRCODE='P0002';
+  END IF;
+
+  mobile := public.normalize_member_mobile(au.phone);
+  IF au.email_confirmed_at IS NULL OR au.phone_confirmed_at IS NULL OR mobile IS NULL
+     OR COALESCE(au.encrypted_password,'')='' THEN
+    RAISE EXCEPTION 'Verify your email and mobile number and set a password before accepting' USING ERRCODE='42501';
   END IF;
   IF i.invitee_email IS NULL OR lower(au.email) IS DISTINCT FROM i.invitee_email
      OR i.invitee_mobile IS NULL OR mobile IS DISTINCT FROM i.invitee_mobile THEN
