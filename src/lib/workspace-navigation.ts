@@ -66,7 +66,7 @@ export const workspaceGroups: WorkspaceGroup[] = [
   { name: 'Vehicle Management', to: '/vehicles', icon: CarFront, note: 'Manage vehicles, drivers, trips, fuel, EV charging and vehicle loans' },
  ] },
 ];
-const selectors = ['view', 'focus', 'kind', 'tool', 'panel'];
+const selectors = ['view', 'focus', 'kind', 'tool', 'panel', 'tab'];
 export function workspaceItemActive(item: WorkspaceItem, pathname: string, search: Record<string, unknown>) {
  if (!item.to || item.to !== pathname) return false;
  return selectors.every(key => (item.search?.[key] ?? '') === (search[key] ?? (key === 'view' && pathname === '/accounting' ? 'accounts' : '')));
