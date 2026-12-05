@@ -17,6 +17,13 @@ DECLARE
   v_activated integer;
   v_count integer;
 BEGIN
+  ASSERT NOT has_table_privilege('authenticated','public.hr_employee_drafts','UPDATE'),
+    'Authenticated users cannot directly update HR onboarding lifecycle state';
+  ASSERT NOT has_column_privilege('authenticated','public.hr_employee_drafts','onboarding_status','INSERT'),
+    'Authenticated users cannot set onboarding status during direct draft insertion';
+  ASSERT NOT has_column_privilege('authenticated','public.hr_employee_drafts','accepted_user_id','INSERT'),
+    'Authenticated users cannot self-assign an accepted user identity';
+
   INSERT INTO auth.users(id,email,phone,email_confirmed_at,phone_confirmed_at,encrypted_password,raw_user_meta_data,created_at,updated_at)
   VALUES
     (owner_id,'onboarding-owner+'||owner_id||'@example.invalid',NULL,now(),NULL,'owner-test-hash','{}'::jsonb,now(),now()),
@@ -40,7 +47,7 @@ BEGIN
   ) VALUES (
     v_business_id,v_branch_id,'HRON-001','New Employee',
     'new-employee+'||employee_id||'@example.invalid','9841000001','Store Operations',
-    'Cashier / POS',current_date+2,'sales_person','full_time',owner_id
+    'Store Manager',current_date+2,'manager','full_time',owner_id
   ) RETURNING id INTO draft_id;
 
   INSERT INTO public.hr_employee_drafts(
@@ -97,11 +104,11 @@ BEGIN
   ASSERT EXISTS(
     SELECT 1 FROM public.business_memberships
     WHERE business_id=v_business_id AND user_id=employee_id AND role_code='staff' AND status='active'
-  ),'position maps to the expected application authority role';
+  ),'authority role is provisioned independently of position';
   ASSERT EXISTS(
     SELECT 1 FROM public.business_memberships
-    WHERE business_id=v_business_id AND user_id=employee_id AND job_title='sales_person'
-  ),'assigned position is preserved';
+    WHERE business_id=v_business_id AND user_id=employee_id AND job_title='manager'
+  ),'assigned position is preserved separately from authority role';
   ASSERT EXISTS(
     SELECT 1 FROM public.branch_memberships
     WHERE business_id=v_business_id AND branch_id=v_branch_id AND user_id=employee_id
