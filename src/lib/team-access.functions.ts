@@ -60,7 +60,8 @@ export const previewTeamInvitation = createServerFn({ method: 'POST' }).inputVal
   const row = Array.isArray(rows) ? rows[0] : null;
   if (error || !row) return { invitation: null };
   const { data: hrOnboarding, error: hrPreviewError } = await anyDb(anon).rpc('preview_hr_employee_invitation', { _token_hash: tokenHash });
-  return { invitation: { businessName: row.business_name as string, branchName: row.branch_name as string, roleName: row.role_name as string, jobTitle: (row.job_title ?? null) as string | null, inviterName: row.inviter_name as string, expiresAt: row.expires_at as string, seatsLeft: row.seats_left as number, inviteeMobileMasked: (row.invitee_mobile_masked ?? null) as string | null, inviteeEmailMasked: (row.invitee_email_masked ?? null) as string | null, hrOnboarding: !hrPreviewError && hrOnboarding === true } };
+  if (hrPreviewError) return { invitation: null };
+  return { invitation: { businessName: row.business_name as string, branchName: row.branch_name as string, roleName: row.role_name as string, jobTitle: (row.job_title ?? null) as string | null, inviterName: row.inviter_name as string, expiresAt: row.expires_at as string, seatsLeft: row.seats_left as number, inviteeMobileMasked: (row.invitee_mobile_masked ?? null) as string | null, inviteeEmailMasked: (row.invitee_email_masked ?? null) as string | null, hrOnboarding: hrOnboarding === true } };
 });
 
 // The database refuses unless BOTH email and mobile are verified in Supabase Auth, re-checks the inviter's authority, and serialises concurrent acceptances.
