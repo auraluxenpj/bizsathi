@@ -11,6 +11,7 @@ DECLARE
   draft_id uuid;
   no_password_draft_id uuid;
   invite_id uuid;
+  reissued_invite_id uuid;
   no_password_invite_id uuid;
   standard_invite_id uuid;
   v_status text;
@@ -90,6 +91,7 @@ BEGIN
   SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
   invite_id:=public.create_hr_employee_invitation(draft_id,repeat('a',64),now()+interval '7 days','HR onboarding test');
+  reissued_invite_id:=public.create_hr_employee_invitation(draft_id,repeat('c',64),now()+interval '7 days','HR onboarding reissued test');
   no_password_invite_id:=public.create_hr_employee_invitation(no_password_draft_id,repeat('b',64),now()+interval '7 days','Password gate test');
   ASSERT public.preview_hr_employee_invitation(repeat('a',64)) IS TRUE,'HR invitation preview identifies the HR onboarding path';
   ASSERT public.preview_hr_employee_invitation(repeat('z',64)) IS FALSE,'unknown token is not identified as an HR invitation';
@@ -97,11 +99,13 @@ BEGIN
 
   SELECT onboarding_status INTO v_status FROM public.hr_employee_drafts WHERE id=draft_id;
   ASSERT v_status='invited','HR confirmation creates an invited onboarding state';
+  ASSERT EXISTS (SELECT 1 FROM public.team_invitations WHERE id=invite_id AND revoked_at IS NOT NULL),
+    'reissuing an unused invitation revokes the old link';
 
   -- The invited employee accepts with verified contacts and a password.
   SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claims',json_build_object('sub',employee_id,'role','authenticated')::text,true);
-  ASSERT public.accept_hr_employee_invitation(repeat('a',64))=v_business_id,'verified employee accepts HR invitation';
+  ASSERT public.accept_hr_employee_invitation(repeat('c',64))=v_business_id,'verified employee accepts the latest HR invitation';
   SELECT onboarding_status,joining_date INTO v_status,v_joining_date
     FROM public.hr_get_my_onboarding_status();
   ASSERT v_status='accepted' AND v_joining_date=current_date+2,'future joining date remains scheduled';
