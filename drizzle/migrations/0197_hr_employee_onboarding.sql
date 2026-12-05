@@ -150,10 +150,25 @@ BEGIN
       AND i.revoked_at IS NULL
       AND au.email_confirmed_at IS NOT NULL
       AND au.phone_confirmed_at IS NOT NULL
+      AND lower(au.email)=lower(i.invitee_email)
+      AND public.normalize_member_mobile(au.phone)=i.invitee_mobile
       AND COALESCE(au.encrypted_password,'')<>''
     ORDER BY d.joining_date,d.created_at
     FOR UPDATE OF d SKIP LOCKED
   LOOP
+    IF NOT EXISTS (
+      SELECT 1 FROM public.branches b
+      WHERE b.business_id=r.business_id AND b.id=r.branch_id AND b.is_active
+    ) THEN
+      UPDATE public.hr_employee_drafts
+        SET onboarding_status='blocked',updated_at=now()
+      WHERE id=r.draft_id;
+      INSERT INTO public.audit_logs(business_id,actor_id,action,entity_table,entity_id,new_data)
+      VALUES (r.business_id,NULL,'hr.employee.activation_blocked','hr_employee_drafts',r.draft_id::text,
+        jsonb_build_object('reason','assigned_branch_inactive','branch_id',r.branch_id));
+      CONTINUE;
+    END IF;
+
     IF EXISTS (
       SELECT 1 FROM public.business_memberships m
       WHERE m.business_id=r.business_id AND m.user_id=r.accepted_user_id
