@@ -121,7 +121,7 @@ export function HrmDraftEmployeeProfiles({ businessId, branches, isAdmin }: { bu
         <td className="px-3 py-3">{row.email || '—'}</td>
         <td className="px-3 py-3 capitalize">{(row.onboarding_status || 'draft').replace('_',' ')}</td>
         <td className="px-3 py-3">{['draft','invited','revoked'].includes(row.onboarding_status || 'draft')
-          ? <Button size="sm" variant="outline" disabled={inviteMutation.isPending} onClick={() => { setInviteEmployee(row.id); inviteMutation.mutate(row.id); }}>
+          ? <Button size="sm" variant="outline" disabled={inviteMutation.isPending} onClick={() => { if (row.onboarding_status==='invited' && !window.confirm('Reissuing will invalidate the previous unused invitation link. Continue?')) return; setInviteEmployee(row.id); inviteMutation.mutate(row.id); }}>
               {inviteMutation.isPending && inviteEmployee===row.id ? 'Preparing…' : row.onboarding_status==='invited' ? 'Reissue invite' : 'Confirm & invite'}
             </Button>
           : row.onboarding_status==='accepted'
