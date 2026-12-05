@@ -2890,3 +2890,58 @@
   .app-workspace .storefront-collections-savebar { align-items: stretch; flex-direction: column; }
   .app-workspace .storefront-collections-savebar button { width: 100%; justify-content: center; }
 }
+
+
+/* Fiscal year controls: clear status hierarchy and safe action grouping.
+   Presentation only; period state transitions and archive authorization remain unchanged. */
+.app-workspace .fiscal-year-workspace { min-width: 0; }
+.app-workspace .fiscal-year-heading { letter-spacing: .01em; }
+.app-workspace .fiscal-year-list {
+  overflow: hidden;
+  border-color: #EEEAF0 !important;
+  border-radius: 14px !important;
+  background: #FFFFFF !important;
+}
+.app-workspace .fiscal-year-row {
+  min-width: 0;
+  gap: .75rem;
+  padding: .9rem 1rem;
+  border-color: #EEEAF0;
+  transition: background-color .14s ease;
+}
+.app-workspace .fiscal-year-row:hover { background: #F3FBF7; }
+.app-workspace .fiscal-year-icon { flex: 0 0 auto; color: #36A982; }
+.app-workspace .fiscal-year-details { overflow-wrap: anywhere; }
+.app-workspace .fiscal-year-status { white-space: nowrap; }
+.app-workspace .fiscal-year-row > button { min-height: 36px; border-radius: 9px; }
+.app-workspace .fiscal-year-message {
+  padding: .65rem .8rem;
+  border: 1px solid #B7E8D5;
+  border-radius: 10px;
+  background: #F3FBF7;
+  color: #168C68;
+}
+.app-workspace .fiscal-year-note { line-height: 1.55; }
+.app-workspace .fiscal-year-archive-review {
+  border-color: #EEEAF0 !important;
+  border-radius: 14px !important;
+  background: #FFFFFF;
+}
+.app-workspace .fiscal-year-archive-row { border-color: #EEEAF0; }
+.app-workspace .fiscal-year-archive-review button { min-height: 36px; border-radius: 9px; }
+.dark .app-workspace .fiscal-year-list,
+.dark .app-workspace .fiscal-year-archive-review { background: #202B3D !important; }
+.dark .app-workspace .fiscal-year-row:hover { background: #253A35; }
+.dark .app-workspace .fiscal-year-message {
+  border-color: #285D4B;
+  background: #193A30;
+  color: #A5E6CC;
+}
+@media (max-width: 640px) {
+  .app-workspace .fiscal-year-row { align-items: flex-start; padding: .85rem; }
+  .app-workspace .fiscal-year-row > button { flex: 1 1 auto; }
+  .app-workspace .fiscal-year-status { margin-left: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-workspace .fiscal-year-row { transition: none; }
+}
