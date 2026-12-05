@@ -38,6 +38,9 @@ CREATE INDEX IF NOT EXISTS team_invitations_hr_employee_draft_idx
 CREATE UNIQUE INDEX IF NOT EXISTS hr_employee_drafts_accepted_user_unique
   ON public.hr_employee_drafts(business_id, accepted_user_id)
   WHERE accepted_user_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS hr_employee_drafts_active_email_unique
+  ON public.hr_employee_drafts(business_id, lower(email))
+  WHERE email IS NOT NULL AND onboarding_status IN ('draft','invited','accepted','active');
 
 -- The browser may create and read drafts, but lifecycle transitions are RPC-only.
 REVOKE UPDATE ON public.hr_employee_drafts FROM PUBLIC, anon, authenticated;
@@ -87,6 +90,23 @@ BEGIN
   END IF;
   IF d.authority_role_code IS NULL OR d.authority_role_code='owner' THEN
     RAISE EXCEPTION 'Choose a valid authority role for this employee';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.hr_employee_drafts other
+    WHERE other.business_id=d.business_id AND other.id<>d.id
+      AND lower(other.email)=lower(d.email)
+      AND other.onboarding_status IN ('draft','invited','accepted','active')
+  ) THEN
+    RAISE EXCEPTION 'Another active HR profile already uses this employee email';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.hr_employee_drafts other
+    WHERE other.business_id=d.business_id AND other.id<>d.id
+      AND public.normalize_member_mobile(other.phone)=public.normalize_member_mobile(d.phone)
+      AND other.phone IS NOT NULL
+      AND other.onboarding_status IN ('draft','invited','accepted','active')
+  ) THEN
+    RAISE EXCEPTION 'Another active HR profile already uses this employee mobile number';
   END IF;
   -- Reissuing is allowed only while the prior invitation remains unused; revoke it first.
   WITH revoked AS (
