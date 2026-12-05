@@ -3398,3 +3398,142 @@
   .app-workspace .role-permission-group { padding: .65rem; }
   .app-workspace .role-permission-group h5 { min-height: 0; }
 }
+
+
+/* Release 47: Notebook and party tools.
+   Scoped presentation only; note, party, credit, import and statement behaviour is unchanged. */
+.app-workspace .notebook-workspace { min-width: 0; }
+.app-workspace .notebook-toolbar {
+  min-height: 46px;
+  border-color: #EEEAF0;
+  border-radius: 11px;
+  background: #FFFFFF;
+}
+.app-workspace .notebook-toolbar input { min-width: 0; }
+.app-workspace .notebook-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.app-workspace .notebook-card {
+  min-height: 118px;
+  border-color: #EEEAF0;
+  border-radius: 13px;
+  background: #FFFFFF;
+  box-shadow: 0 5px 18px -17px rgb(36 33 41 / 28%);
+  transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease;
+}
+.app-workspace .notebook-card:hover {
+  border-color: #B7E8D5;
+  background: #F8FCFA;
+  box-shadow: 0 9px 22px -19px rgb(22 140 104 / 25%);
+}
+.app-workspace .notebook-create { box-shadow: 0 8px 22px -12px rgb(0 120 82 / 35%); }
+.app-workspace .notebook-editor { border-color: #EEEAF0; border-radius: 16px; }
+.app-workspace .parties-workspace { min-width: 0; }
+.app-workspace .parties-header {
+  padding-bottom: .85rem;
+  border-bottom: 1px solid #EEEAF0;
+}
+.app-workspace .parties-header h1 { letter-spacing: -.025em; }
+.app-workspace .parties-balance-grid { gap: .8rem; }
+.app-workspace .party-balance-card {
+  min-width: 0;
+  border: 1px solid #DDF1E8;
+  border-radius: 13px;
+  background: #F2FAF6;
+}
+.app-workspace .party-balance-give {
+  border-color: #F1E4E7;
+  background: #FCF6F7;
+}
+.app-workspace .party-toolbar {
+  padding: .75rem;
+  border: 1px solid #EEEAF0;
+  border-radius: 13px;
+  background: #FFFFFF;
+}
+.app-workspace .party-tabs { border-color: #EEEAF0; background: #F8F7F8; }
+.app-workspace .party-tabs button[aria-pressed="true"] {
+  border-radius: 7px;
+  background: #00B382;
+  color: #FFFFFF;
+  box-shadow: none;
+}
+.app-workspace .parties-list {
+  overflow: hidden;
+  border-color: #EEEAF0;
+  border-radius: 13px;
+  background: #FFFFFF;
+  box-shadow: none;
+}
+.app-workspace .parties-list > li + li { border-color: #EEEAF0; }
+.app-workspace .parties-list > li > button { transition: background-color .14s ease; }
+.app-workspace .parties-list > li > button:hover { background: #F3FBF7; }
+.app-workspace .party-detail-summary,
+.app-workspace .party-ledger-table,
+.app-workspace .party-payment-dialog,
+.app-workspace .party-statement-dialog,
+.app-workspace .party-import-preview {
+  border-color: #EEEAF0;
+  border-radius: 13px;
+}
+.app-workspace .party-ledger-table { background: #FFFFFF; }
+.app-workspace .party-ledger-table thead { background: #F5F3F5; }
+.app-workspace .party-ledger-table th { color: #6F6A73; }
+.app-workspace .party-ledger-table tbody tr:last-child { border-bottom: 0; }
+.app-workspace .party-credit-section { border-color: #EEEAF0; }
+.app-workspace .party-credit-editor {
+  align-items: end;
+  padding: .85rem;
+  border: 1px solid #EEEAF0;
+  border-radius: 11px;
+  background: #FBFAFB;
+}
+.app-workspace .party-credit-editor input { min-width: 170px; }
+.app-workspace .party-credit-alert { border-radius: 0 8px 8px 0; }
+.app-workspace .party-import-preview { background: #FBFAFB; }
+.app-workspace .party-statement-preview {
+  max-height: 42dvh;
+  overflow: auto;
+  border-color: #EEEAF0;
+  border-radius: 9px;
+  background: #FBFAFB;
+  line-height: 1.55;
+}
+.app-workspace .party-statement-actions { align-items: center; }
+.dark .app-workspace .notebook-card,
+.dark .app-workspace .notebook-toolbar,
+.dark .app-workspace .party-toolbar,
+.dark .app-workspace .parties-list,
+.dark .app-workspace .party-ledger-table { background: #202B3D; }
+.dark .app-workspace .notebook-card:hover,
+.dark .app-workspace .parties-list > li > button:hover { background: #29364A; }
+.dark .app-workspace .notebook-card,
+.dark .app-workspace .notebook-editor,
+.dark .app-workspace .parties-header,
+.dark .app-workspace .party-balance-card,
+.dark .app-workspace .party-toolbar,
+.dark .app-workspace .party-tabs,
+.dark .app-workspace .parties-list,
+.dark .app-workspace .party-detail-summary,
+.dark .app-workspace .party-ledger-table,
+.dark .app-workspace .party-credit-editor,
+.dark .app-workspace .party-import-preview,
+.dark .app-workspace .party-statement-preview { border-color: #39465B; }
+.dark .app-workspace .party-balance-card { background: #203B32; }
+.dark .app-workspace .party-balance-give { background: #3A2B31; }
+.dark .app-workspace .party-credit-editor,
+.dark .app-workspace .party-import-preview,
+.dark .app-workspace .party-statement-preview,
+.dark .app-workspace .party-tabs { background: #263247; }
+.dark .app-workspace .party-ledger-table thead { background: #29364A; }
+@media (max-width: 767px) {
+  .app-workspace .notebook-list { grid-template-columns: minmax(0, 1fr); }
+  .app-workspace .party-toolbar { align-items: stretch; }
+  .app-workspace .party-toolbar > * { width: 100%; }
+  .app-workspace .party-tabs { width: max-content; max-width: 100%; }
+  .app-workspace .party-tabs button { flex: 1 1 auto; padding-inline: .65rem; }
+  .app-workspace .party-balance-card { padding: .85rem; }
+  .app-workspace .party-statement-actions > * { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-workspace .notebook-card,
+  .app-workspace .parties-list > li > button { transition: none; }
+}
