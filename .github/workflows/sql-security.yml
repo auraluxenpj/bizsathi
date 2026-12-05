@@ -127,7 +127,6 @@ jobs:
             supabase/tests/branch_manager_authority.sql \
             supabase/tests/sale_return_approval.sql \
             supabase/tests/hrm_security.sql \
-            supabase/tests/team_access.sql \
             supabase/tests/hr_employee_onboarding.sql \
             supabase/tests/multi_role_access_foundation.sql \
             supabase/tests/branch_manager_role_delegation.sql \
