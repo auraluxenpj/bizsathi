@@ -16,8 +16,11 @@ describe('login identifier', () => {
     expect(normalizeLoginMobile('+977 981-234-5678')).toBe('9812345678');
     expect(normalizeLoginMobile('9779812345678')).toBe('9812345678');
   });
-  it('accepts only mobile ranges supported by BizSathi member records', () => {
-    expect(normalizeVerifiedNepalMobile('+977 981-234-5678')).toBe('9812345678');
+  it('accepts Nepal mobile series 96, 97 and 98, including the 971 allocation', () => {
+    expect(normalizeVerifiedNepalMobile('+977 961-234-5678')).toBe('9612345678');
+    expect(normalizeVerifiedNepalMobile('9701234567')).toBe('9701234567');
+    expect(normalizeVerifiedNepalMobile('9711234567')).toBe('9711234567');
+    expect(normalizeVerifiedNepalMobile('9812345678')).toBe('9812345678');
     expect(normalizeVerifiedNepalMobile('8812345678')).toBeNull();
     expect(normalizeVerifiedNepalMobile('981234567')).toBeNull();
   });
