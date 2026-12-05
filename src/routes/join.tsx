@@ -230,7 +230,7 @@ export function Join() {
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"
-                  placeholder="98XXXXXXXX"
+                  placeholder="96 / 97 / 98 series (10 digits)"
                   value={mobile}
                   disabled={busy}
                   onChange={(e) => { setMobile(e.target.value); setPhoneVerified(false); setPendingPhone(''); setOtp(''); }}
