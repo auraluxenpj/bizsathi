@@ -9,17 +9,18 @@ type BranchOption = { id: string; name: string; code?: string | null };
 type DraftEmployee = {
   id: string; full_name: string; employee_number: string; designation: string | null;
   department: string | null; branch_id: string | null; profile_status: string;
-  job_title: string | null; joining_date: string | null; email: string | null; phone: string | null;
+  job_title: string | null; authority_role_code: string; joining_date: string | null; email: string | null; phone: string | null;
   onboarding_status: string; responsibilities?: string[] | null;
 };
 type DraftEmployeeInput = {
   businessId: string; fullName: string; employeeNumber: string; branchId: string | null;
-  jobTitle: JobTitle; employmentType: 'full_time'|'part_time'|'contract'|'temporary'|'intern';
+  jobTitle: JobTitle; authorityRoleCode: 'admin'|'accountant'|'branch_manager'|'staff'|'viewer'; employmentType: 'full_time'|'part_time'|'contract'|'temporary'|'intern';
   designation: string; department: string; joiningDate: string | null; email: string; phone: string;
   responsibilities: string[];
 };
 const field = 'mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm';
 const positions: JobTitle[] = ['manager','branch_manager','accountant','department_manager','sales_person','stock_manager','entry_person'];
+const authorityRoles = [{value:'staff',label:'Staff — operational access'},{value:'viewer',label:'Viewer — read only'},{value:'accountant',label:'Accountant — financial authority'},{value:'branch_manager',label:'Branch Manager — branch authority'},{value:'admin',label:'Administrator — business administration'}] as const;
 const departments = ['Store Operations','Retail Sales','Inventory & Stock','Finance & Accounts','Human Resources','Customer Service','Logistics','Administration','Security','Other'];
 const responsibilities = [
   'Open and close store','Customer assistance and sales','Billing and cash handling','Product display and merchandising',
@@ -64,7 +65,7 @@ export function HrmDraftEmployeeProfiles({ businessId, branches, isAdmin }: { bu
   });
   if (!isAdmin) return null;
   return <section className="rounded-xl border p-4 md:p-5 space-y-4">
-    <div><h2 className="font-semibold">Employee onboarding</h2><p className="mt-1 text-sm text-muted-foreground">Create the HR profile first. HR confirmation sends a secure, single-use invitation. The employee must verify their email and mobile, set a password and accept before access can be scheduled.</p></div>
+    <div><h2 className="font-semibold">Employee onboarding</h2><p className="mt-1 text-sm text-muted-foreground">Create the HR profile first. Position controls day-to-day application permissions; authority role controls approval and administrative powers. HR confirmation sends a secure, single-use invitation. The employee must verify email and mobile, set a password and accept before access is scheduled.</p></div>
     {message && <p role="status" className="text-sm text-green-700">{message}</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {inviteLink && <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
@@ -81,6 +82,7 @@ export function HrmDraftEmployeeProfiles({ businessId, branches, isAdmin }: { bu
       const title = String(fd.get('jobTitle') || 'sales_person') as JobTitle;
       mutation.mutate({
         businessId, fullName: String(fd.get('fullName') || ''), employeeNumber: String(fd.get('employeeNumber') || ''),
+        authorityRoleCode: String(fd.get('authorityRoleCode') || 'staff') as DraftEmployeeInput['authorityRoleCode'],
         branchId: String(fd.get('branchId') || '') || null, jobTitle: title,
         employmentType: String(fd.get('employmentType') || 'full_time') as DraftEmployeeInput['employmentType'],
         designation: jobTitles[title].label, department: String(fd.get('department') || ''),
@@ -94,6 +96,7 @@ export function HrmDraftEmployeeProfiles({ businessId, branches, isAdmin }: { bu
       <label className="text-sm font-medium">Employee number<input required name="employeeNumber" className={field} placeholder="e.g. AL-NPJ-001" maxLength={24}/></label>
       <label className="text-sm font-medium">Branch<select required name="branchId" defaultValue={branches[0]?.id ?? ''} className={field}><option value="">Select branch</option>{branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
       <label className="text-sm font-medium">Application position<select required name="jobTitle" defaultValue="sales_person" className={field}>{positions.map(role=><option key={role} value={role}>{jobTitles[role].label}</option>)}</select></label>
+      <label className="text-sm font-medium">Authority role<select required name="authorityRoleCode" defaultValue="staff" className={field}>{authorityRoles.map(role=><option key={role.value} value={role.value}>{role.label}</option>)}</select></label>
       <label className="text-sm font-medium">Department<select name="department" defaultValue="Store Operations" className={field}>{departments.map(dept=><option key={dept} value={dept}>{dept}</option>)}</select></label>
       <label className="text-sm font-medium">Employment type<select name="employmentType" defaultValue="full_time" className={field}><option value="full_time">Full time</option><option value="part_time">Part time</option><option value="contract">Contract</option><option value="temporary">Temporary</option><option value="intern">Intern</option></select></label>
       <label className="text-sm font-medium">Joining date<input type="date" name="joiningDate" className={field}/></label>
@@ -107,10 +110,11 @@ export function HrmDraftEmployeeProfiles({ businessId, branches, isAdmin }: { bu
       <div className="flex items-end"><Button type="submit" disabled={mutation.isPending}>{mutation.isPending ? 'Saving…' : 'Save employee profile'}</Button></div>
     </form>
     <div className="border-t pt-4"><h3 className="text-sm font-semibold">Onboarding status</h3>
-      {query.isPending ? <p className="py-4 text-sm text-muted-foreground">Loading employee profiles…</p> : query.error ? <p role="alert" className="py-3 text-sm text-destructive">{(query.error as Error).message}</p> : query.data?.length ? <div className="mt-2 overflow-x-auto"><table className="w-full min-w-[900px] text-left text-sm"><thead className="bg-muted/50 text-xs text-muted-foreground"><tr>{['Name','Employee ID','Position','Department','Branch','Joining date','Email','Status','Action'].map(x=><th key={x} className="px-3 py-2 font-medium">{x}</th>)}</tr></thead><tbody className="divide-y">{query.data.map(row=><tr key={row.id}>
+      {query.isPending ? <p className="py-4 text-sm text-muted-foreground">Loading employee profiles…</p> : query.error ? <p role="alert" className="py-3 text-sm text-destructive">{(query.error as Error).message}</p> : query.data?.length ? <div className="mt-2 overflow-x-auto"><table className="w-full min-w-[900px] text-left text-sm"><thead className="bg-muted/50 text-xs text-muted-foreground"><tr>{['Name','Employee ID','Position','Authority role','Department','Branch','Joining date','Email','Status','Action'].map(x=><th key={x} className="px-3 py-2 font-medium">{x}</th>)}</tr></thead><tbody className="divide-y">{query.data.map(row=><tr key={row.id}>
         <td className="px-3 py-3 font-medium">{row.full_name}</td>
         <td className="px-3 py-3 font-mono text-xs">{row.employee_number}</td>
         <td className="px-3 py-3">{row.job_title && row.job_title in jobTitles ? jobTitles[row.job_title as JobTitle].label : row.designation || '—'}</td>
+        <td className="px-3 py-3">{row.authority_role_code || 'staff'}</td>
         <td className="px-3 py-3">{row.department || '—'}</td>
         <td className="px-3 py-3">{branches.find(b=>b.id===row.branch_id)?.name || 'Unassigned'}</td>
         <td className="px-3 py-3">{row.joining_date || 'Not set'}</td>
