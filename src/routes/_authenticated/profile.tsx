@@ -10,7 +10,7 @@ import { compressImageToWebp } from '@/lib/image-compression';
 import { MIN_NEW_PASSWORD_LENGTH, validateNewPassword } from '@/lib/password-policy';
 
 export const Route = createFileRoute('/_authenticated/profile')({
-  head: () => pageHead('Account profile', 'Manage your Sutra account profile and login security.'),
+  head: () => pageHead('Account profile', 'Manage your BizSathi account profile and login security.'),
   component: Profile,
 });
 
@@ -167,18 +167,18 @@ function Profile() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-5 py-8 sm:px-8 sm:py-12">
+    <main className="profile-workspace mx-auto max-w-3xl px-5 py-8 sm:px-8 sm:py-12">
       <Button asChild variant="link" className="mb-4 px-0"><Link to="/security">← Security desk</Link></Button>
-      <div className="mb-8">
+      <div className="profile-hero mb-8">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Account settings</p>
         <h1 className="brand mt-2 text-3xl font-semibold sm:text-4xl">Profile & security</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Manage your personal details and protect your Sutra sign-in.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Manage your personal details and protect your BizSathi sign-in.</p>
       </div>
 
       {loading ? <p role="status" className="py-10 text-sm text-muted-foreground">Loading account details…</p> : (
         <div className="space-y-7">
-          <section className="rounded-xl border bg-card p-5 sm:p-7">
-            <div className="mb-6 flex items-center gap-3"><UserRound className="size-5 text-primary" /><div><h2 className="font-semibold">Personal profile</h2><p className="text-sm text-muted-foreground">Your photo and contact details.</p></div></div>
+          <section className="profile-section rounded-xl border bg-card p-5 sm:p-7">
+            <div className="profile-section-heading mb-6 flex items-center gap-3"><UserRound className="size-5 text-primary" /><div><h2 className="font-semibold">Personal profile</h2><p className="text-sm text-muted-foreground">Your photo and contact details.</p></div></div>
             <form className="space-y-5" onSubmit={saveProfile}>
               <div className="flex flex-wrap items-center gap-5">
                 <div className="relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted">
@@ -201,7 +201,7 @@ function Profile() {
           </section>
 
           <section className="rounded-xl border bg-card p-5 sm:p-7">
-            <div className="mb-5 flex items-center gap-3"><Mail className="size-5 text-primary" /><div><h2 className="font-semibold">Email address</h2><p className="text-sm text-muted-foreground">Your email is used for account recovery and sign-in where supported.</p></div></div>
+            <div className="profile-section-heading mb-5 flex items-center gap-3"><Mail className="size-5 text-primary" /><div><h2 className="font-semibold">Email address</h2><p className="text-sm text-muted-foreground">Your email is used for account recovery and sign-in where supported.</p></div></div>
             <div className="mb-4 flex flex-wrap items-center gap-2"><p className="font-medium">{email || 'No email address linked'}</p><span className={emailVerified ? 'inline-flex items-center gap-1 text-xs text-emerald-700' : 'text-xs text-amber-700'}>{emailVerified ? <><CheckCircle2 className="size-3" /> Verified</> : 'Not verified'}</span></div>
             <form className="space-y-3" onSubmit={changeEmail}>
               <label className="block text-sm font-medium">Change email address<Input className="mt-2 h-11" type="email" autoComplete="email" required value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="new@email.com" /></label>
@@ -223,8 +223,8 @@ function Profile() {
           <ScreenLockSettings />
 
           <section className="rounded-xl border bg-card p-5 sm:p-7">
-            <div className="mb-4 flex items-center gap-3"><ShieldCheck className="size-5 text-primary" /><div><h2 className="font-semibold">Account information</h2><p className="text-sm text-muted-foreground">Read-only identity and account status.</p></div></div>
-            <dl className="grid gap-4 text-sm sm:grid-cols-2">
+            <div className="profile-section-heading mb-4 flex items-center gap-3"><ShieldCheck className="size-5 text-primary" /><div><h2 className="font-semibold">Account information</h2><p className="text-sm text-muted-foreground">Read-only identity and account status.</p></div></div>
+            <dl className="profile-account-grid grid gap-4 text-sm sm:grid-cols-2">
               <div><dt className="text-muted-foreground">Account ID</dt><dd className="mt-1 break-all font-mono text-xs">{userId}</dd></div>
               <div><dt className="text-muted-foreground">Account status</dt><dd className="mt-1 font-medium text-emerald-700">Active session</dd></div>
               <div><dt className="text-muted-foreground">Account created</dt><dd className="mt-1 font-medium">{createdAt ? new Date(createdAt).toLocaleDateString() : 'Not available'}</dd></div>
