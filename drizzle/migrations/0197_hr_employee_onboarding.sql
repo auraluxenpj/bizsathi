@@ -326,35 +326,26 @@ $function$;
 REVOKE ALL ON FUNCTION public.accept_team_invitation(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.accept_team_invitation(text) TO authenticated, service_role;
 
-CREATE OR REPLACE FUNCTION public.revoke_team_invitation(_invitation_id uuid)
-RETURNS void
+-- Keep the existing invitation-revocation RPC unchanged; this trigger synchronises HR state.
+CREATE OR REPLACE FUNCTION public.hr_sync_onboarding_invitation_revocation()
+RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
-AS $function$
-DECLARE
-  i public.team_invitations;
-  actor uuid := auth.uid();
+AS $$
 BEGIN
-  IF actor IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
-  SELECT * INTO i FROM public.team_invitations WHERE id=_invitation_id FOR UPDATE;
-  IF i.id IS NULL OR NOT (i.invited_by=actor OR COALESCE(public.business_role_rank(i.business_id,actor),0)>=80) THEN
-    RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501';
-  END IF;
-  IF i.revoked_at IS NOT NULL THEN RETURN; END IF;
-  UPDATE public.team_invitations SET revoked_at=now(),revoked_by=actor WHERE id=i.id;
-  IF i.hr_employee_draft_id IS NOT NULL THEN
+  IF NEW.revoked_at IS NOT NULL AND OLD.revoked_at IS NULL AND NEW.hr_employee_draft_id IS NOT NULL THEN
     UPDATE public.hr_employee_drafts
       SET onboarding_status='revoked',updated_at=now()
-    WHERE id=i.hr_employee_draft_id AND onboarding_status IN ('invited','accepted');
+    WHERE id=NEW.hr_employee_draft_id AND onboarding_status IN ('invited','accepted');
   END IF;
-  INSERT INTO public.audit_logs(business_id,actor_id,action,entity_table,entity_id,new_data)
-  VALUES(i.business_id,actor,'team_invite.revoke','team_invitations',i.id::text,
-    jsonb_build_object('hr_employee_draft_id',i.hr_employee_draft_id));
+  RETURN NEW;
 END;
-$function$;
-REVOKE ALL ON FUNCTION public.revoke_team_invitation(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.revoke_team_invitation(uuid) TO authenticated;
+$$;
+REVOKE ALL ON FUNCTION public.hr_sync_onboarding_invitation_revocation() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER team_invitation_hr_onboarding_revoked
+  AFTER UPDATE OF revoked_at ON public.team_invitations
+  FOR EACH ROW EXECUTE FUNCTION public.hr_sync_onboarding_invitation_revocation();
 
 -- A free, database-native schedule activates accepted employees on their joining date.
 CREATE EXTENSION IF NOT EXISTS pg_cron;
