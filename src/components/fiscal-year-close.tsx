@@ -42,30 +42,30 @@ export function FiscalYearClose({ businessId, businessName, role }: { businessId
   const run = (id: string, name: string, status: 'open' | 'closed' | 'locked', warning: string) => { if (window.confirm(`${warning}
 
 Financial year: ${name}`)) change.mutate({ id, status }); };
-  return <section className="mt-6"><h2 className="mb-2 text-sm font-medium text-muted-foreground">Financial year</h2>
-    <div className="divide-y rounded-2xl border bg-card">
+  return <section className="mt-6 fiscal-year-workspace"><h2 className="mb-3 text-sm font-semibold text-foreground fiscal-year-heading">Financial year</h2>
+    <div className="fiscal-year-list divide-y rounded-2xl border bg-card">
       {years.isPending && <p className="px-4 py-4 text-sm text-muted-foreground">Loading…</p>}
       {years.error && <p role="alert" className="px-4 py-4 text-sm text-destructive">{years.error.message}</p>}
       {years.data?.length === 0 && <p className="px-4 py-4 text-sm text-muted-foreground">No financial year has been created yet. One is created automatically with your first invoice.</p>}
-      {years.data?.map(y => <div key={y.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-        <CalendarCheck className="size-5 text-muted-foreground" />
-        <div className="min-w-0 flex-1"><p className="truncate text-base">{y.name}</p><p className="text-xs text-muted-foreground">{formatBsAd(y.start_date)} — {formatBsAd(y.end_date)}</p></div>
-        <span className={`rounded px-2 py-0.5 text-xs font-medium capitalize ${badge[y.status]}`}>{y.status}</span>
+      {years.data?.map(y => <div key={y.id} className="fiscal-year-row flex flex-wrap items-center gap-3 px-4 py-3">
+        <CalendarCheck className="fiscal-year-icon size-5 text-muted-foreground" />
+        <div className="fiscal-year-details min-w-0 flex-1"><p className="truncate text-base font-medium">{y.name}</p><p className="text-xs text-muted-foreground">{formatBsAd(y.start_date)} — {formatBsAd(y.end_date)}</p></div>
+        <span className={`fiscal-year-status rounded px-2 py-1 text-xs font-semibold capitalize ${badge[y.status]}`}>{y.status}</span>
         {y.status === 'open' && <Button size="sm" variant="outline" disabled={change.isPending} onClick={() => run(y.id, y.name, 'closed', 'Close this financial year? Nobody can add or edit records dated inside it until it is reopened.')}><Lock />Close</Button>}
         {y.status === 'closed' && r >= rank['admin']! && <Button size="sm" variant="outline" disabled={change.isPending} onClick={() => run(y.id, y.name, 'open', 'Reopen this financial year? Records inside it can be changed again.')}><LockOpen />Reopen</Button>}
         {y.status === 'closed' && r >= rank['owner']! && <Button size="sm" variant="outline" disabled={change.isPending} onClick={() => run(y.id, y.name, 'locked', 'Permanently lock this financial year? A locked year can NEVER be reopened or edited.')}>Lock forever</Button>}
       </div>)}
     </div>
-    {message && <p role="status" className="mt-2 text-sm">{message}</p>}
-    <p className="mt-2 text-xs text-muted-foreground">Balances carry forward automatically from earlier records, so closing a year does not change any balance.</p>
+    {message && <p role="status" className="fiscal-year-message mt-3 text-sm">{message}</p>}
+    <p className="fiscal-year-note mt-3 text-xs text-muted-foreground">Balances carry forward automatically from earlier records, so closing a year does not change any balance.</p>
     {archiveRequests.error && canSeeArchiveRequests && <p role="alert" className="mt-3 text-sm text-destructive">{archiveRequests.error.message}</p>}
     {role === 'owner' && platformOwner.data === false && !archiveRequests.data?.some(x => x.status === 'pending') && <Button variant="outline" className="mt-4 text-destructive" disabled={archiveRequestMutation.isPending} onClick={() => { const reason = window.prompt(`Why are you requesting to archive "${businessName}"?`); if (reason?.trim()) archiveRequestMutation.mutate(reason.trim()); }}><Archive />Request business archiving</Button>}
     {role === 'owner' && platformOwner.data === false && archiveRequests.data?.some(x => x.status === 'pending') && <p className="mt-4 text-sm text-amber-700">Business archiving request is pending Master Owner approval.</p>}
-    {platformOwner.data === true && <div className="mt-5 rounded-xl border p-4">
+    {platformOwner.data === true && <div className="fiscal-year-archive-review mt-5 rounded-xl border p-4">
       <h3 className="flex items-center gap-2 text-sm font-semibold"><ShieldCheck className="size-4" />Master Owner review</h3>
       {archiveRequests.isPending && <p className="mt-2 text-sm text-muted-foreground">Loading archive requests…</p>}
       {!archiveRequests.isPending && !archiveRequests.data?.some(x => x.status === 'pending') && <p className="mt-2 text-sm text-muted-foreground">No pending archive requests for this business.</p>}
-      {archiveRequests.data?.filter(x => x.status === 'pending').map(x => <div key={x.id} className="mt-3 border-t pt-3">
+      {archiveRequests.data?.filter(x => x.status === 'pending').map(x => <div key={x.id} className="fiscal-year-archive-row mt-3 border-t pt-3">
         <p className="text-sm">{x.request_reason}</p>
         <p className="mt-1 text-xs text-muted-foreground">Requested {new Date(x.created_at).toLocaleString()}</p>
         <div className="mt-3 flex flex-wrap gap-2">
