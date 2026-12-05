@@ -186,7 +186,7 @@ export function TeamAccessPanel({
   });
 
   return (
-    <section className="space-y-7 border-b py-7" aria-labelledby="team-access-heading">
+    <section className="team-access-workspace space-y-6 border-b py-7" aria-labelledby="team-access-heading">
       {viewMode !== 'positions' && <>
       <section className="rounded-xl border p-4 md:p-5">
         <div className="mb-3 flex items-center gap-2"><Users className="size-4 text-primary" /><h3 className="font-semibold">Employees & branch access</h3></div>
@@ -212,7 +212,7 @@ export function TeamAccessPanel({
         })}</tbody></table></div> : <p className="text-sm text-muted-foreground">No employees have joined this business yet.</p>}
       </section>
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_1fr]">
+      <div className="team-access-management-grid grid gap-4 xl:grid-cols-[1fr_1fr]">
         <section className="rounded-xl border p-4 md:p-5">
           <div className="flex items-center justify-between gap-3 font-semibold"><span className="flex items-center gap-2"><GitBranch className="size-4 text-primary" />Branch delegation</span><span className="text-xs font-normal text-muted-foreground">Branch-scoped hiring authority</span></div>
           <div className="mt-4">
@@ -258,7 +258,7 @@ export function TeamAccessPanel({
           ))}
           </div>
         </section>
-        <details name="team-access-sections" className="group rounded-xl border p-4 md:p-5">
+        <details name="team-access-sections" className="team-access-invite-card group rounded-xl border p-4 md:p-5">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold [&::-webkit-details-marker]:hidden"><span className="flex items-center gap-2"><UserPlus className="size-4 text-primary" />Invite team member</span><span className="flex items-center gap-2 text-xs font-normal text-muted-foreground">Create a secure, branch-locked invitation<ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" /></span></summary>
           <div className="mt-4">
           <p className="mb-4 text-sm text-muted-foreground">Every invitation is locked to one branch, one email, one Nepal mobile number and one use. The recipient must confirm the email and verify that mobile with Supabase Auth before joining.</p>
