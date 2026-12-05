@@ -61,6 +61,7 @@ DECLARE
   d public.hr_employee_drafts;
   role_code text;
   invitation_id uuid;
+  invitation_expires_at timestamptz;
 BEGIN
   IF actor IS NULL OR NOT public.hr_is_manager((SELECT business_id FROM public.hr_employee_drafts WHERE id=_draft_id)) THEN
     RAISE EXCEPTION 'HR administrator access is required' USING ERRCODE='42501';
@@ -73,6 +74,10 @@ BEGIN
   IF d.branch_id IS NULL OR d.joining_date IS NULL OR d.email IS NULL OR d.phone IS NULL OR d.job_title IS NULL THEN
     RAISE EXCEPTION 'Branch, joining date, email, mobile and position are required before confirming this employee';
   END IF;
+  IF d.joining_date>(now() AT TIME ZONE 'Asia/Kathmandu')::date+90 THEN
+    RAISE EXCEPTION 'Send the employee invitation within 90 days of the joining date';
+  END IF;
+  invitation_expires_at := GREATEST(_expires_at, ((d.joining_date+7)::timestamp AT TIME ZONE 'Asia/Kathmandu'));
   IF NOT EXISTS (
     SELECT 1 FROM public.branches b
     WHERE b.business_id=d.business_id AND b.id=d.branch_id AND b.is_active
@@ -97,7 +102,7 @@ BEGIN
   role_code := d.authority_role_code;
   invitation_id := public.create_team_invitation(
     d.business_id,d.branch_id,role_code,d.job_title,'{}'::text[],
-    lower(trim(d.email)),d.phone,_token_hash,_expires_at,1,_label
+    lower(trim(d.email)),d.phone,_token_hash,invitation_expires_at,1,_label
   );
 
   UPDATE public.team_invitations
