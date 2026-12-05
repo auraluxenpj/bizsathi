@@ -30,7 +30,7 @@ describe('Team Access invitations', () => {
     const router = createRouter({ routeTree: root, history: createMemoryHistory({ initialEntries: ['/'] }) });
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><RouterProvider router={router} /></QueryClientProvider>);
 
-    await screen.findByText('Invite team member');
+    await screen.findByText('Add New Staff');
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Employee role' }).querySelectorAll('option').length).toBeGreaterThan(0));
     fireEvent.change(screen.getByRole('combobox', { name: 'Employee role' }), { target: { value: 'accountant' } });
     fireEvent.change(screen.getByLabelText('Invitee email address'), { target: { value: 'staff@example.com' } });
