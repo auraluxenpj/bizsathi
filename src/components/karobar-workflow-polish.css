@@ -2134,3 +2134,59 @@
   .app-workspace .manual-count-history article { align-items: flex-start; }
   .app-workspace .manual-count-history article > div { justify-content: flex-start; }
 }
+
+
+/* Barcode sticker dialog: selection and print controls only.
+   Sticker dimensions, barcode generation, PDF layout and print behaviour remain unchanged. */
+.barcode-sticker-dialog { gap: 1rem; border-color: #EEEAF0; border-radius: 12px; }
+.barcode-sticker-dialog > [data-slot="dialog-title"] { color: #29252E; font-size: 1.12rem; font-weight: 650; }
+.barcode-sticker-dialog > [data-slot="dialog-description"] { color: #77717B; line-height: 1.5; }
+.barcode-sticker-settings { padding: .85rem; border: 1px solid #EEEAF0; border-radius: 9px; background: #FBF9FB; }
+.barcode-sticker-settings label { display: flex; flex-direction: column; gap: .25rem; color: #625D66; font-size: .78rem; font-weight: 550; }
+.barcode-sticker-settings :where(input,select) { min-height: 2.55rem; border-color: #E8E4EA; border-radius: 7px; background: #FFFFFF; font-size: .84rem; }
+.barcode-sticker-print-note { border-color: #E9E2D7; background: #FBF8F2; color: #70685D; line-height: 1.55; }
+.barcode-sticker-dialog input[aria-label="Search label products"] { min-height: 2.65rem; border-color: #E8E4EA; border-radius: 8px; }
+.barcode-sticker-selection-toolbar { padding: .2rem 0; }
+.barcode-sticker-selection-toolbar > div { gap: .4rem; }
+.barcode-sticker-selection-toolbar button,
+.barcode-sticker-print-footer button { min-height: 2.35rem; border-radius: 7px; font-size: .78rem; }
+.barcode-sticker-product-list { max-height: 17rem; border-color: #EEEAF0; border-radius: 8px; }
+.barcode-sticker-product-row { min-height: 3.6rem; padding: .65rem .75rem; }
+.barcode-sticker-product-row + .barcode-sticker-product-row { border-color: #F0EDF1; }
+.barcode-sticker-product-row label { cursor: pointer; line-height: 1.35; }
+.barcode-sticker-product-row label > input[type="checkbox"] { width: 1rem; height: 1rem; flex: 0 0 auto; accent-color: #00B382; }
+.barcode-sticker-product-row label > span { color: #29252E; font-weight: 550; }
+.barcode-sticker-product-row label > span > span { margin-top: .2rem; color: #77717B; font-size: .72rem; font-weight: 400; }
+.barcode-sticker-product-row > input { min-height: 2.3rem; border-color: #E8E4EA; border-radius: 6px; text-align: center; }
+.barcode-sticker-print-footer { padding-top: .8rem; border-top: 1px solid #EEEAF0; }
+.barcode-sticker-print-footer > p { color: #625D66; }
+.barcode-sticker-print-footer button { background: #00B382; color: #FFFFFF; }
+.barcode-sticker-print-footer button:hover { background: #079B73; }
+.barcode-sticker-dialog .sticker-preview { padding: .5rem; border: 1px solid #EEEAF0; border-radius: 9px; background: #FBF9FB; }
+.dark .barcode-sticker-dialog { border-color: #39343D; background: #211E25; }
+.dark .barcode-sticker-dialog > [data-slot="dialog-title"],
+.dark .barcode-sticker-product-row label > span { color: #F2EFF3; }
+.dark .barcode-sticker-dialog > [data-slot="dialog-description"],
+.dark .barcode-sticker-selection-toolbar > p,
+.dark .barcode-sticker-print-footer > p { color: #B7B0BA; }
+.dark .barcode-sticker-settings,
+.dark .barcode-sticker-product-list,
+.dark .barcode-sticker-dialog .sticker-preview { border-color: #39343D; background: #29252E; }
+.dark .barcode-sticker-settings label { color: #D8D2DB; }
+.dark .barcode-sticker-settings :where(input,select),
+.dark .barcode-sticker-dialog input[aria-label="Search label products"],
+.dark .barcode-sticker-product-row > input { border-color: #49424E; background: #211E25; color: #F2EFF3; }
+.dark .barcode-sticker-product-row + .barcode-sticker-product-row,
+.dark .barcode-sticker-print-footer { border-color: #39343D; }
+.dark .barcode-sticker-product-row label > span > span { color: #B7B0BA; }
+.dark .barcode-sticker-print-note { border-color: #51483C; background: #302A22; color: #D5C7B0; }
+@media (max-width: 639px) {
+  .barcode-sticker-dialog { gap: .8rem; padding: 1rem; }
+  .barcode-sticker-settings { grid-template-columns: minmax(0,1fr); }
+  .barcode-sticker-selection-toolbar { align-items: flex-start; }
+  .barcode-sticker-product-list { max-height: 15rem; }
+  .barcode-sticker-product-row { gap: .55rem; padding: .6rem .4rem; }
+  .barcode-sticker-product-row > input { width: 4.25rem; }
+  .barcode-sticker-print-footer { align-items: stretch; }
+  .barcode-sticker-print-footer > button { width: 100%; }
+}
