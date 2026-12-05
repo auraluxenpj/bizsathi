@@ -40,7 +40,7 @@ BEGIN
   INSERT INTO auth.users(id,email,phone,email_confirmed_at,phone_confirmed_at,encrypted_password,raw_user_meta_data,created_at,updated_at)
   VALUES
     (owner_id,'onboarding-owner+'||owner_id||'@example.invalid',NULL,now(),NULL,'owner-test-hash','{}'::jsonb,now(),now()),
-    (employee_id,'new-employee+'||employee_id||'@example.invalid',NULL,now(),NULL,'employee-test-hash','{}'::jsonb,now(),now()),
+    (employee_id,'new-employee+'||employee_id||'@example.invalid','9841000001',now(),NULL,'employee-test-hash','{}'::jsonb,now(),now()),
     (no_password_id,'no-password+'||no_password_id||'@example.invalid','9841000002',now(),now(),'','{}'::jsonb,now(),now());
 
   INSERT INTO public.businesses(id,name,created_by)
