@@ -128,6 +128,7 @@ describe('Team Access hierarchy panel', () => {
       <TeamAccessPanel businessId={BUSINESS} branches={[{ id: BRANCH, name: 'Nepalgunj', code: 'NP', is_active: true }]} members={[]} branchAccess={[]} userId={MANAGER} isAdmin={false} isOwner={false} />
     </QueryClientProvider>);
 
+    fireEvent.click(screen.getByText('Branch delegation'));
     await screen.findByText('Delegation active for this branch');
     fireEvent.click(screen.getByRole('button', { name: 'Add New Staff' }));
     expect(screen.getByRole('button', { name: 'Department Manager' })).toBeInTheDocument();
@@ -165,7 +166,8 @@ describe('Team Access hierarchy panel', () => {
         isOwner={false}
       />
     </QueryClientProvider>);
-    const checkbox = screen.getByRole('checkbox', { name: /Grant Lucknow access to Test Employee/i });
+    fireEvent.click(screen.getByText('Branch access'));
+    const checkbox = screen.getByRole('checkbox', { name: /Grant Lucknow access/i });
     fireEvent.click(checkbox);
     await waitFor(() => expect(setBranchAccess).toHaveBeenCalledWith({ data: {
       businessId: BUSINESS,
