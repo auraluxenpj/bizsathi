@@ -37,7 +37,7 @@ function fitPdfText(doc:jsPDF,text:string,maxWidth:number,fontSize:number,minFon
 function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
   const f=labelFormats[format];
   const doc=new jsPDF({orientation:'portrait',unit:'mm',format:[f.pageWidth,f.pageHeight],compress:true});
-  const drawLabel=(product:LabelProduct,x:number,y:number,firstRow=false)=>{
+  const drawLabel=(product:LabelProduct,x:number,y:number,firstRow=false,lastRow=false)=>{
     const inset=2;
     const barcodeCanvas=document.createElement('canvas');
     JsBarcode(barcodeCanvas,stickerValue(product),{format:'CODE128',displayValue:false,height:90,width:2,margin:0,background:'#FFF9F0'});
@@ -59,7 +59,9 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     doc.setTextColor(23,23,23);
     doc.setFont('helvetica','bold');
     const name=fitPdfText(doc,product.name,f.width-inset*2,nameFont,4.5);
-    doc.text(name,x+f.width/2,y+3.1+firstRowOffset,{align:'center'});
+    // Keep the first-row product title inside the printer's top printable area.
+    // The barcode and metadata positions stay fixed to preserve their approved alignment.
+    doc.text(name,x+f.width/2,y+3.7+firstRowOffset,{align:'center'});
     doc.addImage(barcodeCanvas.toDataURL('image/png'),'PNG',barcodeX,y+4.2+firstRowOffset,barcodeWidth,barcodeHeight,undefined,'FAST');
 
     // Place the model/SKU line directly below the barcode and anchor the price row
@@ -81,7 +83,8 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
     const gap=mrpText?1.2:0;
     const chipPadding=1.8;
     const chipHeight=4.5;
-    const priceY=y+f.height-4.3;
+    // Lift only the final row's price block clear of the printer's bottom non-printable area.
+    const priceY=y+f.height-4.3-(lastRow?1.2:0);
     doc.setFont('helvetica','normal');
     doc.setFontSize(mrpFontSize);
     let mrpWidth=mrpText?doc.getTextWidth(mrpText):0;
@@ -133,7 +136,7 @@ function buildBarcodePdf(pages:(LabelProduct|null)[][],format:LabelFormat) {
       const row=Math.floor(slot/f.columns);
       const x=f.left+column*(f.width+f.gap);
       const y=f.top+row*f.height;
-      drawLabel(product,x,y,row===0);
+      drawLabel(product,x,y,row===0,row===f.rows-1);
     });
   });
   return doc;
