@@ -188,7 +188,7 @@ describe('Team Access hierarchy panel', () => {
         isOwner={false}
       />
     </QueryClientProvider>);
-    const position = screen.getByRole('combobox', { name: 'Role for Test Employee' });
+    const position = screen.getByRole('combobox', { name: 'Change role for Test Employee' });
     expect(screen.queryByRole('combobox', { name: 'Base access role for Test Employee' })).not.toBeInTheDocument();
     fireEvent.change(position, { target: { value: 'stock_manager' } });
     await waitFor(() => expect(updateMember).toHaveBeenCalledWith({ data: {
@@ -214,7 +214,7 @@ describe('Team Access hierarchy panel', () => {
       />
     </QueryClientProvider>);
     expect(screen.queryByRole('combobox', { name: 'Base access role for Test Employee' })).not.toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Role for Test Employee' })).toHaveValue('manager');
+    expect(screen.getByRole('combobox', { name: 'Change role for Test Employee' })).toHaveValue('manager');
     expect(updateMember).not.toHaveBeenCalled();
   });
 
