@@ -1054,3 +1054,86 @@
   .app-workspace .transactions-summary > article p:nth-child(2) { font-size: 1.05rem; }
   .app-workspace .transactions-row { gap: .65rem; padding: .8rem .75rem; }
 }
+
+
+/* Expenses and voucher entry: simplify the form and history while preserving posting behavior. */
+.app-workspace .voucher-workspace { min-width: 0; border-color: #EEEAF0; }
+.app-workspace .voucher-workspace-header {
+  align-items: center;
+  padding: .85rem 0 1rem;
+  border-bottom: 1px solid #EEEAF0;
+}
+.app-workspace .voucher-workspace-header h2 { color: #29252E; font-size: 1.1rem; }
+.app-workspace .voucher-workspace-tabs {
+  flex-wrap: wrap;
+  gap: .4rem;
+  padding: .25rem;
+  border: 1px solid #EEEAF0;
+  border-radius: 9px;
+  background: #FBF9FB;
+}
+.app-workspace .voucher-workspace-tabs button { min-height: 2.35rem; border-radius: 7px; }
+.app-workspace .voucher-workspace-tabs button[data-variant="secondary"] {
+  border: 1px solid #B7E8D5;
+  background: #E4F7EF;
+  color: #168C68;
+  box-shadow: none;
+}
+.app-workspace .voucher-entry-form {
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid #EEEAF0;
+  border-radius: 10px;
+  background: #FFFFFF;
+}
+.app-workspace .voucher-entry-form > h3 { color: #29252E; font-size: .95rem; font-weight: 600; }
+.app-workspace .voucher-entry-fields { align-items: end; gap: .8rem; }
+.app-workspace .voucher-entry-form label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: .35rem;
+  color: #625D66;
+  font-size: .8rem;
+  font-weight: 500;
+}
+.app-workspace .voucher-entry-form :where(input, [data-slot="select-trigger"], select) {
+  min-height: 2.55rem;
+  margin-top: 0;
+  border-color: #E7E2E9;
+  border-radius: 7px;
+  background: #FFFFFF;
+}
+.app-workspace .voucher-entry-form :where(button):focus-visible,
+.app-workspace .voucher-workspace-tabs button:focus-visible { outline-color: #36C39C; }
+.app-workspace .voucher-history-title { padding-bottom: .65rem; border-bottom: 1px solid #EEEAF0; color: #29252E; }
+.app-workspace .voucher-history-table {
+  border-color: #EEEAF0;
+  border-radius: 9px;
+  background: #FFFFFF;
+}
+.app-workspace .voucher-history-table table { min-width: 680px; }
+.app-workspace .voucher-history-table thead { background: #FBF9FB; color: #625D66; }
+.app-workspace .voucher-history-table th { font-size: .72rem; font-weight: 600; }
+.app-workspace .voucher-history-table td { vertical-align: middle; }
+.dark .app-workspace .voucher-workspace,
+.dark .app-workspace .voucher-workspace-header,
+.dark .app-workspace .voucher-history-title { border-color: #39343D; }
+.dark .app-workspace .voucher-workspace-header h2,
+.dark .app-workspace .voucher-entry-form > h3,
+.dark .app-workspace .voucher-history-title { color: #F2EFF3; }
+.dark .app-workspace .voucher-workspace-tabs { border-color: #39343D; background: #25222A; }
+.dark .app-workspace .voucher-workspace-tabs button[data-variant="secondary"] { border-color: #397D65; background: #253B32; color: #8BE0BD; }
+.dark .app-workspace .voucher-entry-form,
+.dark .app-workspace .voucher-history-table { border-color: #39343D; background: #211E25; }
+.dark .app-workspace .voucher-entry-form label { color: #B7B0BA; }
+.dark .app-workspace .voucher-entry-form :where(input, [data-slot="select-trigger"], select) { border-color: #49424E; background: #211E25; color: #F2EFF3; }
+.dark .app-workspace .voucher-history-table thead { background: #29252E; color: #B7B0BA; }
+@media (max-width: 639px) {
+  .app-workspace .voucher-workspace-header { align-items: flex-start; }
+  .app-workspace .voucher-workspace-tabs { width: 100%; }
+  .app-workspace .voucher-workspace-tabs button { flex: 1 1 auto; }
+  .app-workspace .voucher-entry-form { padding: .85rem; }
+  .app-workspace .voucher-entry-fields { grid-template-columns: minmax(0,1fr); }
+  .app-workspace .voucher-entry-form label.sm\\:col-span-2 { grid-column: auto; }
+}
