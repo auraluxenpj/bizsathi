@@ -1705,3 +1705,102 @@
   .app-workspace .purchase-stock-summary > article { padding: .75rem; }
   .app-workspace .purchase-stock-findings { padding: .85rem; }
 }
+
+
+/* Purchase orders: compact status-led supplier order list and filter controls.
+   Presentation only; order lifecycle, supplier messaging, bill conversion and permissions are unchanged. */
+.app-workspace .purchase-orders-workspace { min-width: 0; }
+.app-workspace .purchase-orders-intro {
+  max-width: 58rem;
+  padding: .85rem 1rem;
+  border: 1px solid #EEEAF0;
+  border-radius: 8px;
+  background: #FBF9FB;
+  color: #6F6A73;
+  line-height: 1.55;
+}
+.app-workspace .purchase-orders-toolbar {
+  gap: .5rem;
+  padding: .75rem 0;
+  border-bottom: 1px solid #EEEAF0;
+}
+.app-workspace .purchase-orders-toolbar button {
+  min-height: 2.35rem;
+  border-radius: 7px;
+  font-size: .78rem;
+}
+.app-workspace .purchase-orders-list {
+  overflow: hidden;
+  border: 1px solid #EEEAF0;
+  border-radius: 9px;
+  background: #FFFFFF;
+}
+.app-workspace .purchase-orders-row {
+  min-width: 0;
+  padding: .9rem 1rem;
+  border-color: #F0EDF1;
+  transition: background-color .14s ease;
+}
+.app-workspace .purchase-orders-row:hover { background: #F8FCFA; }
+.app-workspace .purchase-orders-details { min-width: 12rem; flex: 1 1 18rem; }
+.app-workspace .purchase-orders-reference {
+  color: #29252E;
+  font-size: .88rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.app-workspace .purchase-orders-details > p:nth-child(2) {
+  margin-top: .2rem;
+  color: #77717B;
+  font-size: .76rem;
+  font-variant-numeric: tabular-nums;
+}
+.app-workspace .purchase-orders-status {
+  margin-top: .3rem;
+  font-weight: 550;
+}
+.app-workspace .purchase-orders-row > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+.app-workspace .purchase-orders-row > div:last-child button {
+  min-height: 2.25rem;
+  border-radius: 7px;
+  font-size: .77rem;
+}
+.app-workspace .purchase-orders-notice {
+  padding: .65rem .8rem;
+  border: 1px solid #DDEBE5;
+  border-radius: 7px;
+  background: #F3FBF7;
+  color: #267D61;
+}
+.app-workspace .purchase-orders-empty {
+  border-color: #EEEAF0;
+  color: #77717B;
+}
+.dark .app-workspace .purchase-orders-intro,
+.dark .app-workspace .purchase-orders-list {
+  border-color: #39343D;
+  background: #211E25;
+}
+.dark .app-workspace .purchase-orders-intro,
+.dark .app-workspace .purchase-orders-details > p:nth-child(2),
+.dark .app-workspace .purchase-orders-empty { color: #B7B0BA; }
+.dark .app-workspace .purchase-orders-toolbar { border-color: #39343D; }
+.dark .app-workspace .purchase-orders-row { border-color: #39343D; }
+.dark .app-workspace .purchase-orders-row:hover { background: #252F2A; }
+.dark .app-workspace .purchase-orders-reference { color: #F2EFF3; }
+.dark .app-workspace .purchase-orders-notice {
+  border-color: #365346;
+  background: #202D27;
+  color: #B9D8C8;
+}
+@media (max-width: 639px) {
+  .app-workspace .purchase-orders-row { align-items: stretch; padding: .8rem .75rem; }
+  .app-workspace .purchase-orders-row > div:last-child { width: 100%; }
+  .app-workspace .purchase-orders-row > div:last-child button { flex: 1 1 auto; }
+  .app-workspace .purchase-orders-toolbar { align-items: stretch; }
+  .app-workspace .purchase-orders-toolbar button { flex: 1 1 auto; }
+}
