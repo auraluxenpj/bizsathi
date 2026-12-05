@@ -2190,3 +2190,27 @@
   .barcode-sticker-print-footer { align-items: stretch; }
   .barcode-sticker-print-footer > button { width: 100%; }
 }
+
+
+/* Shared inventory workspace navigation: consistent section hierarchy only. */
+.app-workspace .inventory-shell { max-width: 1440px; }
+.app-workspace .inventory-heading { border-color: #EEEAF0; border-radius: 10px; background: #FFFFFF; box-shadow: 0 1px 2px rgb(31 24 35 / 4%); }
+.app-workspace .inventory-heading > div > p:first-child { letter-spacing: .08em; font-size: .68rem; }
+.app-workspace .inventory-heading h1 { margin-top: .45rem; color: #29252E; font-size: clamp(1.35rem,2vw,1.75rem); line-height: 1.2; }
+.app-workspace .inventory-tabs { display: flex; flex-wrap: wrap; gap: .4rem; padding: .45rem; border-color: #EEEAF0; border-radius: 9px; background: #FBF9FB; }
+.app-workspace .inventory-tabs .inventory-tab { min-height: 2.4rem; border-radius: 7px; font-size: .78rem; font-weight: 550; transition: background-color .15s ease, color .15s ease; }
+.app-workspace .inventory-tabs .inventory-tab-idle { color: #625D66; }
+.app-workspace .inventory-tabs .inventory-tab-idle:hover { background: #F0EDF1; color: #29252E; }
+.app-workspace .inventory-tabs .inventory-tab-active { background: #E8F7F1; color: #087B5B; box-shadow: inset 0 0 0 1px #C8EBDD; }
+.app-workspace .inventory-shell [role="status"] { color: #77717B; }
+.dark .app-workspace .inventory-heading { border-color: #39343D; background: #211E25; }
+.dark .app-workspace .inventory-heading h1 { color: #F2EFF3; }
+.dark .app-workspace .inventory-tabs { border-color: #39343D; background: #211E25; }
+.dark .app-workspace .inventory-tabs .inventory-tab-idle { color: #D8D2DB; }
+.dark .app-workspace .inventory-tabs .inventory-tab-idle:hover { background: #39343D; color: #FFFFFF; }
+.dark .app-workspace .inventory-tabs .inventory-tab-active { background: #173C32; color: #8CE0BF; box-shadow: inset 0 0 0 1px #285D4D; }
+@media (max-width: 639px) {
+  .app-workspace .inventory-heading { align-items: flex-start; padding: .9rem 1rem; }
+  .app-workspace .inventory-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .app-workspace .inventory-tabs .inventory-tab { width: 100%; min-height: 2.7rem; }
+}
