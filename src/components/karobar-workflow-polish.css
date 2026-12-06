@@ -4291,3 +4291,215 @@
   .app-workspace .parties-list > li > button,
   .app-workspace .party-contact-row { transition: none; }
 }
+
+
+/* Release 64 — Money & Accounts workspace presentation polish.
+   Styling only: keep accounting calculations, posting, reconciliation, permissions,
+   reports, account mutations and stored financial records unchanged. */
+.app-workspace .accounting-reports {
+  color: var(--kb-ink);
+}
+.app-workspace .accounting-report-header {
+  border-color: var(--kb-line);
+  border-radius: 16px;
+  background: linear-gradient(120deg, #fff 0%, #f5fbf8 100%);
+  box-shadow: 0 9px 26px -24px rgb(24 92 68 / 30%);
+}
+.dark .app-workspace .accounting-report-header {
+  background: linear-gradient(120deg, #202b3d 0%, #22382f 100%);
+}
+.app-workspace .accounting-report-header h1,
+.app-workspace .accounting-report-results-head h2,
+.app-workspace .voucher-workspace-header h2,
+.app-workspace .cash-counter-section h2,
+.app-workspace .cash-counter-report-heading h2 {
+  color: var(--kb-ink);
+}
+.app-workspace .accounting-report-filters {
+  gap: .85rem;
+  border-color: var(--kb-line);
+  border-radius: 14px;
+  background: #fbfdfc;
+  padding: 1rem;
+}
+.dark .app-workspace .accounting-report-filters { background: #202c29; }
+.app-workspace .accounting-report-filters label,
+.app-workspace .voucher-entry-form label,
+.app-workspace .cash-counter-form label {
+  color: var(--kb-ink);
+  font-weight: 550;
+}
+.app-workspace .accounting-report-filters :where(button,[role="combobox"]),
+.app-workspace .voucher-entry-form :where(input,select,button),
+.app-workspace .cash-counter-form :where(input,select,button) {
+  border-radius: 9px;
+}
+.app-workspace .accounting-report-notice {
+  border-color: var(--kb-line);
+  color: var(--kb-muted);
+}
+.app-workspace .accounting-report-results-head {
+  align-items: center;
+}
+.app-workspace .report-table-wrap,
+.app-workspace .voucher-history-table {
+  overflow: auto;
+  border: 1px solid var(--kb-line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 24px -23px rgb(24 92 68 / 28%);
+}
+.dark .app-workspace .report-table-wrap,
+.dark .app-workspace .voucher-history-table { background: #202b3d; }
+.app-workspace .report-table thead,
+.app-workspace .voucher-history-table thead {
+  background: #eff8f3;
+}
+.dark .app-workspace .report-table thead,
+.dark .app-workspace .voucher-history-table thead { background: #293a32; }
+.app-workspace .report-table th,
+.app-workspace .voucher-history-table th {
+  color: #527264;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .025em;
+  white-space: nowrap;
+}
+.dark .app-workspace .report-table th,
+.dark .app-workspace .voucher-history-table th { color: #b7d0c3; }
+.app-workspace .report-table tbody tr,
+.app-workspace .voucher-history-table tbody tr {
+  border-color: var(--kb-line);
+  transition: background-color .14s ease;
+}
+.app-workspace .report-table tbody tr:hover,
+.app-workspace .voucher-history-table tbody tr:hover { background: #f3faf6; }
+.dark .app-workspace .report-table tbody tr:hover,
+.dark .app-workspace .voucher-history-table tbody tr:hover { background: #26372f; }
+.app-workspace .report-summary {
+  border-color: var(--kb-line);
+  border-radius: 14px;
+}
+.app-workspace .report-summary-total {
+  background: #eff8f3;
+  color: #168c68;
+}
+.dark .app-workspace .report-summary-total {
+  background: #293a32;
+  color: #8dd9b8;
+}
+
+/* Cash, bank and wallet balances: clearer hierarchy and account rows. */
+.app-workspace .cash-bank-total {
+  border-color: #d7ebe1;
+  background: linear-gradient(120deg, #eff9f3, #fff 78%);
+  box-shadow: 0 10px 28px -24px rgb(0 120 82 / 35%);
+}
+.dark .app-workspace .cash-bank-total {
+  border-color: #355b49;
+  background: linear-gradient(120deg, #243b30, #202b3d 78%);
+}
+.app-workspace .cash-bank-type-card,
+.app-workspace .cash-bank-type-summary > article,
+.app-workspace .cash-bank-account-list {
+  border-color: var(--kb-line);
+  border-radius: 14px;
+  box-shadow: 0 7px 22px -22px rgb(24 92 68 / 35%);
+}
+.app-workspace .cash-bank-type-card {
+  background: linear-gradient(145deg, #fff, #f6fbf8);
+}
+.dark .app-workspace .cash-bank-type-card,
+.dark .app-workspace .cash-bank-type-summary > article { background: #202c29; }
+.app-workspace .cash-bank-account-row {
+  border-color: var(--kb-line);
+  transition: background-color .14s ease;
+}
+.app-workspace .cash-bank-account-row:hover { background: #f3faf6; }
+.dark .app-workspace .cash-bank-account-row:hover { background: #26372f; }
+.app-workspace .cash-bank-account-row > span:first-child {
+  background: #e4f7ef;
+  color: #168c68;
+}
+.dark .app-workspace .cash-bank-account-row > span:first-child {
+  background: #294538;
+  color: #8dd9b8;
+}
+.app-workspace .cash-bank-shortcuts button,
+.app-workspace .cash-bank-accounts-heading button { border-radius: 9px; }
+
+/* Vouchers and counter reconciliation: structured forms and readable histories. */
+.app-workspace .voucher-workspace {
+  border-color: var(--kb-line);
+}
+.app-workspace .voucher-workspace-header {
+  align-items: center;
+}
+.app-workspace .voucher-workspace-tabs {
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.app-workspace .voucher-entry-form,
+.app-workspace .cash-counter-form {
+  border: 1px solid var(--kb-line);
+  border-radius: 15px;
+  background: #fbfdfc;
+  padding: 1rem;
+}
+.dark .app-workspace .voucher-entry-form,
+.dark .app-workspace .cash-counter-form { background: #202c29; }
+.app-workspace .voucher-entry-fields input,
+.app-workspace .voucher-entry-fields select,
+.app-workspace .cash-counter-form input,
+.app-workspace .cash-counter-form select {
+  min-height: 2.65rem;
+}
+.app-workspace .voucher-history-title {
+  color: var(--kb-ink);
+}
+.app-workspace .cash-counter-section {
+  border-color: var(--kb-line);
+}
+.app-workspace .cash-counter-reconciliation,
+.app-workspace .cash-counter-session {
+  border-color: var(--kb-line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 7px 22px -22px rgb(24 92 68 / 30%);
+}
+.dark .app-workspace .cash-counter-reconciliation,
+.dark .app-workspace .cash-counter-session { background: #202b3d; }
+.app-workspace .cash-counter-summary > div {
+  min-width: 0;
+  border: 1px solid var(--kb-line);
+  border-radius: 12px;
+  background: #f8fcf9;
+  padding: .8rem;
+}
+.dark .app-workspace .cash-counter-summary > div { background: #24332d; }
+.app-workspace .cash-counter-history-row {
+  border-color: var(--kb-line);
+}
+.app-workspace :where(.accounting-reports,.cash-bank-total,.cash-bank-type-card,.cash-bank-account-list,.voucher-entry-form,.voucher-history-table,.cash-counter-form,.cash-counter-session) :where(button,input,select):focus-visible {
+  outline: 2px solid #36c39c;
+  outline-offset: 2px;
+}
+@media (max-width: 640px) {
+  .app-workspace .accounting-reports { padding-inline: .75rem; }
+  .app-workspace .accounting-report-header { align-items: flex-start; }
+  .app-workspace .accounting-report-filters { grid-template-columns: minmax(0,1fr); padding: .8rem; }
+  .app-workspace .accounting-report-results-head { align-items: flex-start; }
+  .app-workspace .accounting-report-results-head > div:last-child { width: 100%; }
+  .app-workspace .accounting-report-results-head button { flex: 1 1 auto; }
+  .app-workspace .cash-bank-total { padding: 1rem; }
+  .app-workspace .cash-bank-account-row { flex-wrap: wrap; padding: .8rem; }
+  .app-workspace .cash-bank-account-row > span:nth-child(2) { flex: 1 1 calc(100% - 4rem); }
+  .app-workspace .cash-bank-account-row > span:nth-child(3) { margin-left: auto; }
+  .app-workspace .cash-counter-form,
+  .app-workspace .voucher-entry-form { padding: .8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-workspace .report-table tbody tr,
+  .app-workspace .voucher-history-table tbody tr,
+  .app-workspace .cash-bank-account-row { transition: none; }
+}
