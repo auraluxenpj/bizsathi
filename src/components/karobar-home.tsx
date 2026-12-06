@@ -39,10 +39,10 @@ function ActionTile({ tile }: { tile: Tile }) {
   </Link>;
 }
 
-function SummaryBalance({ to, label, value }: { to?: string; label: string; value: string }) {
+function SummaryBalance({ to, search, label, value }: { to?: string; search?: Record<string, string>; label: string; value: string }) {
   const content = <><span className="block text-xs text-primary-foreground/75">{label}</span><span className="mt-1 block text-lg font-semibold tabular-nums">{value}</span></>;
   return to
-    ? <Link to={to} className="rounded-xl bg-primary-foreground/10 p-3 transition-colors hover:bg-primary-foreground/15">{content}</Link>
+    ? <Link to={to} search={(search ?? {}) as never} className="rounded-xl bg-primary-foreground/10 p-3 transition-colors hover:bg-primary-foreground/15">{content}</Link>
     : <div className="rounded-xl bg-primary-foreground/10 p-3">{content}</div>;
 }
 
@@ -69,8 +69,8 @@ export function KarobarHome(p: KarobarHomeProps) {
       <p className="text-sm font-medium text-primary-foreground/80">Sales · {p.periodName}</p>
       <p className="mt-2 text-3xl font-bold tabular-nums">{p.money(p.sales)}</p>
       <div className="mt-5 grid grid-cols-2 gap-3 border-t border-primary-foreground/20 pt-4">
-        <SummaryBalance to={ok('/parties') ? '/parties' : undefined} label="To collect" value={p.money(p.receive)} />
-        <SummaryBalance to={ok('/parties') ? '/parties' : undefined} label="To pay" value={p.money(p.give)} />
+        <SummaryBalance to={ok('/parties') ? '/parties' : undefined} search={{ tab: 'receive' }} label="To collect" value={p.money(p.receive)} />
+        <SummaryBalance to={ok('/parties') ? '/parties' : undefined} search={{ tab: 'give' }} label="To pay" value={p.money(p.give)} />
       </div>
     </section>
 
