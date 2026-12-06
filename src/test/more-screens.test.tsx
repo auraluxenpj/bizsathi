@@ -22,7 +22,7 @@ vi.mock('@tanstack/react-start', async (importOriginal) => ({ ...(await importOr
 vi.mock('@/lib/accounts.functions', () => ({ getAccountBalances: async () => undefined, confirmDocumentTagged: vi.fn(), recordPaymentTagged: vi.fn(), postVoucherTagged: vi.fn(), createAccount: vi.fn(), adjustAccount: vi.fn(), transferBetweenAccounts: vi.fn() }));
 vi.mock('@/lib/commerce.functions', () => ({ getCommerce: async () => commerce, saveTradingSettings: vi.fn(), createTradingPeriod: vi.fn(), recordPayment: vi.fn(), confirmDocument: vi.fn(), findCommerceDocument: vi.fn(), recordCounter: vi.fn() }));
 vi.mock('@/lib/business.functions', () => ({ reissueInvitation: vi.fn(), getMemberPermissions:async()=>({userId:ID.user,denials:[]}),getBusinessAccess: async () => ({ branches: [{ id: ID.br, name: 'Main', is_active: true }] }), listBusinesses: async () => [{ id: ID.biz, name: 'Auraluxe', role: 'owner' }] }));
-vi.mock('@/lib/accounting.functions',()=>({getAccountingReport:async()=>({branches:[{id:ID.br,name:'Main'}]})}));
+vi.mock('@/lib/accounting.functions',()=>({getAccountingReport:async()=>({branches:[{id:ID.br,name:'Main'}],rows:[{Date:'2026-10-01',Reference:'INV-1',Party:'Ram Traders',Amount:'1,000.00','Source type':'sale','Source ID':'doc-1'}],total:1,page:1,summary:{'Total sales':'1,000.00'},hasRecords:true,users:[],parties:[],variants:[],categories:[],currency:'NPR',timezone:'Asia/Kathmandu',notice:'Confirmed postings only.',context:{'Branch filter':'All authorized branches'},evidence:[],totals:{debit:'0.00',credit:'0.00',difference:'0.00'}})}));
 vi.mock('@/lib/sales-cash-flow.functions',()=>({getPaymentQr:async()=>({url:null}),saveCreditLimit:vi.fn(),savePaymentQr:vi.fn()}));
 vi.mock('@/lib/inventory.functions', () => ({ getInventory: async () => ({ movements: [], variants: [], parties: [
   { id: ID.p1, name: 'Ram Traders', phone: '9800000000', kind: 'customer', is_active: true },
@@ -33,6 +33,7 @@ vi.mock('@/components/trading-settings', () => ({ TradingSettings: () => null })
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { getUser: async () => ({ data: { user: { email: 'v@example.com', user_metadata: { full_name: 'Vikky' } } } }), signOut: vi.fn() } } }));
 
 import { ReportsHub } from '@/components/reports-hub';
+import { AccountingReports } from '@/components/accounting-reports';
 import { Transactions } from '@/components/transactions';
 import { CashBank } from '@/components/cash-bank';
 import { CreditReminder } from '@/components/credit-reminder';
@@ -61,6 +62,18 @@ describe('Karobar-style screens', () => {
     expect(screen.getByRole('link', { name: /Customer \/ Supplier Statement/ })).toHaveAttribute('href', '/accounting?view=statement');
     expect(screen.getByRole('link', { name: /All Transactions/ })).toHaveAttribute('href', '/transactions');
     expect(screen.getByRole('link', { name: /Cash in Hand Statement/ })).toHaveAttribute('href', '/accounting?view=cash');
+  });
+
+  it('Accounting Reports provides mobile cards while retaining the desktop table and report totals', async () => {
+    mount(<AccountingReports initialView="sales" />,'/accounting');
+    expect((await screen.findAllByText('INV-1')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Ram Traders').length).toBeGreaterThan(0);
+    expect(screen.getByLabelText('Report totals')).toBeInTheDocument();
+    expect(document.querySelector('.report-mobile-cards')).toBeInTheDocument();
+    expect(document.querySelector('.report-table-wrap')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Evidence INV-1' }).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'CSV' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'PDF' })).toBeInTheDocument();
   });
 
   it('Transactions lists sales and payments and filters them', async () => {
