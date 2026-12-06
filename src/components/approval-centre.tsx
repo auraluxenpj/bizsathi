@@ -19,6 +19,11 @@ import {
 type Filter = 'pending' | 'approved' | 'history' | 'all';
 
 const actionLabels: Record<string, string> = {
+  customer_edit: 'Customer contact edit',
+  customer_delete: 'Customer deactivation',
+  customer_credit_limit_edit: 'Customer credit-limit edit',
+  supplier_edit: 'Supplier contact edit',
+  supplier_delete: 'Supplier deactivation',
   vehicle_edit: 'Vehicle details edit',
   vehicle_deactivate: 'Vehicle deactivation',
   driver_edit: 'Driver details edit',
@@ -35,6 +40,7 @@ function sourceLabel(row: ApprovalInboxRow) {
   const s = row.source_snapshot ?? {};
   const vehicle = [s.registration_number, s.make_model].filter(Boolean).join(' · ');
   if (vehicle) return vehicle;
+  if (s.name) return String(s.name);
   if (s.full_name) return String(s.full_name);
   if (s.activity_type) return [s.activity_type, s.activity_date].filter(Boolean).join(' · ');
   if (s.lender) return String(s.lender);
@@ -70,7 +76,7 @@ export function ApprovalCentre() {
   const can = useCan(businessId);
   const canView = can('expenses.view');
   const canEdit = can('expenses.edit');
-  const reviewerAuthority = (business?.effectiveRank ?? 0) >= 80 && canEdit;
+  const reviewerAuthority = (business?.effectiveRank ?? 0) >= 80;
   const client = useQueryClient();
   const load = useServerFn(getApprovalInbox);
   const decide = useServerFn(decideApprovalInboxRequest);
@@ -144,7 +150,7 @@ export function ApprovalCentre() {
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
         <div className="flex items-center gap-2"><ShieldCheck className="size-5 text-primary"/><h1 className="text-2xl font-semibold tracking-tight">Approval Centre</h1></div>
-        <p className="mt-1 text-sm text-muted-foreground">Review controlled vehicle, driver and unposted vehicle-financial corrections. Approval and execution remain separate audited steps.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Review controlled customer, supplier, vehicle, driver and unposted vehicle-financial corrections. Approval and execution remain separate audited steps.</p>
       </div>
       <Button variant="outline" onClick={() => void refresh()} disabled={query.isFetching}>Refresh</Button>
     </div>
@@ -173,8 +179,12 @@ export function ApprovalCentre() {
             const status = requestStatus(row);
             const isPending = row.decision === 'pending';
             const awaitingExecution = row.decision === 'approved' && !row.execution_id;
-            const canReviewThis = reviewerAuthority && isPending && row.requested_by !== query.data?.userId;
-            const canExecuteThis = reviewerAuthority && awaitingExecution && row.decided_by === query.data?.userId;
+            const partyPermission = row.action_code.startsWith('customer_') ? 'customers' : row.action_code.startsWith('supplier_') ? 'suppliers' : null;
+            const actionPermission = partyPermission
+              ? row.action_code.endsWith('_delete') ? can(`${partyPermission}.delete`) && can(`${partyPermission}.edit`) : can(`${partyPermission}.edit`)
+              : canEdit;
+            const canReviewThis = reviewerAuthority && actionPermission && isPending && row.requested_by !== query.data?.userId;
+            const canExecuteThis = reviewerAuthority && actionPermission && awaitingExecution && row.decided_by === query.data?.userId;
             const fields = changedFields(row);
             return <article key={row.request_id} className="rounded-xl border bg-card p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -210,6 +220,6 @@ export function ApprovalCentre() {
           })}
       </CardContent>
     </Card>
-    <p className="text-xs text-muted-foreground">Coverage is intentionally incremental. Party, quotation, inventory, HR, rental, bill-gallery and posted-ledger corrections are not presented as universally covered until their complete writer paths and source-specific handlers are validated.</p>
+    <p className="text-xs text-muted-foreground">Coverage is intentionally incremental. Quotation, inventory, HR, rental, bill-gallery and posted-ledger corrections are not presented as covered until their complete writer paths and source-specific handlers are validated.</p>
   </main>;
 }
