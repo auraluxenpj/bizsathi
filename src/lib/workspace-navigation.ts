@@ -63,6 +63,9 @@ export const workspaceGroups: WorkspaceGroup[] = [
   { name: 'Employees & Branch Access', to: '/businesses', search: { panel: 'users' }, icon: Users, note: 'Manage AURALUXE branches, employees and branch assignments' },
   { name: 'Roles & Permissions', to: '/businesses', search: { panel: 'roles' }, icon: ShieldCheck, note: 'Manage custom access roles, employee role assignments and position defaults' },
  ] },
+ { name: 'Approvals & Audit', icon: ShieldCheck, searchTerms: ['approval', 'review', 'correction', 'audit'], items: [
+  { name: 'Approval Centre', to: '/approvals', icon: ClipboardCheck, note: 'Review controlled record changes with independent approval' },
+ ] },
  { name: 'Settings & Security', icon: Settings, searchTerms: ['settings', 'configuration', 'security', 'access'], items: [
   { name: 'Auraluxe & App Settings', to: '/sales', search: { panel: 'settings' }, icon: Settings },
   { name: 'Security Findings', to: '/security', icon: ShieldAlert },
