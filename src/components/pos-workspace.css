@@ -274,11 +274,15 @@
 @media (max-width:767px) {
  .pos-billing-checkout { padding:.6rem .45rem 12rem; background:#fbf7f2; }
  .pos-billing-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:.8rem; }
+ .pos-checkout-steps button { min-width:0; overflow-wrap:anywhere; }
+ .pos-billing-layout[data-step="1"] .pos-billing-catalogue { display:block; }
+ .pos-billing-layout[data-step="2"] .pos-checkout-details { display:block; }
+ .pos-billing-layout[data-step="3"] .pos-billing-cart { display:block; }
  .pos-checkout-steps { position:sticky; top:60px; z-index:12; display:flex; padding:.35rem; border:1px solid var(--auraluxe-line); border-radius:14px; background:#fff; }
  .pos-checkout-steps button { min-height:48px; flex-direction:column; gap:.15rem; border:0; border-radius:9px !important; font-size:.72rem; }
  .pos-checkout-details,.pos-billing-catalogue,.pos-billing-cart { grid-column:1; padding:.85rem; }
- .pos-billing-layout[data-step="1"] .pos-billing-catalogue,.pos-billing-layout[data-step="1"] .pos-billing-cart { display:none; }
- .pos-billing-layout[data-step="2"] .pos-checkout-details,.pos-billing-layout[data-step="2"] .pos-billing-cart { display:none; }
+ .pos-billing-layout[data-step="1"] .pos-checkout-details,.pos-billing-layout[data-step="1"] .pos-billing-cart { display:none; }
+ .pos-billing-layout[data-step="2"] .pos-billing-catalogue,.pos-billing-layout[data-step="2"] .pos-billing-cart { display:none; }
  .pos-billing-layout[data-step="3"] .pos-billing-catalogue { display:none; }
  .pos-billing-layout[data-step="3"] .pos-checkout-details { display:block; border:0; background:transparent; box-shadow:none; padding:0; }
  .pos-billing-layout[data-step="3"] .pos-checkout-details .pos-detail-heading { display:none; }
