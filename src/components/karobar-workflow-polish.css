@@ -3101,7 +3101,7 @@
   background: #fff;
   box-shadow: 0 8px 24px -22px rgb(45 67 105 / 38%);
 }
-.dark .app-workspace .calculator-card { background: #202c3e; }
+.dark .app-workspace .calculator-card { border-color: #39343D; background: #211E25; box-shadow: none; }
 .app-workspace .calculator-card-heading {
   padding-bottom: .85rem;
   border-bottom: 1px solid var(--kb-line);
@@ -3116,14 +3116,14 @@
   background: #fff;
   font-weight: 500;
 }
-.dark .app-workspace .calculator-field input { background: #182333; }
+.dark .app-workspace .calculator-field input { border-color: #49424E; background: #211E25; color: #F2EFF3; }
 .app-workspace .calculator-results {
   padding: .8rem .9rem;
   border: 1px solid var(--kb-line);
   border-radius: 11px;
   background: #f7fbf9;
 }
-.dark .app-workspace .calculator-results { background: #1a302c; }
+.dark .app-workspace .calculator-results { border-color: #345647; background: #24372F; color: #F2EFF3; }
 .app-workspace .calculator-result-group { min-width: 0; }
 .app-workspace .calculator-result-row { gap: .75rem; border-color: var(--kb-line); }
 .app-workspace .calculator-result-row > :last-child { text-align: right; overflow-wrap: anywhere; }
@@ -3133,6 +3133,13 @@
   .app-workspace .calculator-fields { gap: .65rem; }
 }
 
+
+
+.dark .app-workspace .calculator-card-heading { border-color: #39343D; }
+.dark .app-workspace .calculator-field,
+.dark .app-workspace .calculator-card-heading h2,
+.dark .app-workspace .calculator-result-row > :last-child { color: #F2EFF3; }
+.dark .app-workspace .calculator-result-row { border-color: #345647; }
 
 /* Release 45: trading documents, document editor and invoice presentation.
    Presentation only; document calculations, tax, payment, stock and posting logic remain untouched. */
