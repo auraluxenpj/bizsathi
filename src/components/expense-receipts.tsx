@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Camera, CheckCircle2, FileText, Sparkles, XCircle } from 'lucide-react';
+import { Camera, CheckCircle2, FileText, Search, Sparkles, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -51,27 +51,31 @@ function ReviewDialog({ ctx, receipt, posted, onClose }: { ctx: WorkspaceContext
   const canPost = open && amountOk && !!branchId && !!period && !!f.supplier.trim() && !post.isPending;
 
   return <Dialog open onOpenChange={o => { if (!o && !post.isPending) onClose(); }}>
-    <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
-      <DialogHeader><DialogTitle className="break-all">{receipt.file_name}</DialogTitle><DialogDescription>{open ? 'Check every detail. Nothing is posted until you confirm.' : receipt.status === 'posted' ? 'Posted as an expense.' : 'Rejected.'}</DialogDescription></DialogHeader>
+    <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
+      <DialogHeader className="border-b pb-4"><DialogTitle className="brand text-xl">{open ? 'Edit expense details' : receipt.status === 'posted' ? 'Posted expense receipt' : 'Rejected receipt'}</DialogTitle><DialogDescription className="break-all">{receipt.file_name} · {open ? 'Review the extracted details, then confirm before posting.' : receipt.status === 'posted' ? 'This receipt has already been posted. Posted vouchers cannot be edited in place.' : 'This receipt was rejected.'}</DialogDescription></DialogHeader>
       {receipt.url && (receipt.mime_type === 'application/pdf' ? <Button asChild variant="outline"><a href={receipt.url} target="_blank" rel="noreferrer"><FileText />Open PDF</a></Button> : <a href={receipt.url} target="_blank" rel="noreferrer"><img src={receipt.url} alt="Receipt" className="max-h-64 w-full rounded-lg border object-contain" /></a>)}
       {open && receipt.ai_error && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{receipt.ai_error}</p>}
       {open && !receipt.ai_error && <p className="flex items-start gap-2 rounded-lg bg-primary/5 p-3 text-sm"><Sparkles className="mt-0.5 size-4 shrink-0 text-primary" />Filled in by AI. It can be wrong, so please check each field.{ai.categoryReason && <span className="text-muted-foreground"> Category: {ai.categoryReason}</span>}</p>}
       {!open && <dl className="space-y-1 text-sm"><div className="flex justify-between"><dt className="text-muted-foreground">Amount</dt><dd>{postedAmount(receipt.reviewed) ? formatNPR(Number(postedAmount(receipt.reviewed))) : '—'}</dd></div>{receipt.review_note && <div><dt className="text-muted-foreground">Reason for rejecting</dt><dd className="break-words">{receipt.review_note}</dd></div>}</dl>}
-      {open && !rejecting && <form className="space-y-3" onSubmit={e => { e.preventDefault(); setError(''); post.mutate(); }}>
+      {open && !rejecting && <form className="space-y-5" onSubmit={e => { e.preventDefault(); setError(''); post.mutate(); }}>
+        <section className="grid gap-4 rounded-xl border bg-muted/20 p-4 sm:grid-cols-2">
+          <div className="sm:col-span-2"><h3 className="text-sm font-semibold">Expense information</h3><p className="mt-1 text-xs text-muted-foreground">Check the supplier, reference, date and amount against the attached receipt.</p></div>
         <label className="block text-sm">Supplier<Input aria-label="Supplier" className="mt-1 h-11" maxLength={160} value={f.supplier} onChange={e => setF({ ...f, supplier: e.target.value })} /></label>
         <div className="grid grid-cols-2 gap-3">
           <label className="block text-sm">Invoice no.<Input aria-label="Invoice number" className="mt-1 h-11" maxLength={80} value={f.invoiceNumber} onChange={e => setF({ ...f, invoiceNumber: e.target.value })} /></label>
           <label className="block text-sm">Amount (NPR)<Input aria-label="Amount" className="mt-1 h-11" inputMode="decimal" value={f.amount} onChange={e => setF({ ...f, amount: e.target.value })} /></label>
         </div>
         {f.amount && !amountOk && <p className="text-xs text-destructive">Enter a number with at most two decimals.</p>}
-        <DualDateInput value={f.date} onChange={d => setF({ ...f, date: d })} label="Bill date" />
-        <label className="block text-sm">Category<select aria-label="Category" className="mt-1 h-11 w-full rounded-md border bg-card px-3" value={f.category} onChange={e => setF({ ...f, category: e.target.value })}>{receiptCategories.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
+        <div className="sm:col-span-2"><DualDateInput value={f.date} onChange={d => setF({ ...f, date: d })} label="Bill date" /></div>
+        <label className="block text-sm sm:col-span-2">Category<select aria-label="Category" className="mt-1 h-11 w-full rounded-md border bg-card px-3" value={f.category} onChange={e => setF({ ...f, category: e.target.value })}>{receiptCategories.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
+        </section>
+        <section className="grid gap-4 rounded-xl border p-4 sm:grid-cols-2"><div className="sm:col-span-2"><h3 className="text-sm font-semibold">Payment details</h3><p className="mt-1 text-xs text-muted-foreground">Choose how this expense was paid and the relevant branch/account.</p></div>
         <div className="grid grid-cols-2 gap-3">
           <label className="block text-sm">Paid from<select aria-label="Paid from" className="mt-1 h-11 w-full rounded-md border bg-card px-3" value={f.method} onChange={e => { const m = e.target.value as 'bank' | 'wallet' | 'cash'; setF({ ...f, method: m }); setAccountId(rememberedAccount(ctx.businessId, m, accountsOfKind(named, m))); }}>{paymentMethods.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}</select></label>
           {branches.length > 1 ? <label className="block text-sm">Branch<select aria-label="Branch" className="mt-1 h-11 w-full rounded-md border bg-card px-3" value={branchId} onChange={e => setF({ ...f, branchId: e.target.value })}><option value="">Choose…</option>{branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label> : <p className="self-end pb-3 text-xs text-muted-foreground">{branches[0]?.name ?? ''}</p>}
         </div>
         {accountsOfKind(named, f.method).length > 0 && <label className="block text-sm">Account<select aria-label="Paid from account" className="mt-1 h-11 w-full rounded-md border bg-card px-3" value={accountId} onChange={e => { setAccountId(e.target.value); rememberAccount(ctx.businessId, f.method, e.target.value); }}><option value="">Not assigned</option>{accountsOfKind(named, f.method).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
-        <label className="block text-sm">Note (optional)<Input aria-label="Note" className="mt-1 h-11" maxLength={300} value={f.note} onChange={e => setF({ ...f, note: e.target.value })} /></label>
+        <div className="sm:col-span-2"><label className="block text-sm">Remarks / note (optional)<Input aria-label="Note" className="mt-1 h-11" maxLength={300} value={f.note} onChange={e => setF({ ...f, note: e.target.value })} /></label></div></section>
         <p className="text-xs text-muted-foreground">Cash means money taken from your safe. Cash from the shop counter is recorded on the Expenses screen.</p>
         {ws.data && !period && <PeriodNotice businessId={ctx.businessId} date={f.date} />}
         {duplicate && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">An expense with this invoice number and amount was already posted. Check it is not a duplicate.</p>}
@@ -90,7 +94,7 @@ function ReviewDialog({ ctx, receipt, posted, onClose }: { ctx: WorkspaceContext
 function Body({ ctx }: { ctx: WorkspaceContext }) {
   const client = useQueryClient(); const load = useServerFn(listReceipts); const scan = useServerFn(scanReceipt);
   const input = useRef<HTMLInputElement>(null);
-  const [tab, setTab] = useState<Status>('needs_review'); const [open, setOpen] = useState<Receipt | null>(null);
+  const [tab, setTab] = useState<Status>('needs_review'); const [open, setOpen] = useState<Receipt | null>(null); const [search, setSearch] = useState('');
   const [queue, setQueue] = useState<{ name: string; state: 'uploading' | 'reading' | 'done' | 'failed'; note?: string }[]>([]);
   const receipts = useQuery({ queryKey: ['receipts', ctx.businessId], queryFn: () => load({ data: { businessId: ctx.businessId } }), enabled: ctx.canAccount });
 
@@ -117,7 +121,7 @@ function Body({ ctx }: { ctx: WorkspaceContext }) {
   }
 
   if (!ctx.canAccount) return <p className="mt-6 text-sm text-muted-foreground">Only accountants and administrators can scan and review receipts.</p>;
-  const all = receipts.data?.receipts ?? []; const shown = all.filter(r => r.status === tab); const posted = all.filter(r => r.status === 'posted');
+  const all = receipts.data?.receipts ?? []; const shown = all.filter(r => { if (r.status !== tab) return false; const e = normalizeExtraction(r.ai_extraction ?? emptyExtraction); const q = search.trim().toLocaleLowerCase(); return !q || [r.file_name, e.supplier, e.invoiceNumber, e.total].some(v => String(v ?? '').toLocaleLowerCase().includes(q)); }); const posted = all.filter(r => r.status === 'posted');
   const count = (s: Status) => all.filter(r => r.status === s).length;
   return <>
     <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" capture="environment" className="sr-only" aria-label="Receipt files" onChange={e => upload(e.target.files)} />
@@ -125,6 +129,7 @@ function Body({ ctx }: { ctx: WorkspaceContext }) {
     <p className="mt-2 text-xs text-muted-foreground">Photos (JPG, PNG, WebP) are converted to WebP (max 512 KB); PDFs up to 8 MB. AI suggests the details; you check and post each one.</p>
     {queue.length > 0 && <ul className="expense-receipts-upload-queue mt-3 space-y-1 text-sm" aria-label="Upload progress">{queue.map((q, i) => <li key={i} className="flex justify-between gap-3"><span className="min-w-0 truncate">{q.name}</span><span className={`shrink-0 ${q.state === 'failed' ? 'text-destructive' : q.state === 'done' ? 'text-emerald-600' : 'text-muted-foreground'}`}>{q.state === 'uploading' ? 'Uploading…' : q.state === 'reading' ? 'Reading…' : q.state === 'done' ? (q.note ? 'Added, fill in manually' : 'Ready to review') : (q.note ?? 'Failed')}</span></li>)}</ul>}
     <div className="expense-receipts-status-tabs mt-5 flex rounded-lg border p-0.5 text-sm" role="group" aria-label="Status">{tabs.map(t => <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => setTab(t.id)} className={`flex-1 rounded-md px-2 py-1.5 ${tab === t.id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}>{t.label} ({count(t.id)})</button>)}</div>
+    <div className="relative mt-4"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Search receipts" placeholder="Search supplier, invoice or amount…" className="h-11 pl-9" value={search} onChange={e => setSearch(e.target.value)} /></div>
     {receipts.error ? <div className="py-8"><p role="alert" className="text-sm text-destructive">{receipts.error.message}</p><Button className="mt-4" variant="outline" onClick={() => receipts.refetch()}>Try again</Button></div>
       : receipts.isPending ? <p role="status" className="py-8 text-sm">Loading receipts…</p>
       : <ul className="expense-receipts-list mt-3 divide-y rounded-2xl border bg-card">{shown.map(r => { const e = normalizeExtraction(r.ai_extraction ?? emptyExtraction); const amount = postedAmount(r.reviewed) ?? e.total;

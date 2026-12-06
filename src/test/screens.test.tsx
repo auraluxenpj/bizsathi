@@ -305,13 +305,14 @@ describe('Paying an expense from a named account', () => {
   it('posts the expense against the account that was chosen', async () => {
     acct.list = [{ id: ACC.bank, name: 'Himalayan Bank', kind: 'bank', isActive: true, balance: 5000 }, { id: ACC.wallet, name: 'eSewa', kind: 'wallet', isActive: true, balance: 0 }];
     mount(<VoucherWorkspace businessId={ID.biz} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'New Expense' }));
     const pick = await screen.findByLabelText('Paid from account');
     expect(within(pick).getAllByRole('option').map(o => o.textContent)).toEqual(['Not assigned', 'Himalayan Bank']);
     fireEvent.change(pick, { target: { value: ACC.bank } });
-    fireEvent.change(screen.getByLabelText('Voucher reference'), { target: { value: 'RENT-11' } });
+    fireEvent.change(screen.getByLabelText('Expense No.'), { target: { value: 'RENT-11' } });
     fireEvent.change(screen.getByLabelText('Voucher reason'), { target: { value: 'Shop rent' } });
-    fireEvent.change(screen.getByLabelText('Expense amount'), { target: { value: '4000' } });
-    fireEvent.click(screen.getByRole('button', { name: /Review voucher/ }));
+    fireEvent.change(screen.getByLabelText('Total Amount'), { target: { value: '4000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Review expense' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Confirm posting' }));
     await waitFor(() => expect(acct.voucher).toHaveBeenCalledTimes(1));
     const sent = (acct.voucher.mock.calls[0]![0] as { data: { accountId: string; request: { kind: string; lines: { account: string; debit: string; credit: string }[] } } }).data;
@@ -320,7 +321,7 @@ describe('Paying an expense from a named account', () => {
   });
   it('has no account picker until accounts exist', async () => {
     mount(<VoucherWorkspace businessId={ID.biz} />);
-    await screen.findByLabelText('Voucher reference');
+    fireEvent.click(await screen.findByRole('button', { name: 'New Expense' }));
     expect(screen.queryByLabelText('Paid from account')).not.toBeInTheDocument();
   });
 });
@@ -467,9 +468,16 @@ describe('Other screens have no period dropdown', () => {
     noOpenPeriodLabel();
     expect(screen.queryByLabelText('Counter period')).not.toBeInTheDocument();
   });
-  it('expense vouchers', async () => {
+  it('opens the Karobar-style expense editor and retains the controlled voucher fields', async () => {
     mount(<VoucherWorkspace businessId={ID.biz} />);
-    await screen.findByLabelText('Voucher date');
+    fireEvent.click(await screen.findByRole('button', { name: 'New Expense' }));
+    expect(await screen.findByLabelText('Expense No.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Voucher date')).toBeInTheDocument();
+    expect(screen.getByLabelText('Expense Category')).toBeInTheDocument();
+    expect(screen.getByLabelText('Payment Method')).toBeInTheDocument();
+    expect(screen.getByLabelText('Total Amount')).toBeInTheDocument();
+    expect(screen.getByLabelText('Voucher reason')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Review expense' })).toBeInTheDocument();
     noOpenPeriodLabel();
   });
 });
