@@ -14,7 +14,7 @@ export const getAccountingReport=createServerFn({method:'GET'}).middleware([requ
   const balanceData=balanceResult.data as {accounts?:Array<{id:string;name:string;kind:string;isActive:boolean;balance:number}>};
   const accountChoices=(balanceData.accounts??[]).filter(a=>a.kind==='bank'||a.kind==='wallet').map(a=>({id:a.id,name:a.name+' · '+(a.kind==='wallet'?'Digital wallet':'Bank'),kind:a.kind,balance:Number(a.balance)}));
   const selected=data.account==='all'?accountChoices:accountChoices.filter(a=>a.id===data.account);
-  const ids=selected.map(a=>a.id);let movements:Array<{id:number;account_id:string;amount:string|number;source_type:string;source_id:string;entry_date:string;memo:string}>=[];
+  const ids=selected.map(a=>a.id);const movements:Array<{id:number;account_id:string;amount:string|number;source_type:string;source_id:string;entry_date:string;memo:string}>=[];
   if(ids.length){for(let o=0;;o+=1000){const page=await context.supabase.from('account_movements').select('id,account_id,amount,source_type,source_id,entry_date,memo').eq('business_id',data.businessId).in('account_id',ids).lte('entry_date',data.to).order('entry_date').order('id').range(o,o+999);if(page.error)throw new Error('Named account movements could not be loaded.');movements.push(...(page.data??[]) as typeof movements);if((page.data?.length??0)<1000)break;}}
   const DecimalClass=(await import('decimal.js')).default;
   const balances=new Map<string,import('decimal.js').default>(selected.map(a=>[a.id,new DecimalClass(0)]));
