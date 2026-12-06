@@ -57,7 +57,7 @@ export function MoreMenu() {
   async function signOut() { await client.cancelQueries(); client.clear(); await supabase.auth.signOut(); await navigate({ to: '/auth', replace: true }); }
   return <main className="more-menu-workspace mx-auto max-w-3xl px-4 py-5 md:px-8 md:py-7">
     <div className="more-menu-profile flex items-center gap-4"><span className="more-menu-profile-icon flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary"><Building2 className="size-7" /></span><div className="min-w-0"><h1 className="truncate text-xl font-bold">{business?.name ?? 'Auraluxe'}</h1><p className="text-sm capitalize text-muted-foreground">{business?.role ?? ''}</p></div></div>
-    <Group items={mainItems} />
+    <Group title="Workspace" items={mainItems} />
     <Group title="Utilities" items={utilityItems} />
     {business && <FiscalYearClose businessId={business.id} businessName={business.name} role={business.role} />}
     <AppearanceSettings />
