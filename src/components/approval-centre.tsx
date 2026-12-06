@@ -219,7 +219,7 @@ export function ApprovalCentre() {
                 <table className="w-full min-w-[420px] text-sm"><thead><tr className="bg-muted/50 text-left"><th className="p-2 font-medium">Field</th><th className="p-2 font-medium">Current</th><th className="p-2 font-medium">Proposed</th></tr></thead>
                   <tbody>{fields.map(([key,value])=><tr key={key} className="border-t"><td className="p-2 capitalize">{key.replaceAll('_',' ')}</td><td className="max-w-[220px] truncate p-2">{valueLabel(row.source_snapshot?.[key])}</td><td className="max-w-[220px] truncate p-2">{valueLabel(value)}</td></tr>)}</tbody>
                 </table>
-              </div> : row.operation==='delete' ? <p className="mt-3 text-sm text-muted-foreground">Requested deactivation or void of this record. The source-specific handler preserves the record and its audit history.</p> : null}
+              </div> : row.operation!=='edit' ? <p className="mt-3 text-sm text-muted-foreground">Requested {row.operation} of this record. The source-specific handler preserves applicable audit history.</p> : null}
               {row.decision==='approved' && <p className="mt-3 text-xs text-muted-foreground">Approved {row.decided_at?new Date(row.decided_at).toLocaleString():''}{row.decided_by?' · reviewer '+row.decided_by.slice(0,8):''}</p>}
               {row.execution_outcome && row.execution_outcome!=='executed' && <p className="mt-2 text-sm text-amber-700 dark:text-amber-300">Execution outcome: {row.execution_outcome}. Source-specific follow-up is required; this screen will not bypass the handler.</p>}
               {canReviewThis && <div className="mt-4 space-y-2">
