@@ -8,14 +8,15 @@ const home: Tab = { to: '/dashboard', label: 'Home', icon: Home, match: ['/dashb
 const pos: Tab = { to: '/pos', label: 'Billing', icon: ShoppingCart, match: ['/pos'], permission: 'sales.create' };
 const parties: Tab = { to: '/parties', label: 'Parties', icon: Users, match: ['/parties', '/contacts'], permission: 'customers.view' };
 const transactions: Tab = { to: '/transactions', label: 'Transactions', icon: ClipboardList, match: ['/transactions'], permission: 'reports.view' };
-const inventory: Tab = { to: '/products', label: 'Inventory', icon: Package, match: ['/products', '/categories', '/inventory'], permission: 'inventory.view' };
+const inventory: Tab = { to: '/products', label: 'Inventory', icon: Package, match: ['/products', '/categories'], permission: 'inventory.view' };
+const businessInventory: Tab = { ...inventory, match: [...inventory.match, '/inventory'] };
 const more: Tab = { to: '/more', label: 'More', icon: LayoutGrid, match: ['/more'] };
 
 /** Each role gets only the destinations intended for its workspace. Permissions still gate every restricted tab. */
 const tabsByKind: Record<DashboardKind, Tab[]> = {
   // Keep the five most-used business areas visible, using familiar accounting terms.
   // Billing remains available from the dashboard's Quick Billing action and More menu.
-  business: [home, transactions, parties, inventory, more],
+  business: [home, transactions, parties, businessInventory, more],
   // Billing staff are limited to the terminal; a one-item tab bar would only repeat the current destination.
   cashier: [pos],
   stock: [home, { to: '/inventory', label: 'Stock', icon: Archive, match: ['/inventory'], permission: 'inventory.view' }, inventory, { to: '/purchases', label: 'Purchases', icon: Truck, match: ['/purchases', '/purchase-orders'], permission: 'purchases.view' }, more],
