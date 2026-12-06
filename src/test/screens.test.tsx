@@ -155,6 +155,24 @@ describe('Navigation and sign-in', () => {
 });
 
 describe('Billing journey: VAT and split tender', () => {
+  it('confirms a walk-in sale when customer details are skipped', async () => {
+    mount(<SaleEditor />);
+    const search = await screen.findByLabelText('Product search or barcode');
+    fireEvent.change(search, { target: { value: 'saree' } });
+    const card = (await screen.findByRole('heading', { name: 'Silk Saree' })).closest('article')!;
+    fireEvent.click(within(card).getByRole('button', { name: '+ Add' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Customer details' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Skip customer' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Cash$/ }));
+    payFullTestBalance();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: /Confirm sale/ }));
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    const sent = (confirm.mock.calls[0]![0] as { data: Record<string, unknown> }).data;
+    expect(sent['mobile']).toBe('');
+    expect(sent['customerName']).toBe('');
+  });
+
   it('uses the configured VAT rate in the sale request and checkout amount', async () => {
     state.vatRegistered = true; state.vatRate = 13;
     mount(<SaleEditor />);
@@ -192,10 +210,8 @@ describe('Billing journey: VAT and split tender', () => {
 describe('Sale editor', () => {
   it('has no period dropdown and posts with the period found from the date', async () => {
     mount(<SaleEditor />);
-    fireEvent.change(await screen.findByLabelText('Customer name'), { target: { value: 'Walk-in Customer' } }); fireEvent.change(await screen.findByLabelText('Customer mobile'), { target: { value: '9812345678' } });
-    const search = await screen.findByLabelText('Product search or barcode');
+    
     noOpenPeriodLabel();
-    fireEvent.change(search, { target: { value: 'saree' } });
     await addCatalogSaree();
     fireEvent.click(screen.getByRole('button', { name: cashButton })); payFullTestBalance();
     vi.spyOn(window, 'confirm').mockReturnValue(true);
@@ -218,9 +234,11 @@ describe('Sale editor', () => {
   it('offers to create the Nepal fiscal year when none is open', async () => {
     state.periods = [];
     mount(<SaleEditor />);
-    await screen.findByLabelText('Product search or barcode');
-    await addCatalogSaree();
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    const search = await screen.findByLabelText('Product search or barcode');
+    fireEvent.change(search, { target: { value: 'saree' } });
+    const card = (await screen.findByRole('heading', { name: 'Silk Saree' })).closest('article')!;
+    fireEvent.click(within(card).getByRole('button', { name: '+ Add' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Customer details' }));
     expect(screen.getByRole('alert')).toHaveTextContent(/No open financial year/);
     noOpenPeriodLabel();
     expect(screen.getByRole('button', { name: /Continue to checkout/ })).toBeDisabled();
@@ -240,7 +258,9 @@ describe('Why a sale cannot be confirmed', () => {
     mount(<SaleEditor />); await addSaree();
     expect(why()).toHaveTextContent(/must be paid in full/);
     expect(screen.getByRole('button', { name: /Confirm sale/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     fireEvent.change(screen.getByLabelText('Document contact'), { target: { value: ID.p1 } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to checkout' }));
     expect(why()).toHaveTextContent(/Confirm Customer Credit/);
     expect(screen.getByRole('button', { name: /Confirm sale/ })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Customer Credit' }));
@@ -440,7 +460,7 @@ describe('Point of sale', () => {
   });
   it('adds repeated barcode entries to one cart line and retains its exact checkout total', async () => {
     mount(<Pos />);
-    fireEvent.change(await screen.findByLabelText('Customer name'), { target: { value: 'Walk-in Customer' } }); fireEvent.change(await screen.findByLabelText('Customer mobile'), { target: { value: '9812345678' } });
+    
     const barcode = await screen.findByLabelText('Product search or barcode');
     for (let i=0;i<2;i++) {
       if (i === 1) fireEvent.click(screen.getByRole('button', { name: /Products/ }));
@@ -451,7 +471,8 @@ describe('Point of sale', () => {
     expect(screen.getByLabelText('quantity line 1')).toHaveValue(2);
     expect(screen.queryByLabelText('quantity line 2')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Product search or barcode')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Continue to checkout' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Customer details' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Skip customer' }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Preview' })[0]);
     const receipt = screen.getByRole('article', { name: 'Receipt preview' });
     expect(within(receipt).getAllByText('Rs. 3,000.00').length).toBeGreaterThan(0);
@@ -459,7 +480,7 @@ describe('Point of sale', () => {
   });
   it('leaves the cart unchanged for an unknown barcode and adjusts quantity with touch controls', async () => {
     mount(<Pos />);
-    fireEvent.change(await screen.findByLabelText('Customer name'), { target: { value: 'Walk-in Customer' } }); fireEvent.change(await screen.findByLabelText('Customer mobile'), { target: { value: '9812345678' } });
+    
     const barcode = await screen.findByLabelText('Product search or barcode');
     fireEvent.change(barcode, { target: { value: 'UNKNOWN' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add scanned item' }));
@@ -473,7 +494,7 @@ describe('Point of sale', () => {
   it('is a standalone sale screen with optional protected local POS drafts', async () => {
     mount(<Pos />);
     expect(await screen.findByRole('heading', { name: /Point of sale/ })).toBeInTheDocument();
-    fireEvent.change(await screen.findByLabelText('Customer name'), { target: { value: 'Walk-in Customer' } }); fireEvent.change(await screen.findByLabelText('Customer mobile'), { target: { value: '9812345678' } });
+    
     expect(await screen.findByLabelText('Product search or barcode')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Camera/ })).toBeInTheDocument();
     const draftHeading = screen.getByText('Offline POS / Draft Recovery');
@@ -490,11 +511,12 @@ describe('Point of sale', () => {
   });
   it('sells through the same confirmation as Sales', async () => {
     mount(<Pos />);
-    fireEvent.change(await screen.findByLabelText('Customer name'), { target: { value: 'Walk-in Customer' } }); fireEvent.change(await screen.findByLabelText('Customer mobile'), { target: { value: '9812345678' } });
+    
     fireEvent.change(await screen.findByLabelText('Product search or barcode'), { target: { value: 'AL-001' } });
     fireEvent.keyDown(screen.getByLabelText('Product search or barcode'), { key: 'Enter' });
     expect(screen.getByRole('button', { name: /1 Products/ })).toHaveAttribute('aria-current', 'step');
-    fireEvent.click(screen.getByRole('button', { name: 'Continue to checkout' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Customer details' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Skip customer' }));
     fireEvent.click(screen.getByRole('button', { name: /^Cash$/ })); payFullTestBalance();
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     fireEvent.click(screen.getByRole('button', { name: /Confirm sale/ }));
