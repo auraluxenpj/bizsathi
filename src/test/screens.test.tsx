@@ -10,7 +10,7 @@ import { todayAd } from '@/lib/format';
 
 const ID = { biz: '55555555-5555-4555-8555-555555555555', br: '33333333-3333-4333-8333-333333333333', per: '44444444-4444-4444-8444-444444444444', user: '66666666-6666-4666-8666-666666666666', v1: '77777777-7777-4777-8777-777777777777', v2: '77777777-7777-4777-8777-777777777778', prod1: '88888888-8888-4888-8888-888888888887', prod2: '88888888-8888-4888-8888-888888888886', p1: '88888888-8888-4888-8888-888888888888' };
 const SESSION = '99999999-9999-4999-8999-999999999999';
-const state = { counter: true, vatRegistered: false, vatRate: 0, periods: [{ id: ID.per, name: 'FY test', status: 'open', start_date: '2020-01-01', end_date: '2099-12-31' }] as { id: string; name: string; status: string; start_date: string; end_date: string }[] };
+const state = { vouchers: [] as { id: string; branch_id: string; kind: string; voucher_date: string; reference: string; reason: string; reverses_id: string | null; actor_id: string; created_at: string; request: { lines: { account: string; debit: string; credit: string }[] } }[], counter: true, vatRegistered: false, vatRate: 0, periods: [{ id: ID.per, name: 'FY test', status: 'open', start_date: '2020-01-01', end_date: '2099-12-31' }] as { id: string; name: string; status: string; start_date: string; end_date: string }[] };
 class ResizeObserverStub { observe() {} unobserve() {} disconnect() {} }
 (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = ResizeObserverStub;
 Element.prototype.scrollIntoView = () => {};
@@ -42,7 +42,7 @@ vi.mock('@/lib/inventory.functions', () => ({ getInventory: async () => ({
   parties: [{ id: ID.p1, name: 'Ram Traders', phone: '9800000000', kind: 'customer', is_active: true }],
 }) }));
 vi.mock('@/lib/inventory-queries', () => ({ businessQuery: { queryKey: ['businesses'], queryFn: async () => [{ id: ID.biz, name: 'Auraluxe', role: 'owner' }] } }));
-vi.mock('@/lib/vouchers.functions', () => ({ getVoucherWorkspace: async () => ({ userId: ID.user, role: 'owner', branches: [{ id: ID.br, name: 'Main' }], periods: state.periods, vouchers: [] }), postVoucher: vi.fn(), checkVoucher: vi.fn() }));
+vi.mock('@/lib/vouchers.functions', () => ({ getVoucherWorkspace: async () => ({ userId: ID.user, role: 'owner', branches: [{ id: ID.br, name: 'Main' }], periods: state.periods, vouchers: state.vouchers }), postVoucher: vi.fn(), checkVoucher: vi.fn() }));
 vi.mock('@/components/trading-settings', () => ({ TradingSettings: () => null }));
 vi.mock('@/integrations/supabase/client', () => ({ isSupabaseConfigured: () => true, supabase: { auth: { getUser: async () => ({ data: { user: auth.user } }), signOut: vi.fn() } } }));
 
@@ -77,7 +77,7 @@ function SaleEditor() {
 }
 const noOpenPeriodLabel = () => expect(screen.queryByText(/open period/i)).not.toBeInTheDocument();
 
-beforeEach(() => { acct.list = []; acct.tagged.mockClear(); acct.voucher.mockClear(); localStorage.clear(); auth.user = { email: 'vikky@example.com', user_metadata: { full_name: 'Vikky' } }; confirm.mockClear(); createPeriod.mockClear(); counter.mockClear(); sessionStorage.clear(); state.counter = true; state.vatRegistered = false; state.vatRate = 0; state.periods = [{ id: ID.per, name: 'FY test', status: 'open', start_date: '2020-01-01', end_date: '2099-12-31' }]; });
+beforeEach(() => { acct.list = []; acct.tagged.mockClear(); acct.voucher.mockClear(); localStorage.clear(); auth.user = { email: 'vikky@example.com', user_metadata: { full_name: 'Vikky' } }; confirm.mockClear(); createPeriod.mockClear(); counter.mockClear(); sessionStorage.clear(); state.counter = true; state.vouchers = []; state.vatRegistered = false; state.vatRate = 0; state.periods = [{ id: ID.per, name: 'FY test', status: 'open', start_date: '2020-01-01', end_date: '2099-12-31' }]; });
 
 describe('Dashboard', () => {
   it('shows the Karobar-style cards, chart and quick actions', async () => {
@@ -326,6 +326,41 @@ describe('Paying an expense from a named account', () => {
   });
 });
 
+describe('Karobar-style expense register', () => {
+  beforeEach(() => {
+    state.vouchers = [
+      { id: 'expense-1', branch_id: ID.br, kind: 'expense', voucher_date: '2026-12-01', reference: 'EXP-001', reason: 'Shop rent', reverses_id: null, actor_id: ID.user, created_at: '2026-12-01T10:00:00Z', request: { lines: [{ account: 'expense_rent', debit: '12000', credit: '0' }, { account: 'bank', debit: '0', credit: '12000' }] } },
+      { id: 'expense-2', branch_id: ID.br, kind: 'expense', voucher_date: '2026-12-03', reference: 'EXP-002', reason: 'Instagram promotion', reverses_id: null, actor_id: ID.user, created_at: '2026-12-03T10:00:00Z', request: { lines: [{ account: 'expense_marketing', debit: '2500', credit: '0' }, { account: 'cash', debit: '0', credit: '2500' }] } },
+      { id: 'income-1', branch_id: ID.br, kind: 'other_income', voucher_date: '2026-12-03', reference: 'INC-001', reason: 'Interest', reverses_id: null, actor_id: ID.user, created_at: '2026-12-03T11:00:00Z', request: { lines: [{ account: 'bank', debit: '100', credit: '0' }, { account: 'income_interest', debit: '0', credit: '100' }] } },
+    ];
+  });
+  it('shows expense-only rows with category, payment mode, amount and remarks', async () => {
+    mount(<VoucherWorkspace businessId={ID.biz} />);
+    expect(await screen.findByText('EXP-001')).toBeInTheDocument();
+    expect(screen.getByText('Rent expense')).toBeInTheDocument();
+    expect(screen.getByText('Bank')).toBeInTheDocument();
+    expect(screen.getByText('12,000.00')).toBeInTheDocument();
+    expect(screen.getByText('Shop rent')).toBeInTheDocument();
+    expect(screen.getByText('EXP-002')).toBeInTheDocument();
+    expect(screen.queryByText('INC-001')).not.toBeInTheDocument();
+  });
+  it('filters by category, payment mode, date and reference or remarks', async () => {
+    mount(<VoucherWorkspace businessId={ID.biz} />);
+    await screen.findByText('EXP-001');
+    fireEvent.change(screen.getByLabelText('Filter by category'), { target: { value: 'expense_marketing' } });
+    expect(screen.queryByText('EXP-001')).not.toBeInTheDocument();
+    expect(screen.getByText('EXP-002')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Filter by payment mode'), { target: { value: 'cash' } });
+    expect(screen.getByText('EXP-002')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('From date'), { target: { value: '2026-12-04' } });
+    expect(screen.queryByText('EXP-002')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('From date'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Search expenses'), { target: { value: 'EXP-001' } });
+    expect(screen.getByText('EXP-001')).toBeInTheDocument();
+    expect(screen.queryByText('EXP-002')).not.toBeInTheDocument();
+  });
+});
+ 
 describe('Point of sale', () => {
   it('shows the full product catalogue immediately and filters it by search', async () => {
     mount(<Pos />);
