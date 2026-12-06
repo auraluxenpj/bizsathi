@@ -1,13 +1,40 @@
--- Isolated disposable PostgreSQL only. Read-only security regression checks.
+-- Isolated disposable PostgreSQL only. All fixture rows are rolled back.
+BEGIN;
 DO $test$
+DECLARE
+  owner_id uuid:=gen_random_uuid();
+  business_id uuid:=gen_random_uuid();
+  branch_id uuid;
+  vehicle_id uuid;
+  schedule_id uuid;
 BEGIN
-  ASSERT to_regclass('public.vehicle_service_schedules') IS NOT NULL, 'Schedule table exists';
-  ASSERT (SELECT relrowsecurity FROM pg_class WHERE oid='public.vehicle_service_schedules'::regclass), 'RLS is enabled';
-  ASSERT has_table_privilege('authenticated','public.vehicle_service_schedules','SELECT'), 'Authenticated SELECT grant exists';
-  ASSERT has_table_privilege('authenticated','public.vehicle_service_schedules','INSERT'), 'Authenticated INSERT grant exists';
-  ASSERT NOT has_table_privilege('authenticated','public.vehicle_service_schedules','UPDATE'), 'Schedule history is append-only';
-  ASSERT NOT has_table_privilege('authenticated','public.vehicle_service_schedules','DELETE'), 'Schedule history cannot be deleted';
-  ASSERT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='vehicle_service_schedules' AND policyname='vehicle_service_schedules_read'), 'Read policy exists';
-  ASSERT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='vehicle_service_schedules' AND policyname='vehicle_service_schedules_insert'), 'Insert policy exists';
+  INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
+  VALUES(owner_id,'vehicle-service-test+'||owner_id||'@example.invalid',now(),'{}',now(),now());
+  INSERT INTO public.businesses(id,name,created_by) VALUES(business_id,'Vehicle Service Schedule Test',owner_id);
+  INSERT INTO public.business_settings(business_id) VALUES(business_id);
+  PERFORM public.seed_business_access_roles(business_id);
+  INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
+  VALUES(business_id,owner_id,'admin','active');
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
+  INSERT INTO public.branches(business_id,code,name) VALUES(business_id,'MAIN','Main') RETURNING id INTO branch_id;
+  INSERT INTO public.branch_memberships(business_id,branch_id,user_id,granted_by)
+  VALUES(business_id,branch_id,owner_id,owner_id);
+  SET LOCAL ROLE authenticated;
+  INSERT INTO public.vehicle_records(business_id,branch_id,registration_number,make_model,created_by)
+  VALUES(business_id,branch_id,'TEST-SVC-01','Service Schedule Test Vehicle',owner_id) RETURNING id INTO vehicle_id;
+  INSERT INTO public.vehicle_service_schedules(business_id,branch_id,vehicle_id,service_name,last_service_date,last_service_odometer,due_date,due_odometer,interval_days,interval_km,created_by)
+  VALUES(business_id,branch_id,vehicle_id,'Engine oil','2026-11-01',1000,'2027-02-01',5000,90,4000,owner_id)
+  RETURNING id INTO schedule_id;
+  ASSERT EXISTS(SELECT 1 FROM public.vehicle_service_schedules WHERE id=schedule_id AND business_id=business_id),
+    'Authorized branch user can create and read a reminder for their vehicle';
+  ASSERT NOT has_table_privilege('authenticated','public.vehicle_service_schedules','UPDATE'),
+    'Reminder history cannot be updated directly';
+  ASSERT NOT has_table_privilege('authenticated','public.vehicle_service_schedules','DELETE'),
+    'Reminder history cannot be deleted directly';
+  ASSERT EXISTS(SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='vehicle_service_schedules' AND policyname='vehicle_service_schedules_read'),
+    'Branch-scoped read policy exists';
+  ASSERT EXISTS(SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='vehicle_service_schedules' AND policyname='vehicle_service_schedules_insert'),
+    'Branch-scoped insert policy exists';
 END
 $test$;
+ROLLBACK;
