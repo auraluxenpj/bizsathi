@@ -14,6 +14,7 @@ const state = { vouchers: [] as { id: string; branch_id: string; kind: string; v
 class ResizeObserverStub { observe() {} unobserve() {} disconnect() {} }
 (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = ResizeObserverStub;
 Element.prototype.scrollIntoView = () => {};
+const permissionState = vi.hoisted(() => ({ purchasePrice: true }));
 const auth = vi.hoisted(() => ({ user: { email: 'vikky@example.com', user_metadata: { full_name: 'Vikky' } } as { email: string; user_metadata: Record<string, string> } | null }));
 const ACC = { bank: 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa', bank2: 'aaaaaaaa-2222-4222-8222-aaaaaaaaaaaa', wallet: 'aaaaaaaa-3333-4333-8333-aaaaaaaaaaaa' };
 const acct = vi.hoisted(() => ({ list: [] as { id: string; name: string; kind: string; isActive: boolean; balance: number }[], tagged: vi.fn(async (_: unknown) => ({ id: '99999999-9999-4999-8999-999999999990' })), voucher: vi.fn(async (_: unknown) => ({ id: 'v1' })) }));
@@ -29,15 +30,15 @@ const commerce = () => ({
 });
 
 vi.mock('@tanstack/react-start', async (importOriginal) => ({ ...(await importOriginal<typeof import('@tanstack/react-start')>()), useServerFn: (f: unknown) => f }));
-vi.mock('@/components/permission-checklist',()=>({useCan:()=>()=>true,PermissionChecklist:()=>null,usePermissionDenials:()=>({data:{userId:'test-user',denials:[],roleDenials:[]},isSuccess:true})}));
+vi.mock('@/components/permission-checklist',()=>({useCan:()=> (permission:string)=>permission!=='other.purchase_price'||permissionState.purchasePrice,PermissionChecklist:()=>null,usePermissionDenials:()=>({data:{userId:'test-user',denials:[],roleDenials:[]},isSuccess:true})}));
 vi.mock('@/lib/commerce.functions', () => ({ getLoyaltyBalance:async()=>({points:0}),getCommerce: async () => commerce(), confirmDocument: (a: unknown) => confirm(a), findCommerceDocument: vi.fn(), createTradingPeriod: (a: unknown) => createPeriod(a), recordCounter: (a: unknown) => counter(a), recordPayment: vi.fn(), saveTradingSettings: vi.fn() }));
 vi.mock('@/lib/accounts.functions', () => ({ getAccountBalances: async () => ({ accounts: acct.list, unassigned: { cash: 0, bank: 0, wallet: 0 } }), confirmDocumentTagged: (a: unknown) => acct.tagged(a), recordPaymentTagged: vi.fn(), postVoucherTagged: (a: unknown) => acct.voucher(a), createAccount: vi.fn(), adjustAccount: vi.fn(), transferBetweenAccounts: vi.fn() }));
 vi.mock('@/lib/business.functions', () => ({ reissueInvitation: vi.fn(), getMemberPermissions:async()=>({userId:ID.user,denials:[]}), getBusinessAccess: async () => ({ branches: [{ id: ID.br, name: 'Main', is_active: true }] }), listBusinesses: async () => [{ id: ID.biz, name: 'Auraluxe', role: 'owner' }] }));
 vi.mock('@/lib/inventory.functions', () => ({ saveCatalogue: vi.fn(), editVariant: vi.fn(), importCatalogueBranchStock: vi.fn(), setWebsitePublication: vi.fn(), fetchGoogleSheetCatalogue: vi.fn(), previewUnusedProductSkus: vi.fn(), deleteUnusedProductSkus: vi.fn(), getInventory: async () => ({
   movements: [{ variant_id: ID.v1, branch_id: ID.br, quantity: 3 }, { variant_id: ID.v2, branch_id: ID.br, quantity: 4 }],
   variants: [
-    { id: ID.v1, product_id: ID.prod1, sku: 'AL-001', barcode: '', name: 'Large', unit: 'pcs', selling_price: 1500, reorder_level: 5, is_active: true, products: { name: 'Silk Saree', category: 'Saree', is_active: true } },
-    { id: ID.v2, product_id: ID.prod2, sku: 'AL-002', barcode: '', name: 'Standard', unit: 'pcs', selling_price: 900, reorder_level: 5, is_active: true, products: { name: 'Cotton Kurti', category: 'Kurti', is_active: true } },
+    { id: ID.v1, product_id: ID.prod1, sku: 'AL-001', barcode: '', name: 'Large', unit: 'pcs', selling_price: 1500, reorder_level: 5, is_active: true, purchase_price: 700, mrp: 1800, wholesale_price: 1200, products: { name: 'Silk Saree', category: 'Saree', is_active: true, website_published: false } },
+    { id: ID.v2, product_id: ID.prod2, sku: 'AL-002', barcode: '', name: 'Standard', unit: 'pcs', selling_price: 900, reorder_level: 5, is_active: true, purchase_price: 450, products: { name: 'Cotton Kurti', category: 'Kurti', is_active: true, website_published: true } },
   ],
   parties: [{ id: ID.p1, name: 'Ram Traders', phone: '9800000000', kind: 'customer', is_active: true }],
 }) }));
@@ -78,10 +79,10 @@ function SaleEditor() {
 }
 const noOpenPeriodLabel = () => expect(screen.queryByText(/open period/i)).not.toBeInTheDocument();
 
-beforeEach(() => { acct.list = []; acct.tagged.mockClear(); acct.voucher.mockClear(); localStorage.clear(); auth.user = { email: 'vikky@example.com', user_metadata: { full_name: 'Vikky' } }; confirm.mockClear(); createPeriod.mockClear(); counter.mockClear(); sessionStorage.clear(); state.counter = true; state.vouchers = []; state.vatRegistered = false; state.vatRate = 0; state.periods = [{ id: ID.per, name: 'FY test', status: 'open', start_date: '2020-01-01', end_date: '2099-12-31' }]; });
+beforeEach(() => { permissionState.purchasePrice = true; acct.list = []; acct.tagged.mockClear(); acct.voucher.mockClear(); localStorage.clear(); auth.user = { email: 'vikky@example.com', user_metadata: { full_name: 'Vikky' } }; confirm.mockClear(); createPeriod.mockClear(); counter.mockClear(); sessionStorage.clear(); state.counter = true; state.vouchers = []; state.vatRegistered = false; state.vatRate = 0; state.periods = [{ id: ID.per, name: 'FY test', status: 'open', start_date: '2020-01-01', end_date: '2099-12-31' }]; });
 
 describe('Mobile products catalogue', () => {
-  it('renders product cards with branch stock and keeps purchase price permission-gated', async () => {
+  it('renders product cards with branch stock and publication state', async () => {
     mount(<Products />, '/products');
     const catalogue = await screen.findByLabelText('Products catalogue');
     const heading = within(catalogue).getByRole('heading', { name: 'Silk Saree' });
@@ -94,6 +95,16 @@ describe('Mobile products catalogue', () => {
     expect(within(saree).getByText('3')).toBeInTheDocument();
     expect(within(saree).getByText('Low-stock threshold')).toBeInTheDocument();
     expect(within(saree).getByText('Unpublished')).toBeInTheDocument();
+  });
+
+  it('hides purchase price when the existing permission is absent', async () => {
+    permissionState.purchasePrice = false;
+    mount(<Products />, '/products');
+    const catalogue = await screen.findByLabelText('Products catalogue');
+    const heading = within(catalogue).getByRole('heading', { name: 'Silk Saree' });
+    const card = heading.closest('article');
+    if (!card) throw new Error('Silk Saree mobile product card was not rendered');
+    expect(within(card).queryByText('Purchase price')).not.toBeInTheDocument();
   });
 });
 
