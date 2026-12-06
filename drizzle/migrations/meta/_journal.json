@@ -785,6 +785,13 @@
       "when": 1796554100000,
       "tag": "0205_vehicle_trip_odometer_details",
       "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1796554200000,
+      "tag": "0206_vehicle_service_schedule_change_approval",
+      "breakpoints": true
     }
   ]
 }

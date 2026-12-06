@@ -52,8 +52,18 @@ BEGIN
   ASSERT NOT has_table_privilege('authenticated','public.record_change_executions','INSERT'),
     'Execution evidence is written only through domain adapters';
 
-  ASSERT (SELECT count(*) FROM public.record_change_action_registry WHERE scope_kind='business' AND domain_code='vehicles' AND is_active)=4,
-    'Only the four explicitly supported vehicle/driver actions are active';
+  ASSERT (SELECT count(*) FROM public.record_change_action_registry WHERE scope_kind='business' AND domain_code='vehicles' AND is_active)=6,
+    'Only the four vehicle/driver and two service-schedule approval actions are active';
+  ASSERT to_regprocedure('public.request_vehicle_service_schedule_change(uuid,uuid,text,jsonb,text,text)') IS NOT NULL,
+    'Service reminder approval request adapter exists';
+  ASSERT to_regprocedure('public.execute_vehicle_service_schedule_change(uuid,text)') IS NOT NULL,
+    'Service reminder approved execution adapter exists';
+  ASSERT to_regprocedure('public.list_vehicle_service_schedule_change_requests(uuid)') IS NOT NULL,
+    'Service reminder approval queue reader exists';
+  ASSERT NOT has_table_privilege('authenticated','public.vehicle_service_schedules','UPDATE'),
+    'Service reminder updates remain restricted to the approved executor';
+  ASSERT NOT has_table_privilege('authenticated','public.vehicle_service_schedules','DELETE'),
+    'Service reminder history cannot be hard deleted';
 END
 $test$;
 ROLLBACK;
