@@ -49,6 +49,11 @@ BEGIN
   ) VALUES(b,br,vehicle_id,'Engine oil','2026-11-01',1000,'2027-02-01',5000,90,4000,'Original',owner_id)
   RETURNING id,updated_at::text INTO schedule_id,before_version;
 
+  ASSERT (SELECT is_active FROM public.record_change_action_registry
+    WHERE scope_kind='business' AND domain_code='vehicles'
+      AND action_code='vehicle_service_schedule_edit'),
+    'Edit action is registered and active only with its adapter';
+
   SET LOCAL ROLE authenticated;
   ASSERT auth.uid()=owner_id,'Owner JWT identity is active';
   ASSERT has_table_privilege('authenticated','public.vehicle_service_schedules','SELECT'),
@@ -59,10 +64,6 @@ BEGIN
     'Direct update remains revoked';
   ASSERT NOT has_table_privilege('authenticated','public.vehicle_service_schedules','DELETE'),
     'Direct delete remains revoked';
-  ASSERT (SELECT is_active FROM public.record_change_action_registry
-    WHERE scope_kind='business' AND domain_code='vehicles'
-      AND action_code='vehicle_service_schedule_edit'),
-    'Edit action is registered and active only with its adapter';
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
   ASSERT auth.uid()=requester_id,'Requester JWT identity is active';
