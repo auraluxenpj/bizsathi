@@ -771,6 +771,13 @@
       "when": 1796553900000,
       "tag": "0203_party_record_change_approval_enforcement",
       "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1796554000000,
+      "tag": "0204_quotation_record_change_approval_enforcement",
+      "breakpoints": true
     }
   ]
 }
