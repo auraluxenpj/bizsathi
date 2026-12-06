@@ -20,6 +20,18 @@ type Item = {
 
 const groups: { title: string; description: string; items: Item[] }[] = [
   {
+    title: 'Transactions & Financial Reports',
+    description: 'Review the combined register, daily cash movement, returns and financial position.',
+    items: [
+      { label: 'Profit and Loss Report', description: 'Shows profit only when stock costing and expense evidence reconcile; otherwise the report explains what is missing.', icon: BarChart3, view: 'profit' },
+      { label: 'All Transactions Report', description: 'Combined list of confirmed sales, purchases, returns and recorded payments.', icon: Banknote, to: '/transactions' },
+      { label: 'Day Book Report', description: 'Daily sales, purchases, returns, payments, other income and posted expenses.', icon: CalendarDays, view: 'daybook' },
+      { label: 'Purchase Report', description: 'Confirmed supplier bills, with purchase returns shown as deductions.', icon: ShoppingBag, view: 'purchases' },
+      { label: 'Purchase Return Report', description: 'Only confirmed purchase-return documents for the selected dates and branch.', icon: Receipt, view: 'purchase_returns' },
+      { label: 'Sales Return Report', description: 'Only confirmed sales-return documents for the selected dates and branch.', icon: Receipt, view: 'sales_returns' },
+    ],
+  },
+  {
     title: 'Sales & Purchases',
     description: 'See what was sold, bought, returned and collected each day.',
     items: [
@@ -29,7 +41,6 @@ const groups: { title: string; description: string; items: Item[] }[] = [
       { label: 'Income & Expense Summary', description: 'Category-wise income and expenses with transaction counts.', icon: Wallet, view: 'income_expense' },
       { label: 'Tax Purchase Report', description: 'Supplier bills, purchase returns and recorded input tax.', icon: Receipt, view: 'purchase_tax' },
       { label: 'Day Book · Daily Activity', description: 'A day-by-day list of bills, money received, money paid and expenses.', icon: CalendarDays, view: 'daybook' },
-      { label: 'All Transactions', description: 'Browse the complete transaction register.', icon: Banknote, to: '/transactions' },
       { label: 'Business Profit', description: 'Shows profit only after stock costs and expenses are verified. No estimated profit is shown.', icon: BarChart3, view: 'profit' },
     ],
   },

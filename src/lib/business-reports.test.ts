@@ -186,4 +186,19 @@ describe('Karobar reports',()=>{
   ]);
   expect(reportSummary(result.rows,'income_expense')).toEqual({'Total income':'210.00','Total expenses':'175.00','Net operating result':'35.00','Transactions':'6'});
  });
+ it('dedicated return reports isolate confirmed sales returns and purchase returns',()=>{
+  const documents=[
+   doc('sale','u','sale',null,'100'),
+   doc('sale-return','u','sale_return','sale','20'),
+   doc('purchase','u','purchase',null,'80'),
+   doc('purchase-return','u','purchase_return','purchase','15'),
+  ];
+  const sales=buildBusinessReport({...s,documents},{...f,view:'sales_returns'});
+  const purchases=buildBusinessReport({...s,documents},{...f,view:'purchase_returns'});
+  expect(sales.rows.map(row=>row.Reference)).toEqual(['sale-return']);
+  expect(sales.rows[0]).toMatchObject({Kind:'sale_return',Total:'-20.00'});
+  expect(purchases.rows.map(row=>row.Reference)).toEqual(['purchase-return']);
+  expect(purchases.rows[0]).toMatchObject({Kind:'purchase_return',Total:'-15.00'});
+ });
+
 });
