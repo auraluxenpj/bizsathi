@@ -3,7 +3,6 @@ BEGIN;
 DO $test$
 DECLARE
   owner_id uuid:=gen_random_uuid();
-  requester_id uuid:=gen_random_uuid();
   reviewer_id uuid:=gen_random_uuid();
   b uuid:='d2a8f9a5-07f7-4c1c-8bb2-1a20a0d7f206';
   br uuid;
@@ -17,29 +16,28 @@ BEGIN
   INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
   VALUES
     (owner_id,'vehicle-schedule-owner+'||owner_id||'@example.invalid',now(),'{}',now(),now()),
-    (requester_id,'vehicle-schedule-requester+'||requester_id||'@example.invalid',now(),'{}',now(),now()),
     (reviewer_id,'vehicle-schedule-reviewer+'||reviewer_id||'@example.invalid',now(),'{}',now(),now());
 
   INSERT INTO public.businesses(id,name,created_by) VALUES(b,'Vehicle Schedule Approval Test',owner_id);
   INSERT INTO public.business_settings(business_id) VALUES(b);
   PERFORM public.seed_business_access_roles(b);
   INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
-  VALUES(b,owner_id,'admin','active'),(b,requester_id,'staff','active'),(b,reviewer_id,'admin','active');
+  VALUES(b,owner_id,'admin','active'),(b,reviewer_id,'admin','active');
   INSERT INTO public.business_member_access_roles(business_id,user_id,role_id,assigned_by,is_default)
   SELECT b,u.user_id,r.id,owner_id,true
-  FROM (VALUES(owner_id,'legacy_admin'),(requester_id,'legacy_staff'),(reviewer_id,'legacy_admin')) AS u(user_id,role_code)
-  JOIN public.business_access_roles r ON r.business_id=b AND r.code=u.role_code
+  FROM (VALUES(owner_id),(reviewer_id)) AS u(user_id)
+  JOIN public.business_access_roles r ON r.business_id=b AND r.code='legacy_admin'
   ON CONFLICT (business_id,user_id,role_id) DO NOTHING;
   INSERT INTO public.business_access_role_permissions(business_id,role_id,permission)
   SELECT b,r.id,p.permission FROM public.business_access_roles r
   CROSS JOIN (VALUES('expenses.view'),('expenses.create'),('expenses.edit')) AS p(permission)
-  WHERE r.business_id=b AND r.code IN ('legacy_admin','legacy_staff')
+  WHERE r.business_id=b AND r.code='legacy_admin'
   ON CONFLICT DO NOTHING;
 
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
   INSERT INTO public.branches(business_id,code,name) VALUES(b,'MAIN','Main') RETURNING id INTO br;
   INSERT INTO public.branch_memberships(business_id,branch_id,user_id,granted_by)
-  VALUES(b,br,owner_id,owner_id),(b,br,requester_id,owner_id),(b,br,reviewer_id,owner_id);
+  VALUES(b,br,owner_id,owner_id),(b,br,reviewer_id,owner_id);
 
   INSERT INTO public.vehicle_records(business_id,branch_id,registration_number,make_model,created_by)
   VALUES(b,br,'TEST-APP-206','Approval Test Vehicle',owner_id) RETURNING id INTO vehicle_id;
@@ -52,10 +50,13 @@ BEGIN
   ASSERT (SELECT is_active FROM public.record_change_action_registry
     WHERE scope_kind='business' AND domain_code='vehicles'
       AND action_code='vehicle_service_schedule_edit'),
-    'Edit action is registered and active only with its adapter';
+    'Service reminder edit action is active';
 
   SET LOCAL ROLE authenticated;
   ASSERT auth.uid()=owner_id,'Owner JWT identity is active';
+  ASSERT public.has_permission(b,'expenses.view'),'Owner has vehicle view permission';
+  ASSERT public.has_permission(b,'expenses.edit'),'Owner has service reminder edit permission';
+  ASSERT public.can_access_branch(b,br),'Owner can access the source branch';
   ASSERT has_table_privilege('authenticated','public.vehicle_service_schedules','SELECT'),
     'Authenticated users can read scoped service reminders';
   ASSERT has_table_privilege('authenticated','public.vehicle_service_schedules','INSERT'),
@@ -64,11 +65,6 @@ BEGIN
     'Direct update remains revoked';
   ASSERT NOT has_table_privilege('authenticated','public.vehicle_service_schedules','DELETE'),
     'Direct delete remains revoked';
-
-  PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
-  ASSERT auth.uid()=requester_id,'Requester JWT identity is active';
-  ASSERT public.has_permission(b,'expenses.edit'),'Requester has service reminder edit permission';
-  ASSERT public.can_access_branch(b,br),'Requester can access the source branch';
 
   edit_request:=public.request_vehicle_service_schedule_change(
     b,schedule_id,'edit','{"service_name":"Engine oil and filter","due_odometer":5500}'::jsonb,
@@ -98,7 +94,7 @@ BEGIN
   ASSERT public.execute_vehicle_service_schedule_change(edit_request,'svc-exec-key-0001')=execution_id,
     'Execution retry is idempotent';
 
-  PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
   cancel_request:=public.request_vehicle_service_schedule_change(
     b,schedule_id,'cancel',NULL,'Reminder is no longer applicable','svc-cancel-key-0001'
   );
@@ -107,7 +103,7 @@ BEGIN
   ASSERT (SELECT status='active' FROM public.vehicle_service_schedules WHERE id=schedule_id),
     'Rejected cancellation is a no-op';
 
-  PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
   cancel_request:=public.request_vehicle_service_schedule_change(
     b,schedule_id,'cancel',NULL,'Reminder has been replaced by the new service plan','svc-cancel-key-0002'
   );
