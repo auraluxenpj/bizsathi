@@ -941,7 +941,7 @@
     border-radius: 10px !important;
     background: #008f68 !important;
     color: #fff !important;
-    font-family: Georgia, "Times New Roman", serif !important;
+    font-family: inherit !important;
     font-size: .9rem !important;
     font-weight: 700 !important;
   }
