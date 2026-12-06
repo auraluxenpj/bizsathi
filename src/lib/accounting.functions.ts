@@ -50,6 +50,7 @@ export const getAccountingReport=createServerFn({method:'GET'}).middleware([requ
   categories=[...new Set(categories)].sort((a,b)=>a.localeCompare(b));
  }
  const report=buildBusinessReport(snapshot,data,docLines,itemCosts,data.view==='itemlist'?itemListCanViewCosts:canViewCosts,costEvents,catalogueVariants);let availableRows=report.hasRecords?report.rows:[];
+ if(data.view==='discounts'&&data.search?.trim()){const term=data.search.trim().toLocaleLowerCase();availableRows=availableRows.filter(row=>String(row['Party Name']??'').toLocaleLowerCase().includes(term));}
  if((data.view==='sales'||data.view==='purchases'||data.view==='purchase_tax')&&availableRows.length){const pans=new Map<string,string>();for(let o=0;;o+=1000){const r=await context.supabase.from('parties').select('id,pan_vat_number').eq('business_id',data.businessId).order('id').range(o,o+999);if(r.error)break;for(const p of r.data??[])if(p.pan_vat_number)pans.set(p.id,String(p.pan_vat_number));if((r.data?.length??0)<1000)break;}
   const partyOf=new Map(snapshot.documents.map(d=>[d.id,d.party_id]));
   availableRows=availableRows.map(row=>{const id=row['Source ID'];const pid=id?partyOf.get(String(id)):null;const out:typeof row={};for(const [k,v] of Object.entries(row)){out[k]=v;if(k==='Party')out['PAN/VAT No.']=pid?pans.get(pid)??'':'';}return out;});}const summary={...('summary' in report?(report.summary??{}):{}),...reportSummary(availableRows,data.view)};
