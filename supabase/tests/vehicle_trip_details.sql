@@ -57,6 +57,17 @@ BEGIN
     WHERE v.id=vehicle_id AND v.current_odometer=1120
   ), 'Trip end odometer advances the existing monotonic vehicle odometer roll-up';
 
+  INSERT INTO public.vehicle_activity_logs(
+    business_id,vehicle_id,activity_type,activity_date,odometer,amount,created_by
+  ) VALUES(b,vehicle_id,'trip',current_date,1100,0,owner_id);
+  ASSERT EXISTS(
+    SELECT 1 FROM public.vehicle_activity_logs l
+    WHERE l.vehicle_id=vehicle_id AND l.activity_type='trip'
+      AND l.odometer=1100 AND l.trip_distance_km IS NULL
+  ), 'Legacy trip logs without structured details remain valid';
+  ASSERT (SELECT current_odometer=1120 FROM public.vehicle_records WHERE id=vehicle_id),
+    'Historical lower trip odometer does not move the master reading backwards';
+
   denied:=false;
   BEGIN
     INSERT INTO public.vehicle_activity_logs(
