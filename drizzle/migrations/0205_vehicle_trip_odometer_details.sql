@@ -6,7 +6,9 @@ ALTER TABLE public.vehicle_activity_logs
   ADD COLUMN trip_end_odometer numeric(12,1) CHECK (trip_end_odometer >= 0),
   ADD COLUMN trip_origin text,
   ADD COLUMN trip_destination text,
-  ADD COLUMN trip_purpose text,
+  ADD COLUMN trip_purpose text;
+
+ALTER TABLE public.vehicle_activity_logs
   ADD COLUMN trip_distance_km numeric(12,1)
     GENERATED ALWAYS AS (
       CASE
