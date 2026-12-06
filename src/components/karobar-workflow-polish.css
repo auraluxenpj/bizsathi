@@ -4095,3 +4095,199 @@
 @media (prefers-reduced-motion: reduce) {
   .app-workspace .inventory-shell .inventory-tab { transition: none; }
 }
+
+
+/* Release 63: customer and supplier workspace presentation.
+   Scoped to existing party/contact screens; no balance or posting logic changes. */
+.app-workspace .parties-workspace,
+.app-workspace .inventory-shell:has(.party-workspace-toolbar) {
+  color: #242129;
+}
+.app-workspace .parties-header {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #EEEAF0;
+}
+.app-workspace .parties-header h1 {
+  color: #242129;
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+.app-workspace .parties-header button,
+.app-workspace .party-workspace-toolbar button {
+  border-radius: 10px;
+}
+.app-workspace .parties-balance-grid { gap: .85rem; }
+.app-workspace .party-balance-card {
+  min-width: 0;
+  border: 1px solid #DDEFE7;
+  border-radius: 14px;
+  background: #F3FBF7 !important;
+  color: #242129;
+  box-shadow: 0 2px 8px rgb(36 33 41 / 3%);
+}
+.app-workspace .party-balance-give {
+  border-color: #EEEAF0;
+  background: #FBF9FB !important;
+}
+.app-workspace .party-balance-card > p:last-child {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.app-workspace .party-toolbar,
+.app-workspace .party-search-toolbar {
+  align-items: center;
+  gap: .65rem;
+}
+.app-workspace .party-tabs {
+  min-height: 2.65rem;
+  padding: .2rem;
+  border-color: #EEEAF0;
+  background: #FBF9FB;
+}
+.app-workspace .party-tabs button {
+  min-height: 2.2rem;
+  border-radius: 8px;
+  padding-inline: .85rem;
+  transition: background-color .14s ease, color .14s ease;
+}
+.app-workspace .party-tabs button[aria-pressed="true"] {
+  background: #00B382 !important;
+  color: #FFFFFF !important;
+}
+.app-workspace .parties-list,
+.app-workspace .party-contact-list,
+.app-workspace .party-ledger-table {
+  overflow: hidden;
+  border-color: #EEEAF0;
+  border-radius: 14px;
+  background: #FFFFFF;
+  box-shadow: 0 2px 8px rgb(36 33 41 / 3%);
+}
+.app-workspace .parties-list > li + li,
+.app-workspace .party-contact-row {
+  border-color: #EEEAF0;
+}
+.app-workspace .parties-list > li > button {
+  min-height: 4.5rem;
+  transition: background-color .14s ease;
+}
+.app-workspace .parties-list > li > button:hover,
+.app-workspace .party-contact-row:hover {
+  background: #F3FBF7;
+}
+.app-workspace .party-workspace-toolbar {
+  padding-block: 1.1rem;
+  border-bottom: 1px solid #EEEAF0;
+}
+.app-workspace .party-workspace-toolbar .party-type-switch {
+  padding: .2rem;
+  border: 1px solid #EEEAF0;
+  border-radius: 10px;
+  background: #FBF9FB;
+}
+.app-workspace .party-workspace-toolbar .party-type-switch button[aria-pressed="true"],
+.app-workspace .party-workspace-toolbar .party-type-switch button[data-state="on"] {
+  background: #E4F7EF;
+  color: #087D59;
+}
+.app-workspace .party-contact-list {
+  border-top: 1px solid #EEEAF0;
+  border-bottom: 1px solid #EEEAF0;
+  padding-inline: 1rem;
+}
+.app-workspace .party-contact-row {
+  align-items: center;
+  padding-block: 1rem;
+  border-bottom: 1px solid #EEEAF0;
+  transition: background-color .14s ease;
+}
+.app-workspace .party-contact-row:last-child { border-bottom: 0; }
+.app-workspace .party-contact-row h2 {
+  color: #302B34;
+  font-weight: 650;
+}
+.app-workspace .party-detail-summary {
+  border-color: #EEEAF0;
+  border-radius: 14px;
+  background: #FFFFFF;
+}
+.app-workspace .party-credit-section {
+  border-color: #EEEAF0;
+}
+.app-workspace .party-ledger-table table { border-collapse: separate; border-spacing: 0; }
+.app-workspace .party-ledger-table thead { background: #F5F3F5; }
+.app-workspace .party-ledger-table th {
+  color: #6F6A73;
+  font-size: .72rem;
+  font-weight: 650;
+  letter-spacing: .015em;
+  white-space: nowrap;
+}
+.app-workspace .party-ledger-table tbody tr { border-color: #EEEAF0; }
+.app-workspace .party-ledger-table tbody tr:hover { background: #F3FBF7; }
+.app-workspace .parties-workspace :where(button, input, select, a):focus-visible,
+.app-workspace .inventory-shell:has(.party-workspace-toolbar) :where(button, input, select, a):focus-visible {
+  outline: 2px solid #36C39C;
+  outline-offset: 2px;
+}
+.dark .app-workspace .parties-header { border-color: #39343D; }
+.dark .app-workspace .parties-header h1,
+.dark .app-workspace .party-contact-row h2 { color: #F2EFF3; }
+.dark .app-workspace .party-balance-card {
+  border-color: #315B49;
+  background: #203C34 !important;
+  color: #F2EFF3;
+}
+.dark .app-workspace .party-balance-give {
+  border-color: #39343D;
+  background: #29252E !important;
+}
+.dark .app-workspace .party-tabs,
+.dark .app-workspace .party-workspace-toolbar .party-type-switch {
+  border-color: #39343D;
+  background: #211E25;
+}
+.dark .app-workspace .party-tabs button[aria-pressed="true"] {
+  background: #276E55 !important;
+  color: #FFFFFF !important;
+}
+.dark .app-workspace .parties-list,
+.dark .app-workspace .party-contact-list,
+.dark .app-workspace .party-ledger-table,
+.dark .app-workspace .party-detail-summary {
+  border-color: #39343D;
+  background: #211E25;
+  color: #F2EFF3;
+}
+.dark .app-workspace .parties-list > li + li,
+.dark .app-workspace .party-contact-row,
+.dark .app-workspace .party-workspace-toolbar,
+.dark .app-workspace .party-credit-section { border-color: #39343D; }
+.dark .app-workspace .parties-list > li > button:hover,
+.dark .app-workspace .party-contact-row:hover,
+.dark .app-workspace .party-ledger-table tbody tr:hover { background: #252F2A; }
+.dark .app-workspace .party-ledger-table thead { background: #29252E; }
+.dark .app-workspace .party-ledger-table th { color: #B7B0BA; }
+@media (max-width: 640px) {
+  .app-workspace .parties-header { align-items: flex-start; }
+  .app-workspace .parties-header > div { width: 100%; }
+  .app-workspace .parties-header > div button { flex: 1 1 auto; }
+  .app-workspace .parties-balance-grid { gap: .6rem; }
+  .app-workspace .party-balance-card { padding: .85rem; }
+  .app-workspace .party-toolbar { align-items: stretch; }
+  .app-workspace .party-tabs { width: 100%; justify-content: space-between; }
+  .app-workspace .party-tabs button { flex: 1 1 0; padding-inline: .35rem; }
+  .app-workspace .party-workspace-toolbar { align-items: stretch; }
+  .app-workspace .party-type-switch { width: 100%; }
+  .app-workspace .party-type-switch button { flex: 1 1 0; }
+  .app-workspace .party-toolbar-actions { width: 100%; }
+  .app-workspace .party-toolbar-actions button { flex: 1 1 auto; }
+  .app-workspace .party-contact-list { padding-inline: .65rem; }
+  .app-workspace .party-contact-row { grid-template-columns: minmax(0,1fr) auto; }
+  .app-workspace .party-contact-row > div:nth-child(2) { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-workspace .party-tabs button,
+  .app-workspace .parties-list > li > button,
+  .app-workspace .party-contact-row { transition: none; }
+}
