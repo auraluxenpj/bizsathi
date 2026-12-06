@@ -54,6 +54,7 @@ import { CashCounters } from '@/components/cash-counters';
 import { VoucherWorkspace } from '@/components/voucher-workspace';
 import { useCommerce } from '@/components/commerce-workspace';
 import { Pos } from '@/components/pos';
+import { Products } from '@/components/products';
 
 function mount(ui: ReactNode, url = '/') {
   const root = createRootRoute({ component: () => <>{ui}</> });
@@ -78,6 +79,21 @@ function SaleEditor() {
 const noOpenPeriodLabel = () => expect(screen.queryByText(/open period/i)).not.toBeInTheDocument();
 
 beforeEach(() => { acct.list = []; acct.tagged.mockClear(); acct.voucher.mockClear(); localStorage.clear(); auth.user = { email: 'vikky@example.com', user_metadata: { full_name: 'Vikky' } }; confirm.mockClear(); createPeriod.mockClear(); counter.mockClear(); sessionStorage.clear(); state.counter = true; state.vouchers = []; state.vatRegistered = false; state.vatRate = 0; state.periods = [{ id: ID.per, name: 'FY test', status: 'open', start_date: '2020-01-01', end_date: '2099-12-31' }]; });
+
+describe('Mobile products catalogue', () => {
+  it('renders product cards with branch stock and keeps purchase price permission-gated', async () => {
+    mount(<Products />, '/products');
+    const catalogue = await screen.findByLabelText('Products catalogue');
+    const saree = within(catalogue).getByRole('article');
+    expect(within(saree).getByRole('heading', { name: 'Silk Saree' })).toBeInTheDocument();
+    expect(within(saree).getByText('SKU: AL-001')).toBeInTheDocument();
+    expect(within(saree).getByText('NPR 1500.00')).toBeInTheDocument();
+    expect(within(saree).getByText('Stock on hand · pcs')).toBeInTheDocument();
+    expect(within(saree).getByText('3')).toBeInTheDocument();
+    expect(within(saree).getByText('Low-stock threshold')).toBeInTheDocument();
+    expect(within(saree).getByText('Unpublished')).toBeInTheDocument();
+  });
+});
 
 describe('Dashboard', () => {
   it('shows the Karobar-style cards, chart and quick actions', async () => {
