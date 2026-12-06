@@ -57,8 +57,33 @@ export const requestPartyRecordChange = createServerFn({ method: 'POST' })
       _business_id: data.businessId, _party_id: data.partyId, _operation: data.operation,
       _proposed: (data.proposed ?? null) as Json, _reason: data.reason, _idempotency_key: data.idempotencyKey,
     });
+    if (error?.message === 'Party approval action is not active') {
+      // Safe zero-downtime rollout: before migration 0203, preserve the existing
+      // permission-checked edit path. Once the action is active, this branch is
+      // unreachable; after the database guard is installed, direct writes fail closed.
+      const { data: party, error: partyError } = await context.supabase.from('parties')
+        .select('kind').eq('business_id', data.businessId).eq('id', data.partyId).maybeSingle();
+      if (partyError || !party) throw new Error('Contact record could not be verified for the temporary rollout path.');
+      const area = party.kind === 'customer' ? 'customers' : party.kind === 'supplier' ? 'suppliers' : null;
+      if (!area) throw new Error('Unsupported contact type.');
+      if (data.operation === 'delete') {
+        const permission = rpc(context.supabase);
+        const [edit, remove] = await Promise.all([
+          permission('has_permission', { _business: data.businessId, _perm: `${area}.edit` }),
+          permission('has_permission', { _business: data.businessId, _perm: `${area}.delete` }),
+        ]);
+        if (edit.error || remove.error || !edit.data || !remove.data) {
+          throw new Error('Contact deactivation requires both edit and delete permission.');
+        }
+      }
+      const legacyUpdate = data.operation === 'delete' ? { is_active: false } : data.proposed;
+      const { data: updated, error: updateError } = await context.supabase.from('parties')
+        .update(legacyUpdate!).eq('business_id', data.businessId).eq('id', data.partyId).select('id').maybeSingle();
+      if (updateError || !updated) throw new Error(updateError?.message ?? 'Contact could not be updated.');
+      return { status: 'legacy_saved' as const };
+    }
     if (error || typeof requestId !== 'string') throw new Error(error?.message ?? 'Contact approval request could not be created.');
-    return { requestId };
+    return { status: 'requested' as const, requestId };
   });
 
 export const listPartyRecordChangeRequests = createServerFn({ method: 'GET' })
