@@ -1643,6 +1643,61 @@
 }
 
 
+
+
+/* Release 68: strengthen the read-only physical count review hierarchy. */
+.app-workspace .physical-count-heading { align-items: center; gap: .85rem; }
+.app-workspace .physical-count-metric {
+  min-width: 0;
+  border: 1px solid #EEEAF0;
+  border-radius: 9px;
+  background: #F8F7F8;
+  padding: .85rem .95rem;
+}
+.app-workspace .physical-count-metric p:first-child { color: #77717B; font-size: .72rem; }
+.app-workspace .physical-count-metric p:last-child { color: #29252E; font-size: 1.4rem; font-weight: 650; }
+.app-workspace .physical-count-status {
+  align-items: flex-start;
+  border-color: #DDEBE5;
+  border-radius: 8px;
+  background: #F5FAF7;
+  color: #3F6656;
+  line-height: 1.5;
+}
+.app-workspace .physical-count-table {
+  overflow: hidden;
+  border: 1px solid #EEEAF0;
+  border-radius: 9px;
+  background: #FFFFFF;
+}
+.app-workspace .physical-count-table table { border-collapse: separate; border-spacing: 0; }
+.app-workspace .physical-count-table thead { background: #FBF9FB; }
+.app-workspace .physical-count-table th {
+  padding: .7rem .8rem;
+  color: #6F6A73;
+  font-size: .72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.app-workspace .physical-count-table td {
+  padding: .7rem .8rem;
+  border-color: #F0EDF1;
+  color: #39343D;
+  font-size: .8rem;
+}
+.dark .app-workspace .physical-count-metric,
+.dark .app-workspace .physical-count-table { border-color: #39343D; background: #29252E; }
+.dark .app-workspace .physical-count-metric p:last-child { color: #F2EFF3; }
+.dark .app-workspace .physical-count-metric p:first-child { color: #B7B0BA; }
+.dark .app-workspace .physical-count-status { border-color: #365346; background: #202D27; color: #E8E3E9; }
+.dark .app-workspace .physical-count-table thead { background: #29252E; }
+.dark .app-workspace .physical-count-table th { color: #B7B0BA; }
+.dark .app-workspace .physical-count-table td { border-color: #39343D; color: #E8E3E9; }
+@media (max-width: 639px) {
+  .app-workspace .physical-count-heading { align-items: flex-start; }
+  .app-workspace .physical-count-metric { padding: .8rem; }
+}
+
 /* Purchase/stock reconciliation: compact read-only audit presentation.
    Purchase, receipt, return, movement matching and all quantities remain unchanged. */
 .app-workspace .purchase-stock-heading h2 { color: #29252E; font-size: 1.1rem; font-weight: 650; }
