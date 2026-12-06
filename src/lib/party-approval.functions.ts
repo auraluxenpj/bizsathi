@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import type { Json } from '@/integrations/supabase/types';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { tenantInput } from './business-schemas';
 
@@ -45,7 +46,7 @@ export type PartyApprovalRow = {
   execution_id: string | null; execution_outcome: 'executed' | 'failed' | 'stale' | 'blocked' | null; executed_at: string | null;
 };
 
-function rpc(client: Parameters<Parameters<typeof createServerFn>[0]['handler']>[0]['context']['supabase']) {
+function rpc(client: SupabaseClient) {
   return client.rpc as unknown as ApprovalRpc;
 }
 
