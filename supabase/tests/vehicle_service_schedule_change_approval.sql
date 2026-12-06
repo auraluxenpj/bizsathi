@@ -22,11 +22,9 @@ BEGIN
   INSERT INTO public.business_settings(business_id) VALUES(b);
   PERFORM public.seed_business_access_roles(b);
   INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
-  VALUES(b,requester_id,'admin','active'),(b,reviewer_id,'admin','active');
+  VALUES(b,requester_id,'admin','active');
   INSERT INTO public.business_member_access_roles(business_id,user_id,role_id,assigned_by,is_default)
-  SELECT b,u.user_id,r.id,requester_id,true
-  FROM (VALUES(requester_id),(reviewer_id)) u(user_id)
-  CROSS JOIN public.business_access_roles r
+  SELECT b,requester_id,r.id,requester_id,true FROM public.business_access_roles r
   WHERE r.business_id=b AND r.code='legacy_admin'
   ON CONFLICT (business_id,user_id,role_id) DO NOTHING;
   INSERT INTO public.business_access_role_permissions(business_id,role_id,permission)
@@ -37,7 +35,7 @@ BEGIN
   PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
   INSERT INTO public.branches(business_id,code,name) VALUES(b,'MAIN','Main') RETURNING id INTO br;
   INSERT INTO public.branch_memberships(business_id,branch_id,user_id,granted_by)
-  VALUES(b,br,requester_id,requester_id),(b,br,reviewer_id,requester_id);
+  VALUES(b,br,requester_id,requester_id);
   SET LOCAL ROLE authenticated;
   INSERT INTO public.vehicle_records(business_id,branch_id,registration_number,make_model,created_by)
   VALUES(b,br,'TEST-APP-206','Approval Test Vehicle',requester_id) RETURNING id INTO vehicle_id;
@@ -76,7 +74,17 @@ BEGIN
     NULL;
   END;
 
+  RESET ROLE;
+  INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
+  VALUES(b,reviewer_id,'admin','active');
+  INSERT INTO public.business_member_access_roles(business_id,user_id,role_id,assigned_by,is_default)
+  SELECT b,reviewer_id,r.id,requester_id,true FROM public.business_access_roles r
+  WHERE r.business_id=b AND r.code='legacy_admin'
+  ON CONFLICT (business_id,user_id,role_id) DO NOTHING;
+  INSERT INTO public.branch_memberships(business_id,branch_id,user_id,granted_by)
+  VALUES(b,br,reviewer_id,requester_id);
   PERFORM set_config('request.jwt.claims',json_build_object('sub',reviewer_id,'role','authenticated')::text,true);
+  SET LOCAL ROLE authenticated;
   decision_id:=public.decide_record_change_request(edit_request,'approved','Verified against workshop receipt');
   execution_id:=public.execute_vehicle_service_schedule_change(edit_request,'svc-exec-key-0001');
   ASSERT (SELECT service_name='Engine oil and filter' AND due_odometer=5500
