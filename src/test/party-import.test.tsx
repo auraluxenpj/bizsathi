@@ -27,6 +27,12 @@ describe('PartyImport', () => {
     expect(await screen.findByText('2 suppliers imported.')).toBeInTheDocument();
     expect(done).toHaveBeenCalled();
   });
+  it('explains when the preview is shortened while keeping the full import count', async () => {
+    mount(<PartyImport businessId={biz} kind="customer" existing={[]} onDone={() => {}} />);
+    fireEvent.change(screen.getByLabelText('Party CSV file'), { target: { files: [file('name\nA\nB\nC\nD\nE\nF\nG')] } });
+    expect(await screen.findByText('Showing 5 of 7. All 7 will be included when you import.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Import 7' })).toBeInTheDocument();
+  });
   it('shows a clear error for a file without names', async () => {
     mount(<PartyImport businessId={biz} kind="customer" existing={[]} onDone={() => {}} />);
     fireEvent.change(screen.getByLabelText('Party CSV file'), { target: { files: [file('phone\n1')] } });

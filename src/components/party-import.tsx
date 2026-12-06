@@ -44,6 +44,7 @@ export function PartyImport({ businessId, kind, existing, onDone }: Props) {
         <p className="font-medium">{preview.fresh.length} new {kind}{preview.fresh.length === 1 ? '' : 's'} ready to import</p>
         <p className="mt-1 text-muted-foreground">{preview.known} already exist · {preview.repeated} repeated in file · {preview.blank} without a name</p>
         {preview.fresh.slice(0, 5).map(r => <p key={partyKey(r)} className="mt-1 break-words">{r.name}{r.phone ? ` · ${r.phone}` : ''}</p>)}
+        {preview.fresh.length > 5 && <p className="mt-2 text-xs text-muted-foreground">Showing 5 of {preview.fresh.length}. All {preview.fresh.length} will be included when you import.</p>}
         <div className="mt-3 flex gap-2"><Button disabled={busy || !preview.fresh.length} onClick={run}>{busy ? `Importing ${done} of ${preview.fresh.length}…` : `Import ${preview.fresh.length}`}</Button><Button variant="ghost" disabled={busy} onClick={() => setPreview(null)}>Cancel</Button></div>
       </>}
       {message && <p role="status" className="mt-2">{message}</p>}
