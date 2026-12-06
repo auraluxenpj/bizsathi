@@ -19,8 +19,13 @@ const quotationChangeInput=z.object({request:quotationInput,reason:z.string().tr
 export const requestQuotationChange=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(quotationChangeInput).handler(async({data,context})=>{
  const rpc=context.supabase.rpc as unknown as (name:string,args:Record<string,unknown>)=>Promise<{data:unknown;error:{message:string}|null}>;
  const r=await rpc('request_quotation_record_change',{_business_id:data.request.businessId,_quotation_id:data.request.id,_proposed:data.request,_reason:data.reason,_idempotency_key:data.idempotencyKey});
+ if(r.error?.message==='Quotation approval action is not active or its mapping is invalid'){
+  const legacy=await rpc('save_quotation',{_request:data.request});
+  if(legacy.error||typeof legacy.data!=='string')throw new Error(legacy.error?.message??'Quotation could not be saved.');
+  return {status:'legacy_saved' as const,id:legacy.data};
+ }
  if(r.error||typeof r.data!=='string')throw new Error(r.error?.message??'Quotation approval request could not be created.');
- return {requestId:r.data};
+ return {status:'requested' as const,requestId:r.data};
 });
 export const convertQuotation=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({businessId:z.string().uuid(),id:z.string().uuid(),periodId:z.string().uuid(),date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/)})).handler(async({data,context})=>{const r=await context.supabase.rpc('convert_quotation',{_business:data.businessId,_id:data.id,_period:data.periodId,_date:data.date});if(r.error)throw new Error(r.error.message);return {id:r.data};});
 export const saveCreditLimit=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(creditInput).handler(async({data,context})=>{
