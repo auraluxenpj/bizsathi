@@ -27,3 +27,107 @@
   border-color: #39343D;
   background: #211E25;
 }
+
+
+/* Release 61: purchase workflow hierarchy and document-list polish.
+   Presentation only; purchase, receiving, stock and payment logic remain unchanged. */
+.app-workspace .purchase-documents-workspace .purchase-process-guide {
+  padding: 1.25rem;
+  border-color: #E6EDE9;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #FBFDFC 0%, #FFFFFF 72%);
+}
+.app-workspace .purchase-documents-workspace .purchase-process-heading h2 {
+  color: #242129;
+  font-size: 1rem;
+  letter-spacing: -.015em;
+}
+.app-workspace .purchase-documents-workspace .purchase-process-steps {
+  list-style: none;
+  padding: 0;
+}
+.app-workspace .purchase-documents-workspace .purchase-process-step {
+  position: relative;
+  min-height: 116px;
+  padding: 1rem;
+  border: 1px solid #E8EEE9;
+  border-radius: 11px;
+  background: #FFFFFF;
+}
+.app-workspace .purchase-documents-workspace .purchase-process-number {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: .7rem;
+  border-radius: 8px;
+  background: #E4F7EF;
+  color: #168C68;
+  font-size: .72rem;
+  font-weight: 700;
+}
+.app-workspace .purchase-documents-workspace .purchase-process-step > strong {
+  display: block;
+  color: #242129;
+  font-weight: 650;
+}
+.app-workspace .purchase-documents-workspace .purchase-process-note {
+  padding-top: .8rem;
+  border-top: 1px solid #E8EEE9;
+}
+.app-workspace .purchase-documents-workspace .purchase-document-list {
+  overflow: hidden;
+  border: 1px solid #EEEAF0;
+  border-radius: 12px;
+  background: #FFFFFF;
+}
+.app-workspace .purchase-documents-workspace .purchase-document-row {
+  min-height: 76px;
+  padding: .65rem .85rem;
+  border-color: #EEEAF0;
+  transition: background-color .15s ease;
+}
+.app-workspace .purchase-documents-workspace .purchase-document-row:hover {
+  background: #FAFCFB;
+}
+.app-workspace .purchase-documents-workspace .purchase-document-row > span:last-child {
+  padding-right: .4rem;
+  color: #168C68;
+  font-weight: 650;
+}
+.app-workspace .purchase-documents-workspace .purchase-document-row button {
+  min-height: 48px;
+}
+.dark .app-workspace .purchase-documents-workspace .purchase-process-guide {
+  border-color: #39343D;
+  background: #211E25;
+}
+.dark .app-workspace .purchase-documents-workspace .purchase-process-heading h2,
+.dark .app-workspace .purchase-documents-workspace .purchase-process-step > strong {
+  color: #F2EFF3;
+}
+.dark .app-workspace .purchase-documents-workspace .purchase-process-step,
+.dark .app-workspace .purchase-documents-workspace .purchase-document-list {
+  border-color: #39343D;
+  background: #211E25;
+}
+.dark .app-workspace .purchase-documents-workspace .purchase-process-number {
+  background: #244A3D;
+  color: #9AE1C1;
+}
+.dark .app-workspace .purchase-documents-workspace .purchase-process-note {
+  border-color: #39343D;
+}
+.dark .app-workspace .purchase-documents-workspace .purchase-document-row:hover {
+  background: #29252E;
+}
+@media (max-width: 639px) {
+  .app-workspace .purchase-documents-workspace .purchase-process-guide { padding: 1rem; }
+  .app-workspace .purchase-documents-workspace .purchase-process-step { min-height: 0; }
+  .app-workspace .purchase-documents-workspace .purchase-document-row {
+    align-items: center;
+    gap: .25rem;
+    padding: .55rem .35rem;
+  }
+}
