@@ -675,8 +675,8 @@
     border-color: #008f68 !important;
   }
   .pos-workspace .pos-topbar h1 {
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: 1.75rem !important;
+    font-family: inherit;
+    font-size: 1.25rem !important;
     font-weight: 700 !important;
     color: #fff !important;
   }
@@ -942,7 +942,7 @@
     background: #008f68 !important;
     color: #fff !important;
     font-family: Georgia, "Times New Roman", serif !important;
-    font-size: 1.15rem !important;
+    font-size: .9rem !important;
     font-weight: 700 !important;
   }
   .pos-workspace .pos-checkout-footer-app,
