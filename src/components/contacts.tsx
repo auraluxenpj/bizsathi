@@ -59,14 +59,18 @@ export function Contacts() {
   });
 
   const editMutation = useMutation({
-    mutationFn: () => requestChange({ data: {
-      businessId: w.businessId, partyId: id!, operation: 'edit',
-      proposed: {
-        name: draft.name, phone: draft.phone, email: draft.email,
-        address: draft.address, pan_vat_number: draft.pan_vat_number, category: draft.category,
-      },
-      reason, idempotencyKey: editRequestKey || (setEditRequestKey(crypto.randomUUID()), editRequestKey),
-    } }),
+    mutationFn: () => {
+      const idempotencyKey = editRequestKey || crypto.randomUUID();
+      if (!editRequestKey) setEditRequestKey(idempotencyKey);
+      return requestChange({ data: {
+        businessId: w.businessId, partyId: id!, operation: 'edit',
+        proposed: {
+          name: draft.name, phone: draft.phone, email: draft.email,
+          address: draft.address, pan_vat_number: draft.pan_vat_number, category: draft.category,
+        },
+        reason, idempotencyKey,
+      } });
+    },
     onSuccess: () => {
       setOpen(false); setId(undefined); setReason(''); setEditRequestKey('');
       setStatus('Contact change request submitted. The existing contact remains unchanged until an authorized reviewer approves it.');
@@ -75,10 +79,14 @@ export function Contacts() {
   });
 
   const deactivateMutation = useMutation({
-    mutationFn: () => requestChange({ data: {
-      businessId: w.businessId, partyId: deactivateTarget!, operation: 'delete',
-      reason: deactivateReason, idempotencyKey: deactivateRequestKey || (setDeactivateRequestKey(crypto.randomUUID()), deactivateRequestKey),
-    } }),
+    mutationFn: () => {
+      const idempotencyKey = deactivateRequestKey || crypto.randomUUID();
+      if (!deactivateRequestKey) setDeactivateRequestKey(idempotencyKey);
+      return requestChange({ data: {
+        businessId: w.businessId, partyId: deactivateTarget!, operation: 'delete',
+        reason: deactivateReason, idempotencyKey,
+      } });
+    },
     onSuccess: () => {
       setDeactivateTarget(undefined); setDeactivateReason(''); setDeactivateRequestKey('');
       setStatus('Contact deactivation request submitted. The contact remains active until an authorized reviewer approves it.');
