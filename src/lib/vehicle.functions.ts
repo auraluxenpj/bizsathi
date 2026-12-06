@@ -16,11 +16,11 @@ const fail = (message: string, error?: { code?: string; message?: string }) => {
 };
 
 async function loadAllVehicleActivity(client: SupabaseClient, businessId: string) {
-  const rows: Array<{id:string;vehicle_id:string;driver_id:string|null;activity_type:string;activity_date:string;odometer:number|null;quantity:number|null;unit_rate:number|null;amount:number;location:string|null;description:string|null;updated_at:string;record_status:'active'|'voided';voided_at:string|null;voided_by:string|null}> = [];
+  const rows: Array<{id:string;vehicle_id:string;driver_id:string|null;activity_type:string;activity_date:string;odometer:number|null;trip_start_odometer:number|null;trip_end_odometer:number|null;trip_origin:string|null;trip_destination:string|null;trip_purpose:string|null;trip_distance_km:number|null;quantity:number|null;unit_rate:number|null;amount:number;location:string|null;description:string|null;updated_at:string;record_status:'active'|'voided';voided_at:string|null;voided_by:string|null}> = [];
   let offset = 0;
   while (true) {
     const { data, error } = await client.from('vehicle_activity_logs')
-      .select('id,vehicle_id,driver_id,activity_type,activity_date,odometer,quantity,unit_rate,amount,location,description,updated_at,record_status,voided_at,voided_by')
+      .select('id,vehicle_id,driver_id,activity_type,activity_date,odometer,trip_start_odometer,trip_end_odometer,trip_origin,trip_destination,trip_purpose,trip_distance_km,quantity,unit_rate,amount,location,description,updated_at,record_status,voided_at,voided_by')
       .eq('business_id', businessId).order('activity_date', { ascending: false }).range(offset, offset + 999);
     if (error) return { data: null, error };
     rows.push(...(data ?? []));
@@ -76,9 +76,49 @@ const driverInput=z.object({businessId:id,fullName:z.string().trim().min(1).max(
 export const saveVehicleDriver=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(driverInput)
 .handler(async({data,context})=>{const {data:row,error}=await db(context.supabase).from('vehicle_drivers').insert({business_id:data.businessId,full_name:data.fullName,phone:data.phone||null,licence_number:data.licenceNumber||null,licence_expiry:data.licenceExpiry||null,notes:data.notes||null,created_by:context.userId}).select('id').single();if(error||!row)fail('Driver could not be saved.',error??undefined);return{id:row.id as string};});
 
-const activityInput=z.object({businessId:id,vehicleId:id,driverId:id.nullable().optional(),activityType:z.enum(['trip','income','fuel','charging','service','repair','other']),activityDate:day,odometer:z.number().finite().min(0).nullable().optional(),quantity:z.number().finite().min(0).nullable().optional(),unitRate:money.nullable().optional(),amount:money,location:z.string().max(160).nullable().optional(),description:z.string().max(1000).nullable().optional()});
+const activityInput=z.object({
+ businessId:id,vehicleId:id,driverId:id.nullable().optional(),
+ activityType:z.enum(['trip','income','fuel','charging','service','repair','other']),activityDate:day,
+ odometer:z.number().finite().min(0).nullable().optional(),
+ quantity:z.number().finite().min(0).nullable().optional(),unitRate:money.nullable().optional(),amount:money,
+ location:z.string().max(160).nullable().optional(),description:z.string().max(1000).nullable().optional(),
+ tripStartOdometer:z.number().finite().min(0).nullable().optional(),
+ tripEndOdometer:z.number().finite().min(0).nullable().optional(),
+ tripOrigin:z.string().trim().min(1).max(160).nullable().optional(),
+ tripDestination:z.string().trim().min(1).max(160).nullable().optional(),
+ tripPurpose:z.string().trim().min(1).max(1000).nullable().optional(),
+}).superRefine((value,ctx)=>{
+ const tripFields=[value.tripStartOdometer,value.tripEndOdometer,value.tripOrigin,value.tripDestination,value.tripPurpose];
+ if(value.activityType==='trip'){
+  if(value.tripStartOdometer==null)ctx.addIssue({code:'custom',path:['tripStartOdometer'],message:'Trip start odometer is required.'});
+  if(value.tripEndOdometer==null)ctx.addIssue({code:'custom',path:['tripEndOdometer'],message:'Trip end odometer is required.'});
+  if(value.tripStartOdometer!=null&&value.tripEndOdometer!=null&&value.tripEndOdometer<value.tripStartOdometer)ctx.addIssue({code:'custom',path:['tripEndOdometer'],message:'Trip end odometer cannot be below the start reading.'});
+  if(!value.tripOrigin?.trim())ctx.addIssue({code:'custom',path:['tripOrigin'],message:'Trip origin is required.'});
+  if(!value.tripDestination?.trim())ctx.addIssue({code:'custom',path:['tripDestination'],message:'Trip destination is required.'});
+  if(!value.tripPurpose?.trim())ctx.addIssue({code:'custom',path:['tripPurpose'],message:'Trip purpose is required.'});
+ }else if(tripFields.some(field=>field!==undefined&&field!==null)){
+  ctx.addIssue({code:'custom',path:['activityType'],message:'Trip details can only be supplied for trip activity records.'});
+ }
+});
 export const saveVehicleActivity=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(activityInput)
-.handler(async({data,context})=>{const {data:row,error}=await db(context.supabase).from('vehicle_activity_logs').insert({business_id:data.businessId,vehicle_id:data.vehicleId,driver_id:data.driverId||null,activity_type:data.activityType,activity_date:data.activityDate,odometer:data.odometer??null,quantity:data.quantity??null,unit_rate:data.unitRate??null,amount:data.amount,location:data.location||null,description:data.description||null,created_by:context.userId}).select('id').single();if(error||!row)fail('Vehicle activity could not be saved.',error??undefined);return{id:row.id as string};});
+.handler(async({data,context})=>{
+ const isTrip=data.activityType==='trip';
+ const {data:row,error}=await db(context.supabase).from('vehicle_activity_logs').insert({
+  business_id:data.businessId,vehicle_id:data.vehicleId,driver_id:data.driverId||null,
+  activity_type:data.activityType,activity_date:data.activityDate,
+  odometer:isTrip?data.tripEndOdometer!:data.odometer??null,
+  trip_start_odometer:isTrip?data.tripStartOdometer!:null,
+  trip_end_odometer:isTrip?data.tripEndOdometer!:null,
+  trip_origin:isTrip?data.tripOrigin!:null,trip_destination:isTrip?data.tripDestination!:null,
+  trip_purpose:isTrip?data.tripPurpose!:null,
+  quantity:data.quantity??null,unit_rate:data.unitRate??null,amount:data.amount,
+  location:isTrip?data.tripDestination:data.location||null,
+  description:isTrip?data.tripPurpose:data.description||null,
+  created_by:context.userId,
+ }).select('id').single();
+ if(error||!row)fail('Vehicle activity could not be saved.',error??undefined);
+ return{id:row.id as string};
+});
 
 const loanInput=z.object({businessId:id,vehicleId:id,lender:z.string().trim().min(1).max(120),loanReference:z.string().max(80).nullable().optional(),principal:z.number().finite().positive().max(999999999),annualInterestRate:z.number().finite().min(0).max(100),startDate:day,emiAmount:z.number().finite().positive().max(999999999),nextDueDate:day.nullable().optional(),disbursementMethod:z.enum(['business_account','direct_to_seller']),disbursementAccountId:id.nullable().optional(),notes:z.string().max(1000).nullable().optional()}).refine(v=>v.disbursementMethod==='business_account'?!!v.disbursementAccountId:!v.disbursementAccountId,{message:'Select a payment account only when the lender credited the business account.'});
 export const saveVehicleLoan=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(loanInput)
