@@ -38,7 +38,7 @@ function SummaryBalance({ to, search, label, value }: { to?: string; search?: Re
   const content = <><span className="block text-xs text-primary-foreground/75">{label}</span><span className="mt-1 block text-lg font-semibold tabular-nums">{value}</span></>;
   return to
     ? <Link to={to} search={(search ?? {}) as never} className="flex min-h-[68px] flex-col justify-center rounded-xl bg-primary-foreground/10 p-3 transition-colors hover:bg-primary-foreground/15">{content}</Link>
-     : <div className="flex min-h-[76px] flex-col justify-center rounded-xl bg-primary-foreground/10 p-3">{content}</div>;
+     : <div className="flex min-h-[68px] flex-col justify-center rounded-xl bg-primary-foreground/10 p-3">{content}</div>;
 }
 
 export function KarobarHome(p: KarobarHomeProps) {
