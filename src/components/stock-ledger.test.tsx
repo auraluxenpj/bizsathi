@@ -82,8 +82,10 @@ describe('mobile Stock on Hand', () => {
 
     const cards = screen.getByTestId('stock-on-hand-mobile-cards');
     expect(within(cards).getByText('Festive Dress')).toBeInTheDocument();
-    expect(within(cards).getByText('Outlet Branch')).toBeInTheDocument();
-    expect(within(cards).queryByText('Party Kurti')).not.toBeInTheDocument();
+    expect(within(cards).getAllByText('Outlet Branch')).toHaveLength(2);
+    expect(within(cards).getByText('Party Kurti')).toBeInTheDocument();
+    expect(within(cards).getByText('Festive Dress')).toBeInTheDocument();
+    expect(within(cards).getByText('0')).toBeInTheDocument();
     expect(within(cards).queryByText('Main Branch')).not.toBeInTheDocument();
   });
 });
