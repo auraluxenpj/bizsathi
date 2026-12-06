@@ -62,7 +62,7 @@ BEGIN
   ) VALUES(b,vehicle_id,'trip',current_date,1100,0,owner_id);
   ASSERT EXISTS(
     SELECT 1 FROM public.vehicle_activity_logs l
-    WHERE l.vehicle_id=vehicle_id AND l.activity_type='trip'
+    WHERE l.vehicle_id=test_block.vehicle_id AND l.activity_type='trip'
       AND l.odometer=1100 AND l.trip_distance_km IS NULL
   ), 'Legacy trip logs without structured details remain valid';
   ASSERT (SELECT current_odometer=1120 FROM public.vehicle_records WHERE id=vehicle_id),
