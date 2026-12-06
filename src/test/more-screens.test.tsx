@@ -105,6 +105,7 @@ describe('Karobar-style screens', () => {
   it('More menu shows the current workspace and utilities', async () => {
     mount(<MoreMenu />);
     expect(await screen.findByRole('heading', { name: 'Auraluxe' })).toBeInTheDocument();
+    expect(await screen.findByText('Branches & Staff')).toBeInTheDocument();
     for (const t of ['Branches & Staff', 'Credit Reminder', 'Money Centre', 'Item Categories', 'View Reports', 'Account Settings', 'Utilities', 'Calculators', 'Sign out']) expect(screen.getByText(t)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Money Centre/ })).toHaveAttribute('href', '/cash-bank');
     expect(screen.queryByText('Security Findings')).not.toBeInTheDocument();
