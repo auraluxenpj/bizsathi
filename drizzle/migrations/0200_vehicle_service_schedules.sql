@@ -1,5 +1,8 @@
 -- 0200: append-only, branch-scoped vehicle service reminders.
 BEGIN;
+ALTER TABLE public.vehicle_records
+  ADD CONSTRAINT vehicle_records_business_id_id_branch_id_key UNIQUE (business_id,id,branch_id);
+
 CREATE TABLE public.vehicle_service_schedules (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id uuid NOT NULL REFERENCES public.businesses(id) ON DELETE RESTRICT,
