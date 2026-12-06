@@ -64,6 +64,21 @@ describe('Scan Receipts', () => {
     fireEvent.change(screen.getByLabelText('Receipt files'), { target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] } });
     expect(await screen.findByText('Added, fill in manually')).toBeInTheDocument();
   });
+  it('filters receipts by supplier, invoice number, amount or filename', async () => {
+    receipts.rows = [
+      row({ id: 'r1', file_name: 'power.jpg', ai_extraction: ai }),
+      row({ id: 'r2', file_name: 'rent.pdf', ai_extraction: { ...ai, supplier: 'City Rentals', invoiceNumber: 'RENT-22', total: '9000.00' } }),
+    ];
+    mount();
+    expect(await screen.findByText('Nepal Power')).toBeInTheDocument();
+    expect(screen.getByText('City Rentals')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Search receipts'), { target: { value: 'RENT-22' } });
+    expect(screen.queryByText('Nepal Power')).not.toBeInTheDocument();
+    expect(screen.getByText('City Rentals')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Search receipts'), { target: { value: 'power.jpg' } });
+    expect(screen.getByText('Nepal Power')).toBeInTheDocument();
+    expect(screen.queryByText('City Rentals')).not.toBeInTheDocument();
+  });
 });
 
 describe('Reviewing a receipt', () => {
