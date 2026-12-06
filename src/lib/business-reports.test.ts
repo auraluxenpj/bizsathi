@@ -55,6 +55,22 @@ describe('Business report filters and exports',()=>{
  it('outstanding date range selects invoices but keeps their linked settlements through the end date',()=>{const data={...s,documents:[{...doc('old','u'),document_date:'2026-01-31'},doc('in','u')],payments:[{id:'p',business_id:'b',branch_id:'br',document_id:'in',payment_date:'2026-02-28',reference:'p',amount:'40',direction:'in',method:'cash'}]};for(const view of ['outstanding','receivables','payables'] as const){const docs=view==='payables'?data.documents.map(d=>({...d,kind:'purchase'})):data.documents;const result=buildBusinessReport({...data,documents:docs},{...f,view});expect(result.rows.map(r=>r['Reference'])).toEqual(['in']);expect(reportSummary(result.rows,view)).toEqual({'Outstanding / credit total':'60.00'});}});
  it('summary totals include all matching rows rather than just the displayed page',()=>{const rows=Array.from({length:65},()=>({Total:'1.01',Net:'1.01',Tax:'0',Profit:'0'}));expect(reportSummary(rows,'sales')['Total total']).toBe('65.65');expect(paginateRows(rows,1,false).rows).toHaveLength(50);});
  it('filters sales by original posting user with inclusive dates',()=>{const result=buildBusinessReport({...s,documents:[doc('one','u'),doc('two','other'),{...doc('late','u'),document_date:'2026-03-01'}]},{...f,userId:'u'});expect(result.rows.map(r=>r['Reference'])).toEqual(['one']);expect(result.rows[0]?.['Posted by']).toBe('User');});
+ it('groups confirmed sales and purchase discounts by party and reverses returns',()=>{
+  const documents=[
+   {...doc('sale','u','sale'),lines:[{variantId:'v',quantity:2,price:100,discount:10}]},
+   {...doc('sale-return','u','sale_return','sale'),lines:[{variantId:'v',quantity:1,price:100,discount:5}]},
+   {...doc('purchase','u','purchase'),party_id:'p',lines:[{variantId:'v',quantity:3,price:80,discount:8}]},
+   {...doc('purchase-return','u','purchase_return','purchase'),party_id:'p',lines:[{variantId:'v',quantity:1,price:80,discount:2}]},
+   {...doc('no-discount','u','sale'),lines:[{variantId:'v',quantity:1,price:100,discount:0}]},
+  ];
+  const result=buildBusinessReport({...s,documents}, {...f,view:'discounts'}, documents);
+  expect(result.rows).toEqual([
+   {'Party Name':'Customer','Total Sales Discount':'5.00','Total Purchase Discount':'0.00'},
+   {'Party Name':'Supplier','Total Sales Discount':'0.00','Total Purchase Discount':'6.00'},
+  ]);
+  expect(reportSummary(result.rows,'discounts')).toEqual({'Total Sales Discount':'5.00','Total Purchase Discount':'6.00'});
+  expect(result.notice).toMatch(/grouped by party/i);
+ });
  it('keeps the sales register free of unvalidated cost and profit figures',()=>{const result=buildBusinessReport({...s,documents:[doc('one','u')]},{...f});expect(result.rows[0]).not.toHaveProperty('Profit');expect(result.rows[0]).not.toHaveProperty('Cost (last purchase)');expect(result.notice).toMatch(/Profit is not included until costing is validated/);});
  it('keeps other users payments, returns and refunds in creator-filtered receivables',()=>{const payments=[{id:'pay',business_id:'b',branch_id:'br',document_id:'one',payment_date:'2026-02-02',reference:'pay',amount:'80',direction:'in',method:'bank',actor_id:'other'},{id:'refund',business_id:'b',branch_id:'br',document_id:'return',payment_date:'2026-02-03',reference:'refund',amount:'10',direction:'out',method:'bank',actor_id:'other'}];const result=buildBusinessReport({...s,documents:[doc('one','u'),doc('return','other','sale_return','one','40'),doc('unrelated','other')],payments},{...f,view:'receivables',userId:'u'});expect(result.rows).toHaveLength(1);expect(result.rows[0]?.['Outstanding / credit']).toBe('-10.00');});
  it('separates receivables from payables',()=>{const data={...s,documents:[doc('one','u'),doc('purchase','u','purchase')]};expect(buildBusinessReport(data,{...f,view:'receivables'}).rows[0]?.['Kind']).toBe('sale');expect(buildBusinessReport(data,{...f,view:'payables'}).rows[0]?.['Kind']).toBe('purchase');});
