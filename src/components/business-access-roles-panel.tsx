@@ -241,7 +241,7 @@ export function BusinessAccessRolesPanel({ businessId, members, isOwner, branche
                   {availableRoles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                 </select>
               </label>
-              <div className="flex items-end"><Button className="min-h-11" disabled={!selectedUserId || !selectedRoleId || assignRole.isPending onClick={() => assignRole.mutate()}><Plus className="mr-1 size-4" />Assign</Button></div>
+              <div className="flex items-end"><Button className="min-h-11" disabled={!selectedUserId || !selectedRoleId || assignRole.isPending} onClick={() => assignRole.mutate()}><Plus className="mr-1 size-4" />Assign</Button></div>
             </div>
             <div className="mt-5 divide-y">
               {members.filter((m) => m.status === 'active').map((member) => {
@@ -252,7 +252,7 @@ export function BusinessAccessRolesPanel({ businessId, members, isOwner, branche
                     {memberRoles.map((assignment) => (
                       <span key={assignment.roleId} className="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs">
                         {assignment.roleName}{assignment.roleCode.startsWith('position_') ? ' · position' : assignment.isDefault ? ' · default' : ''}
-                        {!assignment.isDefault && !assignment.roleCode.startsWith('position_') && <button type="button" aria-label={`Remove ${assignment.roleName} from ${member.profiles?.full_name || 'employee'}`} className="ml-1 inline-flex size-9 items-center justify-center rounded-md text-destructive" disabled={unassignRole.isPending onClick={() => unassignRole.mutate({ userId: member.user_id, roleId: assignment.roleId })}><Trash2 className="size-3" /></button>}
+                        {!assignment.isDefault && !assignment.roleCode.startsWith('position_') && <button type="button" aria-label={`Remove ${assignment.roleName} from ${member.profiles?.full_name || 'employee'}`} className="ml-1 inline-flex size-9 items-center justify-center rounded-md text-destructive" disabled={unassignRole.isPending} onClick={() => unassignRole.mutate({ userId: member.user_id, roleId: assignment.roleId })}><Trash2 className="size-3" /></button>}
                       </span>
                     ))}
                     {!memberRoles.length && <span className="text-xs text-muted-foreground">No role assignment found.</span>}
