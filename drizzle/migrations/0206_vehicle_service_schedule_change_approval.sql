@@ -28,6 +28,61 @@ ON CONFLICT (scope_kind,domain_code,action_code) DO UPDATE SET
   payload_version=EXCLUDED.payload_version,permission_key=EXCLUDED.permission_key,
   is_active=true;
 
+CREATE OR REPLACE FUNCTION public.guard_vehicle_record_change_request_insert()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $function$
+DECLARE
+  action_row public.record_change_action_registry%ROWTYPE;
+  vehicle_row public.vehicle_records%ROWTYPE;
+  driver_row public.vehicle_drivers%ROWTYPE;
+  schedule_row public.vehicle_service_schedules%ROWTYPE;
+  expected_action text;
+BEGIN
+  SELECT * INTO action_row FROM public.record_change_action_registry WHERE id=NEW.action_id;
+  IF NOT FOUND OR action_row.domain_code<>'vehicles' THEN RETURN NEW; END IF;
+  IF NEW.scope_kind<>'business' OR NEW.operation NOT IN ('edit','delete','cancel') THEN
+    RAISE EXCEPTION 'Vehicle record changes support business-scoped edit, deactivation or reminder cancellation only';
+  END IF;
+  IF action_row.action_code IN ('vehicle_edit','vehicle_deactivate') THEN
+    SELECT * INTO vehicle_row FROM public.vehicle_records
+    WHERE id=NEW.source_record_id AND business_id=NEW.business_id;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Vehicle source is outside this business' USING ERRCODE='42501'; END IF;
+    expected_action:=CASE NEW.operation WHEN 'edit' THEN 'vehicle_edit' ELSE 'vehicle_deactivate' END;
+    IF NEW.branch_id IS DISTINCT FROM vehicle_row.branch_id
+       OR NOT public.can_access_branch(NEW.business_id,vehicle_row.branch_id)
+       OR NOT public.has_permission(NEW.business_id,'expenses.view') THEN
+      RAISE EXCEPTION 'Vehicle view permission and source-branch access are required' USING ERRCODE='42501';
+    END IF;
+  ELSIF action_row.action_code IN ('driver_edit','driver_deactivate') THEN
+    SELECT * INTO driver_row FROM public.vehicle_drivers
+    WHERE id=NEW.source_record_id AND business_id=NEW.business_id;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Driver source is outside this business' USING ERRCODE='42501'; END IF;
+    expected_action:=CASE NEW.operation WHEN 'edit' THEN 'driver_edit' ELSE 'driver_deactivate' END;
+    IF NEW.branch_id IS NOT NULL OR NOT public.has_permission(NEW.business_id,'expenses.view') THEN
+      RAISE EXCEPTION 'Driver view permission is required and driver records are business-scoped' USING ERRCODE='42501';
+    END IF;
+  ELSIF action_row.action_code IN ('vehicle_service_schedule_edit','vehicle_service_schedule_cancel') THEN
+    SELECT * INTO schedule_row FROM public.vehicle_service_schedules
+    WHERE id=NEW.source_record_id AND business_id=NEW.business_id;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Service reminder source is outside this business' USING ERRCODE='42501'; END IF;
+    expected_action:=CASE NEW.operation WHEN 'edit' THEN 'vehicle_service_schedule_edit'
+      WHEN 'cancel' THEN 'vehicle_service_schedule_cancel' ELSE NULL END;
+    IF NEW.branch_id IS DISTINCT FROM schedule_row.branch_id
+       OR NOT public.can_access_branch(NEW.business_id,schedule_row.branch_id)
+       OR NOT public.has_permission(NEW.business_id,'expenses.view') THEN
+      RAISE EXCEPTION 'Service reminder view permission and source-branch access are required' USING ERRCODE='42501';
+    END IF;
+  ELSE
+    RAISE EXCEPTION 'Unknown vehicle approval action';
+  END IF;
+  IF action_row.action_code IS DISTINCT FROM expected_action THEN
+    RAISE EXCEPTION 'Vehicle action does not match source type and operation' USING ERRCODE='42501';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.guard_vehicle_service_schedule_approved_update()
 RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
