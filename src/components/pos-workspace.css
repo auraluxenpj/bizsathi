@@ -1,5 +1,12 @@
 /* POS-only presentation layer. Transaction and inventory behaviour remains in DocumentEditor. */
-.pos-workspace { --pos-surface: hsl(var(--card)); min-width: 0; }
+.pos-workspace {
+  --pos-surface: hsl(var(--card));
+  min-width: 0;
+  font-family: "Inter", "Noto Sans Devanagari", Arial, sans-serif;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+.pos-workspace :where(button, input, select, textarea) { font-family: inherit; }
 .pos-topbar { border-color: hsl(var(--border)); }
 .pos-main { min-width: 0; padding-bottom: calc(2rem + env(safe-area-inset-bottom)); }
 .pos-billing { min-width: 0; padding-top: 1rem; }
@@ -675,8 +682,8 @@
     border-color: #008f68 !important;
   }
   .pos-workspace .pos-topbar h1 {
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: 1.75rem !important;
+    font-family: inherit;
+    font-size: 1.25rem !important;
     font-weight: 700 !important;
     color: #fff !important;
   }
@@ -941,8 +948,8 @@
     border-radius: 10px !important;
     background: #008f68 !important;
     color: #fff !important;
-    font-family: Georgia, "Times New Roman", serif !important;
-    font-size: 1.15rem !important;
+    font-family: inherit !important;
+    font-size: .9rem !important;
     font-weight: 700 !important;
   }
   .pos-workspace .pos-checkout-footer-app,

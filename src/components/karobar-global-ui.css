@@ -142,3 +142,179 @@
 @media (prefers-reduced-motion: reduce) {
   .app-workspace * { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+/* Karobar visual consistency pass — shared type, rhythm and control sizing.
+   Keep these rules scoped to the authenticated workspace and presentation-only. */
+.app-workspace {
+  --ui-font-size: 0.875rem;
+  --ui-line-height: 1.45;
+  --ui-space-1: 0.25rem;
+  --ui-space-2: 0.5rem;
+  --ui-space-3: 0.75rem;
+  --ui-space-4: 1rem;
+  --ui-control-height: 2.625rem;
+  --ui-radius: 0.625rem;
+  font-size: var(--ui-font-size);
+  line-height: var(--ui-line-height);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.app-workspace main {
+  min-width: 0;
+  font-size: var(--ui-font-size);
+  line-height: var(--ui-line-height);
+}
+.app-workspace main :where(h1, h2, h3, h4) {
+  color: inherit;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.app-workspace main :where(h1) { font-size: clamp(1.25rem, 2vw, 1.625rem) !important; font-weight: 700 !important; }
+.app-workspace main :where(h2) { font-size: clamp(1.0625rem, 1.5vw, 1.25rem) !important; font-weight: 650 !important; }
+.app-workspace main :where(h3) { font-size: 1rem !important; font-weight: 600 !important; }
+.app-workspace main :where(p, li, td, th, label) { line-height: 1.45; }
+.app-workspace main :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+  min-height: var(--ui-control-height);
+  padding-inline: 0.75rem;
+  font: inherit;
+  line-height: 1.35;
+}
+.app-workspace main :where(textarea) {
+  min-height: 5.5rem;
+  padding-block: 0.625rem;
+}
+.app-workspace main :where([data-slot="card"]) { border-radius: 0.875rem; }
+.app-workspace main :where(table th, table td) { vertical-align: middle; }
+.app-workspace main :where(table th) { line-height: 1.3; white-space: normal; }
+.app-workspace main :where(table td) { line-height: 1.4; }
+.app-workspace main :where(button, a, input, textarea, select) { scroll-margin-block: 5rem; }
+@media (max-width: 767px) {
+  .app-workspace { --ui-font-size: 0.875rem; --ui-control-height: 2.75rem; }
+  .app-workspace main :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select) { font-size: 16px; }
+  .app-workspace main :where([data-slot="card"]) { border-radius: 0.75rem; }
+  .app-workspace main :where(table th, table td) { padding-inline: 0.625rem; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .app-workspace { --ui-control-height: 2.625rem; }
+}
+
+/* Mobile workflow alignment: keep the common catalogue and party actions
+   readable, touch-sized and within the viewport without changing workflows. */
+@media (max-width: 767px) {
+  .app-workspace .inventory-shell,
+  .app-workspace .parties-workspace,
+  .app-workspace .products-workspace {
+    min-width: 0;
+  }
+
+  .app-workspace .inventory-shell .inventory-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+    padding: .625rem;
+  }
+  .app-workspace .inventory-shell .inventory-tabs > a,
+  .app-workspace .inventory-shell .inventory-tabs button {
+    min-width: 0;
+    min-height: 2.75rem;
+    justify-content: flex-start;
+    padding: .55rem .6rem;
+    font-size: .8125rem;
+    line-height: 1.2;
+  }
+
+  .app-workspace .products-workspace .products-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .75rem;
+    padding: .75rem;
+  }
+  .app-workspace .products-workspace .products-toolbar > div:first-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    min-width: 0;
+    gap: .5rem;
+  }
+  .app-workspace .products-workspace .products-toolbar > div:first-child > *,
+  .app-workspace .products-workspace .products-toolbar input,
+  .app-workspace .products-workspace .products-toolbar select {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+  .app-workspace .products-workspace .products-toolbar > div:last-child {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    min-width: 0;
+    gap: .5rem;
+  }
+  .app-workspace .products-workspace .products-toolbar > div:last-child > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .app-workspace .products-workspace .products-toolbar button {
+    min-height: 2.625rem;
+    height: auto;
+    justify-content: center;
+    padding: .5rem .4rem;
+    font-size: .8125rem;
+    line-height: 1.2;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .app-workspace .parties-workspace .parties-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: .75rem;
+  }
+  .app-workspace .parties-workspace .parties-header > h1 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .app-workspace .parties-workspace .parties-header > div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: .5rem;
+  }
+  .app-workspace .parties-workspace .parties-header button,
+  .app-workspace .parties-workspace .parties-header a {
+    min-width: 0;
+    min-height: 2.75rem;
+    height: auto;
+    justify-content: center;
+    padding: .5rem;
+    font-size: .8125rem;
+    line-height: 1.2;
+    white-space: normal;
+    text-align: center;
+  }
+  .app-workspace .parties-workspace .party-toolbar {
+    min-width: 0;
+    gap: .625rem;
+  }
+  .app-workspace .parties-workspace .party-tabs button {
+    min-width: 0;
+    padding-inline: .25rem;
+    font-size: .75rem;
+    line-height: 1.2;
+  }
+  .app-workspace .parties-workspace .parties-list > li > button {
+    min-height: 4.25rem;
+    padding-inline: .75rem;
+  }
+  .app-workspace .parties-workspace .parties-list > li > button > span:last-child {
+    max-width: 46%;
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
+
+  .app-workspace .products-workspace .products-editor-form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .875rem;
+  }
+}
