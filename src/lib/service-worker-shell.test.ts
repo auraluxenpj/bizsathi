@@ -52,6 +52,7 @@ describe('public PWA shell cache guards', () => {
     ['HTML with a form', htmlResponse('<html><head></head><body><form></form></body></html>')],
     ['HTML with an input', htmlResponse('<html><head></head><body><input /></body></html>')],
     ['HTML with visible content', htmlResponse('<html><head></head><body><main>Private workspace</main></body></html>')],
+    ['HTML with missing closing body tag', htmlResponse('<html><head></head><body>')],
   ])('does not cache %s', async (_label, response) => {
     const worker = installHarness(response);
     await install(worker);

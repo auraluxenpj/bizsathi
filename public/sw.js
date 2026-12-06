@@ -14,7 +14,9 @@ async function cachePublicShell(cache) {
         /<form\b|<input\b/i.test(html) ||
         /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(html) ||
         /\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/i.test(html)) return;
-    const body = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i)?.[1] || "";
+    const bodyMatch = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+    if (!bodyMatch) return;
+    const body = bodyMatch[1];
     const visibleBody = body.replace(/<!--[\s\S]*?-->/g, "").replace(/<script\b[\s\S]*?<\/script>/gi, "").trim();
     if (visibleBody) return;
     await cache.put(SHELL_URL, response);
