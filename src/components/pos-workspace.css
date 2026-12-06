@@ -1,5 +1,12 @@
 /* POS-only presentation layer. Transaction and inventory behaviour remains in DocumentEditor. */
-.pos-workspace { --pos-surface: hsl(var(--card)); min-width: 0; }
+.pos-workspace {
+  --pos-surface: hsl(var(--card));
+  min-width: 0;
+  font-family: "Inter", "Noto Sans Devanagari", Arial, sans-serif;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+.pos-workspace :where(button, input, select, textarea) { font-family: inherit; }
 .pos-topbar { border-color: hsl(var(--border)); }
 .pos-main { min-width: 0; padding-bottom: calc(2rem + env(safe-area-inset-bottom)); }
 .pos-billing { min-width: 0; padding-top: 1rem; }
