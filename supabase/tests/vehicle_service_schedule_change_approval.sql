@@ -38,17 +38,17 @@ BEGIN
   VALUES(b,br,requester_id,requester_id);
   INSERT INTO public.vehicle_records(business_id,branch_id,registration_number,make_model,created_by)
   VALUES(b,br,'TEST-APP-206','Approval Test Vehicle',requester_id) RETURNING id INTO vehicle_id;
-  SET LOCAL ROLE authenticated;
-  ASSERT auth.uid()=requester_id, 'Requester JWT identity is active';
-  ASSERT public.has_permission(b,'expenses.create'), 'Requester has vehicle create permission';
-  ASSERT public.has_permission(b,'expenses.edit'), 'Requester has vehicle edit permission';
-  ASSERT public.can_access_branch(b,br), 'Requester can access the service reminder branch';
   INSERT INTO public.vehicle_service_schedules(
     business_id,branch_id,vehicle_id,service_name,last_service_date,last_service_odometer,
     due_date,due_odometer,interval_days,interval_km,notes,created_by
   ) VALUES(b,br,vehicle_id,'Engine oil','2026-11-01',1000,'2027-02-01',5000,90,4000,'Original',requester_id)
   RETURNING id,updated_at::text INTO schedule_id,before_version;
 
+  SET LOCAL ROLE authenticated;
+  ASSERT auth.uid()=requester_id, 'Requester JWT identity is active';
+  ASSERT public.has_permission(b,'expenses.create'), 'Requester has vehicle create permission';
+  ASSERT public.has_permission(b,'expenses.edit'), 'Requester has vehicle edit permission';
+  ASSERT public.can_access_branch(b,br), 'Requester can access the service reminder branch';
   ASSERT has_table_privilege('authenticated','public.vehicle_service_schedules','SELECT'),
     'Authenticated users can read scoped service reminders';
   ASSERT has_table_privilege('authenticated','public.vehicle_service_schedules','INSERT'),
