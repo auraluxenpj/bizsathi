@@ -15,10 +15,19 @@ BEGIN
   PERFORM public.seed_business_access_roles(business_id);
   INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
   VALUES(business_id,owner_id,'admin','active');
+  INSERT INTO public.business_member_access_roles(business_id,user_id,role_id,assigned_by,is_default)
+  SELECT business_id,owner_id,r.id,owner_id,true FROM public.business_access_roles r
+  WHERE r.business_id=business_id AND r.code='legacy_admin'
+  ON CONFLICT (business_id,user_id,role_id) DO NOTHING;
+  INSERT INTO public.business_access_role_permissions(business_id,role_id,permission)
+  SELECT business_id,r.id,p.permission FROM public.business_access_roles r
+  CROSS JOIN (VALUES('expenses.view'),('expenses.create')) p(permission)
+  WHERE r.business_id=business_id AND r.code='legacy_admin' ON CONFLICT DO NOTHING;
   PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
   INSERT INTO public.branches(business_id,code,name) VALUES(business_id,'MAIN','Main') RETURNING id INTO branch_id;
   INSERT INTO public.branch_memberships(business_id,branch_id,user_id,granted_by)
   VALUES(business_id,branch_id,owner_id,owner_id);
+  SET LOCAL ROLE authenticated;
   INSERT INTO public.vehicle_records(business_id,branch_id,registration_number,make_model,created_by)
   VALUES(business_id,branch_id,'TEST-SVC-01','Service Schedule Test Vehicle',owner_id) RETURNING id INTO vehicle_id;
   SET LOCAL ROLE authenticated;
