@@ -28,7 +28,6 @@ BEGIN
   INSERT INTO public.branches(business_id,code,name) VALUES(business_id,'MAIN','Main') RETURNING id INTO branch_id;
   INSERT INTO public.branch_memberships(business_id,branch_id,user_id,granted_by)
   VALUES(business_id,branch_id,owner_id,owner_id);
-  SET LOCAL ROLE authenticated;
   INSERT INTO public.vehicle_records(business_id,branch_id,registration_number,make_model,created_by)
   VALUES(business_id,branch_id,'TEST-SVC-01','Service Schedule Test Vehicle',owner_id) RETURNING id INTO vehicle_id;
   SET LOCAL ROLE authenticated;
