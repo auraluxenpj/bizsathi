@@ -355,9 +355,9 @@ describe('Karobar-style expense register', () => {
     fireEvent.change(screen.getByLabelText('From date'), { target: { value: '2026-12-04' } });
     expect(screen.queryByText('EXP-002')).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('From date'), { target: { value: '' } });
-    fireEvent.change(screen.getByLabelText('Search expenses'), { target: { value: 'EXP-001' } });
-    expect(screen.getByText('EXP-001')).toBeInTheDocument();
-    expect(screen.queryByText('EXP-002')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Search expenses'), { target: { value: 'EXP-002' } });
+    expect(screen.getByText('EXP-002')).toBeInTheDocument();
+    expect(screen.queryByText('EXP-001')).not.toBeInTheDocument();
   });
 });
  
