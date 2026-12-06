@@ -196,36 +196,46 @@ export function TeamAccessPanel({
           <h3 className="font-semibold">Employees ({members.length})</h3>
           {availableTitles.length > 0 && selectedBranchId && <Button size="sm" onClick={() => setAddStaffOpen(true)}><UserPlus className="mr-2 size-4" />Add Staff</Button>}
         </div>
-        {members.length ? <div className="overflow-x-auto"><table className="team-access-table w-full min-w-[620px] text-left text-sm">
-          <thead><tr className="border-b bg-muted/30 text-xs text-muted-foreground">
-            <th className="px-3 py-3 font-medium">Staff Name</th><th className="px-3 py-3 font-medium">Role</th><th className="px-3 py-3 font-medium">Status</th><th className="px-3 py-3 font-medium">Action</th>
-          </tr></thead><tbody className="divide-y">{members.map((m) => {
+        {members.length ? <>
+          <div data-testid="team-access-employees-mobile" className="grid gap-3 md:hidden">{members.map((m) => {
             const assignedAuthority = memberRoles.filter((r) => r.userId === m.user_id).reduce((rank, r) => Math.max(rank, r.authorityRank), 0);
             const effectiveAuthority = Math.max(roleRank[m.role_code] ?? 0, assignedAuthority);
             const protectedMember = m.user_id === userId || effectiveAuthority >= (isOwner ? 100 : 80);
             const employeeName = m.profiles?.full_name || m.user_id.slice(0, 8);
             const permittedPositions: JobTitle[] = isBranchManager ? ['department_manager','sales_person','stock_manager','entry_person','viewer'] : jobTitleCodes.filter((title) => isOwner || title !== 'partner');
-            return <tr key={m.user_id}>
-              <td className="px-3 py-3 font-medium">{employeeName}</td>
-              <td className="px-3 py-3">{jobTitles[(m.job_title ?? '') as JobTitle]?.label ?? ({staff:'Staff',viewer:'Viewer',accountant:'Accountant',branch_manager:'Branch Manager',admin:'Administrator',owner:'Owner'} as Record<string,string>)[m.role_code] ?? m.role_code}</td>
-              <td className="px-3 py-3"><span className="inline-flex rounded-md bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700">{m.status === 'active' ? 'Active' : m.status}</span></td>
-              <td className="px-3 py-3">{isAdmin && !protectedMember ? <select aria-label={`Change role for ${employeeName}`} className="h-9 max-w-48 rounded-md border bg-background px-2" value={m.job_title ?? ''} disabled={positionMutation.isPending} onChange={(e) => positionMutation.mutate({ userId: m.user_id, jobTitle: e.target.value as JobTitle, status: m.status })}>
-                <option value="" disabled>Select role</option>{permittedPositions.map((title) => <option key={title} value={title}>{jobTitles[title].label}</option>)}
-              </select> : <span className="text-xs text-muted-foreground">—</span>}</td>
-            </tr>;
-          })}</tbody></table></div> : <p className="text-sm text-muted-foreground">No staff added yet.</p>}
+            return <article key={m.user_id} className="rounded-lg border p-3">
+              <div className="flex min-w-0 items-start justify-between gap-3"><div className="min-w-0"><p className="break-words font-medium">{employeeName}</p><p className="mt-1 text-sm text-muted-foreground">{jobTitles[(m.job_title ?? '') as JobTitle]?.label ?? ({staff:'Staff',viewer:'Viewer',accountant:'Accountant',branch_manager:'Branch Manager',admin:'Administrator',owner:'Owner'} as Record<string,string>)[m.role_code] ?? m.role_code}</p></div><span className="shrink-0 rounded-md bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700">{m.status === 'active' ? 'Active' : m.status}</span></div>
+              {isAdmin && !protectedMember ? <label className="mt-3 block text-sm">Change role<select aria-label={`Change role for ${employeeName}`} className="mt-1 h-11 w-full rounded-md border bg-background px-3" value={m.job_title ?? ''} disabled={positionMutation.isPending} onChange={(e) => positionMutation.mutate({ userId: m.user_id, jobTitle: e.target.value as JobTitle, status: m.status })}><option value="" disabled>Select role</option>{permittedPositions.map((title) => <option key={title} value={title}>{jobTitles[title].label}</option>)}</select></label> : <p className="mt-3 text-xs text-muted-foreground">Role changes restricted</p>}
+            </article>;
+          })}</div>
+          <div className="hidden overflow-x-auto md:block"><table className="team-access-table w-full min-w-[620px] text-left text-sm"><thead><tr className="border-b bg-muted/30 text-xs text-muted-foreground"><th className="px-3 py-3 font-medium">Staff Name</th><th className="px-3 py-3 font-medium">Role</th><th className="px-3 py-3 font-medium">Status</th><th className="px-3 py-3 font-medium">Action</th></tr></thead><tbody className="divide-y">{members.map((m) => {
+            const assignedAuthority = memberRoles.filter((r) => r.userId === m.user_id).reduce((rank, r) => Math.max(rank, r.authorityRank), 0);
+            const effectiveAuthority = Math.max(roleRank[m.role_code] ?? 0, assignedAuthority);
+            const protectedMember = m.user_id === userId || effectiveAuthority >= (isOwner ? 100 : 80);
+            const employeeName = m.profiles?.full_name || m.user_id.slice(0, 8);
+            const permittedPositions: JobTitle[] = isBranchManager ? ['department_manager','sales_person','stock_manager','entry_person','viewer'] : jobTitleCodes.filter((title) => isOwner || title !== 'partner');
+            return <tr key={m.user_id}><td className="px-3 py-3 font-medium">{employeeName}</td><td className="px-3 py-3">{jobTitles[(m.job_title ?? '') as JobTitle]?.label ?? ({staff:'Staff',viewer:'Viewer',accountant:'Accountant',branch_manager:'Branch Manager',admin:'Administrator',owner:'Owner'} as Record<string,string>)[m.role_code] ?? m.role_code}</td><td className="px-3 py-3"><span className="inline-flex rounded-md bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700">{m.status === 'active' ? 'Active' : m.status}</span></td><td className="px-3 py-3">{isAdmin && !protectedMember ? <select aria-label={`Change role for ${employeeName}`} className="h-9 max-w-48 rounded-md border bg-background px-2" value={m.job_title ?? ''} disabled={positionMutation.isPending} onChange={(e) => positionMutation.mutate({ userId: m.user_id, jobTitle: e.target.value as JobTitle, status: m.status })}><option value="" disabled>Select role</option>{permittedPositions.map((title) => <option key={title} value={title}>{jobTitles[title].label}</option>)}</select> : <span className="text-xs text-muted-foreground">—</span>}</td></tr>;
+          })}</tbody></table></div>
+        </> : <p className="text-sm text-muted-foreground">No staff added yet.</p>}
       </section>
 
       <details className="team-access-details rounded-lg border px-4 py-3">
         <summary className="cursor-pointer text-sm font-medium">Branch access</summary>
-        <div className="mt-3 overflow-x-auto"><table className="team-access-table w-full min-w-[520px] text-left text-sm">
-          <thead><tr className="border-b text-xs text-muted-foreground"><th className="px-3 py-2">Staff Name</th>{branches.map((b) => <th key={b.id} className="px-3 py-2 text-center">{b.name}</th>)}</tr></thead>
-          <tbody className="divide-y">{members.map((m) => {
+        <div className="mt-3">{members.length ? <>
+          <div data-testid="team-access-branch-mobile" className="grid gap-3 md:hidden">{members.map((m) => {
+            const assignedAuthority = memberRoles.filter((r) => r.userId === m.user_id).reduce((rank, r) => Math.max(rank, r.authorityRank), 0);
+            const effectiveAuthority = Math.max(roleRank[m.role_code] ?? 0, assignedAuthority);
+            const protectedMember = m.user_id === userId || effectiveAuthority >= (isOwner ? 100 : 80);
+            const employeeName = m.profiles?.full_name || m.user_id.slice(0, 8);
+            return <article key={m.user_id} className="rounded-lg border p-3"><p className="font-medium">{employeeName}</p><div className="mt-2 grid gap-2 sm:grid-cols-2">{branches.map((b) => <label key={b.id} className="flex min-h-11 items-center justify-between gap-3 rounded-md border px-3 py-2 text-sm"><span className="min-w-0 break-words">{b.name}</span><input className="size-4 shrink-0" aria-label={`Grant ${b.name} access`} type="checkbox" checked={branchAccess.some((x) => x.user_id === m.user_id && x.branch_id === b.id)} disabled={!isAdmin || isBranchManager || protectedMember || branchAccessMutation.isPending} onChange={(e) => branchAccessMutation.mutate({ userId: m.user_id, branchId: b.id, allowed: e.target.checked })} /></label>)}</div></article>;
+          })}</div>
+          <div className="hidden overflow-x-auto md:block"><table className="team-access-table w-full min-w-[520px] text-left text-sm"><thead><tr className="border-b text-xs text-muted-foreground"><th className="px-3 py-2">Staff Name</th>{branches.map((b) => <th key={b.id} className="px-3 py-2 text-center">{b.name}</th>)}</tr></thead><tbody className="divide-y">{members.map((m) => {
             const assignedAuthority = memberRoles.filter((r) => r.userId === m.user_id).reduce((rank, r) => Math.max(rank, r.authorityRank), 0);
             const effectiveAuthority = Math.max(roleRank[m.role_code] ?? 0, assignedAuthority);
             const protectedMember = m.user_id === userId || effectiveAuthority >= (isOwner ? 100 : 80);
             return <tr key={m.user_id}><td className="px-3 py-2">{m.profiles?.full_name || m.user_id.slice(0, 8)}</td>{branches.map((b) => <td key={b.id} className="px-3 py-2 text-center"><input aria-label={`Grant ${b.name} access`} type="checkbox" checked={branchAccess.some((x) => x.user_id === m.user_id && x.branch_id === b.id)} disabled={!isAdmin || isBranchManager || protectedMember || branchAccessMutation.isPending} onChange={(e) => branchAccessMutation.mutate({ userId: m.user_id, branchId: b.id, allowed: e.target.checked })} /></td>)}</tr>;
           })}</tbody></table></div>
+        </> : <p className="text-sm text-muted-foreground">No employees available for branch assignment.</p>}</div>
       </details>
 
       <details className="rounded-lg border px-4 py-3">

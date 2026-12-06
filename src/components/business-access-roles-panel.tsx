@@ -181,7 +181,7 @@ export function BusinessAccessRolesPanel({ businessId, members, isOwner, branche
             <Input className="mt-1" value={description} maxLength={500} placeholder="What this role is responsible for" onChange={(e) => setDescription(e.target.value)} />
           </label>
           {isBranchManager && <label className="mb-4 block text-sm">Branch
-            <select className="mt-1 h-10 w-full rounded-md border bg-background px-3" value={selectedBranchId} disabled={Boolean(editingRoleId)} onChange={(e) => setSelectedBranchId(e.target.value)}>
+            <select className="mt-1 h-11 w-full rounded-md border bg-background px-3" value={selectedBranchId} disabled={Boolean(editingRoleId)} onChange={(e) => setSelectedBranchId(e.target.value)}>
               {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
             </select>
           </label>}
@@ -194,7 +194,7 @@ export function BusinessAccessRolesPanel({ businessId, members, isOwner, branche
                 <legend className="px-1 text-sm font-semibold">{group.title}</legend>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {group.items.filter((item) => !isBranchManager || availablePermissions.has(item.code)).map((item) => (
-                    <label key={item.code} className="flex items-start gap-2 text-sm">
+                    <label key={item.code} className="flex min-h-11 items-center gap-3 py-1 text-sm">
                       <input type="checkbox" className="mt-0.5" checked={permissions.includes(item.code)} onChange={() => togglePermission(item.code)} />
                       <span>{item.label}</span>
                     </label>
@@ -204,7 +204,7 @@ export function BusinessAccessRolesPanel({ businessId, members, isOwner, branche
             ))}
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button disabled={name.trim().length < 2 || saveRole.isPending || !permissions.length || (isBranchManager && (!selectedBranchId || permissionsQuery.isPending || Boolean(permissionsQuery.error)))} onClick={() => saveRole.mutate()}>
+            <Button className="min-h-11" disabled={name.trim().length < 2 || saveRole.isPending || !permissions.length || (isBranchManager && (!selectedBranchId || permissionsQuery.isPending || Boolean(permissionsQuery.error)))} onClick={() => saveRole.mutate()}>
               {editingRoleId ? <Pencil className="mr-2 size-4" /> : <Plus className="mr-2 size-4" />}
               {saveRole.isPending ? 'Saving…' : editingRoleId ? 'Save role' : 'Create role'}
             </Button>
@@ -241,7 +241,7 @@ export function BusinessAccessRolesPanel({ businessId, members, isOwner, branche
                   {availableRoles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                 </select>
               </label>
-              <div className="flex items-end"><Button disabled={!selectedUserId || !selectedRoleId || assignRole.isPending} onClick={() => assignRole.mutate()}><Plus className="mr-1 size-4" />Assign</Button></div>
+              <div className="flex items-end"><Button className="min-h-11" disabled={!selectedUserId || !selectedRoleId || assignRole.isPending} onClick={() => assignRole.mutate()}><Plus className="mr-1 size-4" />Assign</Button></div>
             </div>
             <div className="mt-5 divide-y">
               {members.filter((m) => m.status === 'active').map((member) => {
@@ -252,7 +252,7 @@ export function BusinessAccessRolesPanel({ businessId, members, isOwner, branche
                     {memberRoles.map((assignment) => (
                       <span key={assignment.roleId} className="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs">
                         {assignment.roleName}{assignment.roleCode.startsWith('position_') ? ' · position' : assignment.isDefault ? ' · default' : ''}
-                        {!assignment.isDefault && !assignment.roleCode.startsWith('position_') && <button type="button" aria-label={`Remove ${assignment.roleName} from ${member.profiles?.full_name || 'employee'}`} className="ml-1 text-destructive" disabled={unassignRole.isPending} onClick={() => unassignRole.mutate({ userId: member.user_id, roleId: assignment.roleId })}><Trash2 className="size-3" /></button>}
+                        {!assignment.isDefault && !assignment.roleCode.startsWith('position_') && <button type="button" aria-label={`Remove ${assignment.roleName} from ${member.profiles?.full_name || 'employee'}`} className="ml-1 inline-flex size-9 items-center justify-center rounded-md text-destructive" disabled={unassignRole.isPending} onClick={() => unassignRole.mutate({ userId: member.user_id, roleId: assignment.roleId })}><Trash2 className="size-3" /></button>}
                       </span>
                     ))}
                     {!memberRoles.length && <span className="text-xs text-muted-foreground">No role assignment found.</span>}
