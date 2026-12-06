@@ -7,8 +7,8 @@ const mocks = vi.hoisted(() => {
   const state: { workspace: Record<string, any> } = { workspace: {} };
   return {
     state,
-    getHrmWorkspace: vi.fn(async () => ({ data: state.workspace })),
-    getHrmReports: vi.fn(async () => ({ data: { branches: [], employees: [], attendance: [], leaveRequests: [], leaveTypes: [], payrollRuns: [], payrollItems: [] } })),
+    getHrmWorkspace: vi.fn(async () => state.workspace),
+    getHrmReports: vi.fn(async () => ({ branches: [], employees: [], attendance: [], leaveRequests: [], leaveTypes: [], payrollRuns: [], payrollItems: [] })),
   };
 });
 
@@ -67,7 +67,7 @@ describe('Mobile HR payroll cards', () => {
 
   it('shows payroll-authorized payslip cards and retains the desktop table', async () => {
     mount();
-    fireEvent.click(await screen.findByRole('tab', { name: 'Payroll' }));
+    fireEvent.mouseDown(await screen.findByRole('tab', { name: 'Payroll' }), { button: 0 });
     expect(await screen.findByTestId('hrm-payroll-mobile-cards')).toBeInTheDocument();
     expect(screen.getAllByText('Asha Sharma').length).toBeGreaterThan(0);
     expect(screen.getAllByText('November 2026').length).toBeGreaterThan(0);
