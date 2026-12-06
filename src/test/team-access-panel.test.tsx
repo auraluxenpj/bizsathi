@@ -54,7 +54,7 @@ describe('Team Access hierarchy panel', () => {
     render(<QueryClientProvider client={new QueryClient()}>
       <TeamAccessPanel businessId={BUSINESS} branches={[{ id: BRANCH, name: 'Nepalgunj', code: 'NP', is_active: true }]} members={[{ user_id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', role_code: 'staff', job_title: 'sales_person', status: 'active', profiles: { full_name: 'Test Employee' } }]} branchAccess={[{ user_id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', branch_id: BRANCH }]} userId={MANAGER} isAdmin={true} isBranchManager={true} isOwner={false} />
     </QueryClientProvider>);
-    expect(screen.getByText('Manage Staffs (1)')).toBeInTheDocument();
+    expect(screen.getByText('Employees (1)')).toBeInTheDocument();
     expect(screen.queryByText('Role hierarchy')).not.toBeInTheDocument();
     expect(screen.getAllByRole('columnheader', { name: 'Staff Name' })[0]).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Status' })).toBeInTheDocument();
@@ -64,7 +64,7 @@ describe('Team Access hierarchy panel', () => {
     render(<QueryClientProvider client={new QueryClient()}>
       <TeamAccessPanel businessId={BUSINESS} branches={[{ id: BRANCH, name: 'Nepalgunj', code: 'NP', is_active: true }]} members={[]} branchAccess={[]} userId={MANAGER} isAdmin={false} isOwner={false} />
     </QueryClientProvider>);
-    expect(screen.getByRole('button', { name: 'Add New Staff' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add Staff' })).toBeInTheDocument();
     const history = screen.getByText('Invitation history & activity').closest('details');
     expect(history).not.toHaveAttribute('open');
   });
@@ -117,7 +117,7 @@ describe('Team Access hierarchy panel', () => {
       <TeamAccessPanel businessId={BUSINESS} branches={[{ id: BRANCH, name: 'Nepalgunj', code: 'NP', is_active: true }]} members={[]} branchAccess={[]} userId={MANAGER} isAdmin={true} isOwner={false} />
     </QueryClientProvider>);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add New Staff' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Staff' }));
     const role = screen.getByRole('button', { name: 'Branch Manager' });
     fireEvent.click(role);
     expect(role).toHaveAttribute('aria-pressed', 'true');
@@ -130,7 +130,7 @@ describe('Team Access hierarchy panel', () => {
 
     fireEvent.click(screen.getByText('Branch delegation'));
     await waitFor(() => expect(screen.getByText(/Delegation active for this branch\./)).toBeInTheDocument());
-    fireEvent.click(screen.getByRole('button', { name: 'Add New Staff' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Staff' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Cashier / POS' })).toBeInTheDocument());
     expect(screen.queryByRole('button', { name: 'Manager' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cashier / POS' }));
