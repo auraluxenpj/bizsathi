@@ -1,4 +1,4 @@
-import type { Dispatch, SetStateAction } from 'react';
+import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import { Button } from '@/components/ui/button';
 
 type Employee = {
@@ -24,7 +24,7 @@ type Props = {
   setExitMode: Dispatch<SetStateAction<boolean>>;
 };
 
-function Empty({ children }: { children: React.ReactNode }) {
+function Empty({ children }: { children: ReactNode }) {
   return <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">{children}</p>;
 }
 
