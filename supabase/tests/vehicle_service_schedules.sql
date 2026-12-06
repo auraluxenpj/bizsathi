@@ -19,9 +19,9 @@ BEGIN
   INSERT INTO public.branches(business_id,code,name) VALUES(business_id,'MAIN','Main') RETURNING id INTO branch_id;
   INSERT INTO public.branch_memberships(business_id,branch_id,user_id,granted_by)
   VALUES(business_id,branch_id,owner_id,owner_id);
-  SET LOCAL ROLE authenticated;
   INSERT INTO public.vehicle_records(business_id,branch_id,registration_number,make_model,created_by)
   VALUES(business_id,branch_id,'TEST-SVC-01','Service Schedule Test Vehicle',owner_id) RETURNING id INTO vehicle_id;
+  SET LOCAL ROLE authenticated;
   INSERT INTO public.vehicle_service_schedules(business_id,branch_id,vehicle_id,service_name,last_service_date,last_service_odometer,due_date,due_odometer,interval_days,interval_km,created_by)
   VALUES(business_id,branch_id,vehicle_id,'Engine oil','2026-11-01',1000,'2027-02-01',5000,90,4000,owner_id)
   RETURNING id INTO schedule_id;
