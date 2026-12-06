@@ -39,6 +39,10 @@ BEGIN
   INSERT INTO public.vehicle_records(business_id,branch_id,registration_number,make_model,created_by)
   VALUES(b,br,'TEST-APP-206','Approval Test Vehicle',requester_id) RETURNING id INTO vehicle_id;
   SET LOCAL ROLE authenticated;
+  ASSERT auth.uid()=requester_id, 'Requester JWT identity is active';
+  ASSERT public.has_permission(b,'expenses.create'), 'Requester has vehicle create permission';
+  ASSERT public.has_permission(b,'expenses.edit'), 'Requester has vehicle edit permission';
+  ASSERT public.can_access_branch(b,br), 'Requester can access the service reminder branch';
   INSERT INTO public.vehicle_service_schedules(
     business_id,branch_id,vehicle_id,service_name,last_service_date,last_service_odometer,
     due_date,due_odometer,interval_days,interval_km,notes,created_by
