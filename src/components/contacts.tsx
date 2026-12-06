@@ -109,38 +109,38 @@ export function Contacts() {
   );
 
   return <InventoryWorkspace workspace={w} title="Customers & suppliers" active="/contacts">
-    <div className="party-workspace-toolbar flex flex-wrap items-center justify-between gap-4 py-6">
-      <div role="group" aria-label="Contact type" className="party-type-switch flex gap-1">
+    <div className="party-workspace-toolbar flex flex-col items-stretch justify-between gap-3 py-5 sm:flex-row sm:items-center sm:gap-4 sm:py-6">
+      <div role="group" aria-label="Contact type" className="party-type-switch grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
         {(['customer', 'supplier'] as const).map(value =>
-          <Button key={value} variant={kind === value ? 'secondary' : 'ghost'} aria-pressed={kind === value}
+          <Button key={value} className="min-h-11 w-full sm:w-auto" variant={kind === value ? 'secondary' : 'ghost'} aria-pressed={kind === value}
             onClick={() => { setKind(value); setOpen(false); setId(undefined); }}>
             {value === 'customer' ? 'Customers' : 'Suppliers'}
           </Button>,
         )}
       </div>
-      <div className="party-toolbar-actions flex flex-wrap gap-2">
-        {can('expenses.view') && <Button asChild variant="outline"><Link to="/approvals"><ShieldCheck className="mr-1 size-4"/>Approval Centre</Link></Button>}
-        <Button variant="outline" onClick={() => downloadCsv(`${kind}s.csv`, makeCsv(
+      <div className="party-toolbar-actions grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        {can('expenses.view') && <Button asChild className="min-h-11 w-full" variant="outline"><Link to="/approvals"><ShieldCheck className="mr-1 size-4"/>Approval Centre</Link></Button>}
+        <Button className="min-h-11 w-full" variant="outline" onClick={() => downloadCsv(`${kind}s.csv`, makeCsv(
           rows.map(({ name, phone, email, address, pan_vat_number, is_active }) => ({ name, phone, email, address, pan_vat_number, is_active })),
           ['name', 'phone', 'email', 'address', 'pan_vat_number', 'is_active'],
         ))}><Download/>Export</Button>
         {can('features.import') && canCreate && <PartyImport businessId={w.businessId} kind={kind} existing={rows} onDone={() => w.inventory.refetch()}/>}
-        {canCreate && <Button onClick={() => { setDraft(blank); setId(undefined); setReason(''); setEditRequestKey(''); setOpen(true); }}><Plus/>Add {kind}</Button>}
+        {canCreate && <Button className="min-h-11 w-full" onClick={() => { setDraft(blank); setId(undefined); setReason(''); setEditRequestKey(''); setOpen(true); }}><Plus/>Add {kind}</Button>}
       </div>
     </div>
 
-    <div className="party-search-toolbar mb-5 flex flex-wrap gap-2">
-      <Input aria-label="Search contacts" className="sm:max-w-xs" placeholder="Search name, phone, email or category" value={search} onChange={event => setSearch(event.target.value)}/>
-      {categories.length > 0 && <select aria-label="Filter by category" className="h-9 rounded-md border bg-card px-3 text-sm" value={catFilter} onChange={event => setCatFilter(event.target.value)}>
+    <div className="party-search-toolbar mb-5 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
+      <Input aria-label="Search contacts" className="h-11 w-full sm:max-w-xs" placeholder="Search name, phone, email or category" value={search} onChange={event => setSearch(event.target.value)}/>
+      {categories.length > 0 && <select aria-label="Filter by category" className="h-11 w-full rounded-md border bg-card px-3 text-sm sm:w-auto" value={catFilter} onChange={event => setCatFilter(event.target.value)}>
         <option value="">All categories</option>{categories.map(category => <option key={category} value={category}>{category}</option>)}
       </select>}
     </div>
     {status && <p role="status" className="mb-5 border-l-2 border-primary pl-3 text-sm">{status}</p>}
 
-    {open && (id ? canEdit : canCreate) && <section className="mb-6 border-y py-6">
+    {open && (id ? canEdit : canCreate) && <section className="mb-6 rounded-xl border bg-card p-4 sm:rounded-none sm:border-x-0 sm:border-y sm:bg-transparent sm:p-0 sm:py-6">
       <div className="mb-5 flex justify-between">
         <h2 className="brand text-xl">{id ? 'Request edit for' : 'New'} {kind}</h2>
-        <Button size="icon" variant="ghost" title="Close form" onClick={() => setOpen(false)}><X/></Button>
+        <Button size="icon" className="min-h-11 min-w-11" variant="ghost" title="Close form" onClick={() => setOpen(false)}><X/></Button>
       </div>
       <form className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" onSubmit={event => {
         event.preventDefault();
@@ -149,26 +149,26 @@ export function Contacts() {
         {(['name', 'phone', 'email', 'address', 'pan_vat_number'] as const).map(key =>
           <label className="text-sm" key={key}>
             {{ name: 'Name', phone: 'Phone (optional)', email: 'Email (optional)', address: 'Address (optional)', pan_vat_number: 'PAN/VAT number (optional)' }[key]}
-            <Input type={key === 'email' ? 'email' : 'text'} required={key === 'name'} value={draft[key]} onChange={event => { setEditRequestKey(''); setDraft({ ...draft, [key]: event.target.value }); }}/>
+            <Input className="mt-1 min-h-11" type={key === 'email' ? 'email' : 'text'} required={key === 'name'} value={draft[key]} onChange={event => { setEditRequestKey(''); setDraft({ ...draft, [key]: event.target.value }); }}/>
           </label>,
         )}
         <label className="text-sm">Category / group (optional)
-          <Input list="party-categories" maxLength={60} placeholder="e.g. Wholesale, Retail" value={draft.category} onChange={event => { setEditRequestKey(''); setDraft({ ...draft, category: event.target.value }); }}/>
+          <Input className="mt-1 min-h-11" list="party-categories" maxLength={60} placeholder="e.g. Wholesale, Retail" value={draft.category} onChange={event => { setEditRequestKey(''); setDraft({ ...draft, category: event.target.value }); }}/>
           <datalist id="party-categories">{categories.map(category => <option key={category} value={category}/>)}</datalist>
         </label>
         {!id && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.is_active} onChange={event => setDraft({ ...draft, is_active: event.target.checked })}/>Active contact</label>}
         {id && <label className="text-sm sm:col-span-2 lg:col-span-3">Reason for change request
           <Input required minLength={3} maxLength={1000} value={reason} onChange={event => { setEditRequestKey(''); setReason(event.target.value); }} placeholder="Explain why this contact needs to be corrected"/>
         </label>}
-        <Button className="w-fit" disabled={createMutation.isPending || editMutation.isPending || (id !== undefined && reason.trim().length < 3)}>
+        <Button className="min-h-11 w-full sm:w-fit" disabled={createMutation.isPending || editMutation.isPending || (id !== undefined && reason.trim().length < 3)}>
           {id ? (editMutation.isPending ? 'Submitting…' : 'Submit for approval') : (createMutation.isPending ? 'Saving…' : 'Save contact')}
         </Button>
       </form>
     </section>}
 
     {!rows.length ? <section className="border-y py-16 text-center"><UsersRound className="mx-auto mb-4 size-9 text-muted-foreground"/><h2 className="brand text-xl">No {kind}s yet</h2></section>
-      : <div className="party-contact-list divide-y border-y">
-        {filtered.map(party => <article key={party.id} className="party-contact-row grid gap-3 py-5 sm:grid-cols-[1fr_1fr_auto]">
+      : <div className="party-contact-list space-y-3 border-0 sm:space-y-0 sm:divide-y sm:border-y">
+        {filtered.map(party => <article key={party.id} className="party-contact-row grid min-w-0 gap-3 rounded-xl border bg-card px-4 py-4 sm:grid-cols-[1fr_1fr_auto] sm:rounded-none sm:border-0 sm:px-0 sm:py-5">
           <div>
             <h2 className="font-medium">{party.name}{catOf(party) && <span className="ml-2 rounded bg-secondary px-1.5 py-0.5 text-[11px] font-normal text-secondary-foreground">{catOf(party)}</span>}</h2>
             <p className="mt-1 break-words text-xs text-muted-foreground">{party.address || 'No address'} · {party.is_active ? 'Active' : 'Inactive'}</p>
@@ -180,23 +180,23 @@ export function Contacts() {
               return loyalty ? <div className="mt-2 text-xs"><p className="text-muted-foreground">{loyalty.membership}</p><p className="mt-1 font-medium">{loyalty.points} loyalty points · {loyalty.purchases} purchases</p></div> : null;
             })()}
           </div>
-          <div className="flex flex-wrap items-center gap-1">
-            {canEdit && <Button variant="ghost" size="icon" title={`Request edit for ${party.name}`} onClick={() => {
+          <div className="flex flex-wrap items-center gap-2">
+            {canEdit && <Button variant="ghost" className="min-h-11 min-w-11" size="icon" title={`Request edit for ${party.name}`} onClick={() => {
               setId(party.id);
               setDraft({ name: party.name, phone: party.phone, email: party.email, address: party.address, pan_vat_number: party.pan_vat_number, category: catOf(party), is_active: party.is_active });
               setReason(''); setEditRequestKey(''); setOpen(true);
             }}><Pencil/></Button>}
-            {party.is_active && canDeactivate && <Button size="sm" variant="outline" onClick={() => {
+            {party.is_active && canDeactivate && <Button size="sm" className="min-h-11" variant="outline" onClick={() => {
               setDeactivateTarget(deactivateTarget === party.id ? undefined : party.id);
               setDeactivateReason(''); setDeactivateRequestKey('');
             }}>Request deactivation</Button>}
           </div>
-          {deactivateTarget === party.id && <div className="mt-2 flex flex-wrap gap-2 sm:col-span-3">
-            <Input aria-label="Reason for contact deactivation" className="min-w-[220px] flex-1" placeholder="Reason for deactivation" value={deactivateReason} onChange={event => { setDeactivateRequestKey(''); setDeactivateReason(event.target.value); }}/>
-            <Button size="sm" disabled={deactivateMutation.isPending || deactivateReason.trim().length < 3} onClick={() => deactivateMutation.mutate()}>
+          {deactivateTarget === party.id && <div className="mt-2 grid grid-cols-1 gap-2 sm:col-span-3 sm:flex sm:flex-wrap">
+            <Input aria-label="Reason for contact deactivation" className="min-h-11 w-full sm:min-w-[220px] sm:flex-1" placeholder="Reason for deactivation" value={deactivateReason} onChange={event => { setDeactivateRequestKey(''); setDeactivateReason(event.target.value); }}/>
+            <Button size="sm" className="min-h-11" disabled={deactivateMutation.isPending || deactivateReason.trim().length < 3} onClick={() => deactivateMutation.mutate()}>
               {deactivateMutation.isPending ? 'Submitting…' : 'Submit request'}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setDeactivateTarget(undefined)}>Cancel</Button>
+            <Button size="sm" className="min-h-11" variant="ghost" onClick={() => setDeactivateTarget(undefined)}>Cancel</Button>
           </div>}
         </article>)}
         {!filtered.length && <p className="py-8 text-sm text-muted-foreground">No matching contacts.</p>}
