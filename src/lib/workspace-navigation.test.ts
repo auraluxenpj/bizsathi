@@ -41,7 +41,7 @@ describe('workspace navigation preserves existing workflows', () => {
   expect(rows).toEqual([{ date: '2026-11-13', revenue: 0, expense: 0 }, { date: '2026-11-14', revenue: 80.05, expense: 0.3 }]);
  });
  it('groups daily workflows into clear sections while retaining existing destinations', () => {
-  expect(workspaceGroups.map(group => group.name)).toEqual(['Sales', 'Purchases', 'Products & Stock', 'Customers & Suppliers', 'Money & Accounts', 'Reports', 'Business Tools', 'Staff & Team', 'Settings & Security']);
+  expect(workspaceGroups.map(group => group.name)).toEqual(['Sales', 'Purchases', 'Products & Stock', 'Customers & Suppliers', 'Money & Accounts', 'Reports', 'Business Tools', 'Staff & Team', 'Approvals & Audit', 'Settings & Security']);
   const items = (group: string) => workspaceGroups.find(entry => entry.name === group)?.items ?? [];
   expect(items('Sales').map(item => item.name)).toEqual(expect.arrayContaining(['Quick Billing (Barcode POS)', 'Sale Bills', 'Sale Returns', 'Quotations & Estimates', 'Transaction Book']));
   expect(items('Purchases').map(item => item.name)).toEqual(expect.arrayContaining(['Purchase Bills', 'Purchase Orders', 'Purchase Returns']));
@@ -50,6 +50,7 @@ describe('workspace navigation preserves existing workflows', () => {
   expect(items('Money & Accounts').map(item => item.name)).toEqual(expect.arrayContaining(['Cash Drawer', 'Cash & Bank Accounts', 'Operating Expenses', 'Money In (Receive Payment)', 'Money Out (Pay Supplier)', 'Record Money Paid', 'Cash & Bank Statement']));
   expect(items('Reports').map(item => item.name)).toEqual(expect.arrayContaining(['Customer Account History', 'Supplier Account History', 'Profit Report', 'Current Stock', 'Day Book', 'Cash in Hand Statement', 'Bank & Wallet Statement', 'Staff Activity']));
   expect(items('Staff & Team').map(item => item.name)).toEqual(expect.arrayContaining(['Staff & Attendance', 'Employees & Branch Access', 'Roles & Permissions']));
+  expect(items('Approvals & Audit').map(item => item.name)).toEqual(['Approval Centre']);
   expect(items('Settings & Security').map(item => item.name)).toEqual(['Auraluxe & App Settings', 'Security Findings', 'Review History']);
   expect(items('Business Tools').map(item => item.name)).toEqual(['Rental Property Management', 'Vehicle Management']);
  });
