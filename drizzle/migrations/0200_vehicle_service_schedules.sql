@@ -22,10 +22,14 @@ CREATE TABLE public.vehicle_service_schedules (
   FOREIGN KEY (business_id,branch_id) REFERENCES public.branches(business_id,id) ON DELETE RESTRICT,
   CHECK (due_date IS NOT NULL OR due_odometer IS NOT NULL)
 );
-CREATE INDEX vehicle_service_schedules_business_vehicle_idx
-  ON public.vehicle_service_schedules(business_id,vehicle_id,created_at DESC);
-CREATE INDEX vehicle_service_schedules_due_date_idx
-  ON public.vehicle_service_schedules(business_id,due_date) WHERE due_date IS NOT NULL;
+CREATE INDEX vehicle_service_schedules_business_vehicle_branch_created_idx
+  ON public.vehicle_service_schedules(business_id,vehicle_id,branch_id,created_at DESC);
+CREATE INDEX vehicle_service_schedules_business_branch_idx
+  ON public.vehicle_service_schedules(business_id,branch_id);
+CREATE INDEX vehicle_service_schedules_business_created_idx
+  ON public.vehicle_service_schedules(business_id,created_at DESC);
+CREATE INDEX vehicle_service_schedules_created_by_idx
+  ON public.vehicle_service_schedules(created_by);
 ALTER TABLE public.vehicle_service_schedules ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.vehicle_service_schedules FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT ON public.vehicle_service_schedules TO authenticated;
@@ -34,7 +38,7 @@ CREATE POLICY vehicle_service_schedules_read ON public.vehicle_service_schedules
   USING (public.has_permission(business_id,'expenses.view') AND public.can_access_branch(business_id,branch_id));
 CREATE POLICY vehicle_service_schedules_insert ON public.vehicle_service_schedules
   FOR INSERT TO authenticated
-  WITH CHECK (public.has_permission(business_id,'expenses.create') AND created_by=auth.uid()
+  WITH CHECK (public.has_permission(business_id,'expenses.create') AND created_by=(select auth.uid())
     AND public.can_access_branch(business_id,branch_id));
 CREATE TRIGGER vehicle_service_schedules_audit AFTER INSERT ON public.vehicle_service_schedules
   FOR EACH ROW EXECUTE FUNCTION public.audit_row();
