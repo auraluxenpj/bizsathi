@@ -44,13 +44,14 @@ export function MoreMenu() {
   const businesses = useQuery({ queryKey: ['businesses'], queryFn: () => load() });
   const business = businesses.data?.[0];
   const can = useCan(business?.id ?? '');
-  // Match the workspace sidebar's route-level visibility. This only hides links; it grants no access.
+  // Match the workspace sidebar: security destinations are administrator-only.
+  const admin = businesses.data?.some(b => b.role === 'owner' || b.role === 'admin');
+  // This only hides links; it grants no access or permission.
   const visible = (item: Item) => {
+    if (item.to === '/security' || item.to === '/security-history') return !!admin;
     const permission = permissionForRoute(item.to, item.search ?? {});
     return permission === '__route_not_configured__' ? false : !permission || can(permission);
   };
-  // Administrator-only links remain role-gated as well as permission-filtered.
-  const admin = businesses.data?.some(b => b.role === 'owner' || b.role === 'admin');
   const mainItems = main.filter(visible);
   const utilityItems = [...utilities, ...(admin ? adminOnly : [])].filter(visible);
   async function signOut() { await client.cancelQueries(); client.clear(); await supabase.auth.signOut(); await navigate({ to: '/auth', replace: true }); }
