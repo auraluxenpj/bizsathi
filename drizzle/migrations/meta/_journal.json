@@ -778,6 +778,13 @@
       "when": 1796554000000,
       "tag": "0204_quotation_record_change_approval_enforcement",
       "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1796554100000,
+      "tag": "0205_vehicle_trip_odometer_details",
+      "breakpoints": true
     }
   ]
 }
