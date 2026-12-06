@@ -41,8 +41,6 @@ BEGIN
   INSERT INTO public.branch_memberships(business_id,branch_id,user_id,granted_by)
   VALUES(b,br,owner_id,owner_id),(b,br,requester_id,owner_id),(b,br,reviewer_id,owner_id);
 
-  SET LOCAL ROLE authenticated;
-  ASSERT auth.uid()=owner_id,'Owner JWT identity is active';
   INSERT INTO public.vehicle_records(business_id,branch_id,registration_number,make_model,created_by)
   VALUES(b,br,'TEST-APP-206','Approval Test Vehicle',owner_id) RETURNING id INTO vehicle_id;
   INSERT INTO public.vehicle_service_schedules(
@@ -51,6 +49,8 @@ BEGIN
   ) VALUES(b,br,vehicle_id,'Engine oil','2026-11-01',1000,'2027-02-01',5000,90,4000,'Original',owner_id)
   RETURNING id,updated_at::text INTO schedule_id,before_version;
 
+  SET LOCAL ROLE authenticated;
+  ASSERT auth.uid()=owner_id,'Owner JWT identity is active';
   ASSERT has_table_privilege('authenticated','public.vehicle_service_schedules','SELECT'),
     'Authenticated users can read scoped service reminders';
   ASSERT has_table_privilege('authenticated','public.vehicle_service_schedules','INSERT'),
