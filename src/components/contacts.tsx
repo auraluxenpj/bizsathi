@@ -39,12 +39,14 @@ export function Contacts() {
   const [status, setStatus] = useState('');
   const [catFilter, setCatFilter] = useState('');
   const [reason, setReason] = useState('');
+  const [editRequestKey, setEditRequestKey] = useState('');
   const [deactivateTarget, setDeactivateTarget] = useState<string>();
   const [deactivateReason, setDeactivateReason] = useState('');
+  const [deactivateRequestKey, setDeactivateRequestKey] = useState('');
 
   useEffect(() => {
     setOpen(false); setId(undefined); setDraft(blank); setStatus('');
-    setReason(''); setDeactivateTarget(undefined); setDeactivateReason('');
+    setReason(''); setEditRequestKey(''); setDeactivateTarget(undefined); setDeactivateReason(''); setDeactivateRequestKey('');
   }, [w.businessId]);
 
   const createMutation = useMutation({
@@ -63,10 +65,10 @@ export function Contacts() {
         name: draft.name, phone: draft.phone, email: draft.email,
         address: draft.address, pan_vat_number: draft.pan_vat_number, category: draft.category,
       },
-      reason, idempotencyKey: crypto.randomUUID(),
+      reason, idempotencyKey: editRequestKey || (setEditRequestKey(crypto.randomUUID()), editRequestKey),
     } }),
     onSuccess: () => {
-      setOpen(false); setId(undefined); setReason('');
+      setOpen(false); setId(undefined); setReason(''); setEditRequestKey('');
       setStatus('Contact change request submitted. The existing contact remains unchanged until an authorized reviewer approves it.');
     },
     onError: error => setStatus(error.message),
@@ -75,10 +77,10 @@ export function Contacts() {
   const deactivateMutation = useMutation({
     mutationFn: () => requestChange({ data: {
       businessId: w.businessId, partyId: deactivateTarget!, operation: 'delete',
-      reason: deactivateReason, idempotencyKey: crypto.randomUUID(),
+      reason: deactivateReason, idempotencyKey: deactivateRequestKey || (setDeactivateRequestKey(crypto.randomUUID()), deactivateRequestKey),
     } }),
     onSuccess: () => {
-      setDeactivateTarget(undefined); setDeactivateReason('');
+      setDeactivateTarget(undefined); setDeactivateReason(''); setDeactivateRequestKey('');
       setStatus('Contact deactivation request submitted. The contact remains active until an authorized reviewer approves it.');
     },
     onError: error => setStatus(error.message),
@@ -109,7 +111,7 @@ export function Contacts() {
           ['name', 'phone', 'email', 'address', 'pan_vat_number', 'is_active'],
         ))}><Download/>Export</Button>
         {can('features.import') && canCreate && <PartyImport businessId={w.businessId} kind={kind} existing={rows} onDone={() => w.inventory.refetch()}/>}
-        {canCreate && <Button onClick={() => { setDraft(blank); setId(undefined); setReason(''); setOpen(true); }}><Plus/>Add {kind}</Button>}
+        {canCreate && <Button onClick={() => { setDraft(blank); setId(undefined); setReason(''); setEditRequestKey(''); setOpen(true); }}><Plus/>Add {kind}</Button>}
       </div>
     </div>
 
@@ -133,16 +135,16 @@ export function Contacts() {
         {(['name', 'phone', 'email', 'address', 'pan_vat_number'] as const).map(key =>
           <label className="text-sm" key={key}>
             {{ name: 'Name', phone: 'Phone (optional)', email: 'Email (optional)', address: 'Address (optional)', pan_vat_number: 'PAN/VAT number (optional)' }[key]}
-            <Input type={key === 'email' ? 'email' : 'text'} required={key === 'name'} value={draft[key]} onChange={event => setDraft({ ...draft, [key]: event.target.value })}/>
+            <Input type={key === 'email' ? 'email' : 'text'} required={key === 'name'} value={draft[key]} onChange={event => { setEditRequestKey(''); setDraft({ ...draft, [key]: event.target.value }); }}/>
           </label>,
         )}
         <label className="text-sm">Category / group (optional)
-          <Input list="party-categories" maxLength={60} placeholder="e.g. Wholesale, Retail" value={draft.category} onChange={event => setDraft({ ...draft, category: event.target.value })}/>
+          <Input list="party-categories" maxLength={60} placeholder="e.g. Wholesale, Retail" value={draft.category} onChange={event => { setEditRequestKey(''); setDraft({ ...draft, category: event.target.value }); }}/>
           <datalist id="party-categories">{categories.map(category => <option key={category} value={category}/>)}</datalist>
         </label>
         {!id && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.is_active} onChange={event => setDraft({ ...draft, is_active: event.target.checked })}/>Active contact</label>}
         {id && <label className="text-sm sm:col-span-2 lg:col-span-3">Reason for change request
-          <Input required minLength={3} maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} placeholder="Explain why this contact needs to be corrected"/>
+          <Input required minLength={3} maxLength={1000} value={reason} onChange={event => { setEditRequestKey(''); setReason(event.target.value); }} placeholder="Explain why this contact needs to be corrected"/>
         </label>}
         <Button className="w-fit" disabled={createMutation.isPending || editMutation.isPending || (id !== undefined && reason.trim().length < 3)}>
           {id ? (editMutation.isPending ? 'Submitting…' : 'Submit for approval') : (createMutation.isPending ? 'Saving…' : 'Save contact')}
@@ -168,15 +170,15 @@ export function Contacts() {
             {canEdit && <Button variant="ghost" size="icon" title={`Request edit for ${party.name}`} onClick={() => {
               setId(party.id);
               setDraft({ name: party.name, phone: party.phone, email: party.email, address: party.address, pan_vat_number: party.pan_vat_number, category: catOf(party), is_active: party.is_active });
-              setReason(''); setOpen(true);
+              setReason(''); setEditRequestKey(''); setOpen(true);
             }}><Pencil/></Button>}
             {party.is_active && canDeactivate && <Button size="sm" variant="outline" onClick={() => {
               setDeactivateTarget(deactivateTarget === party.id ? undefined : party.id);
-              setDeactivateReason('');
+              setDeactivateReason(''); setDeactivateRequestKey('');
             }}>Request deactivation</Button>}
           </div>
           {deactivateTarget === party.id && <div className="mt-2 flex flex-wrap gap-2 sm:col-span-3">
-            <Input aria-label="Reason for contact deactivation" className="min-w-[220px] flex-1" placeholder="Reason for deactivation" value={deactivateReason} onChange={event => setDeactivateReason(event.target.value)}/>
+            <Input aria-label="Reason for contact deactivation" className="min-w-[220px] flex-1" placeholder="Reason for deactivation" value={deactivateReason} onChange={event => { setDeactivateRequestKey(''); setDeactivateReason(event.target.value); }}/>
             <Button size="sm" disabled={deactivateMutation.isPending || deactivateReason.trim().length < 3} onClick={() => deactivateMutation.mutate()}>
               {deactivateMutation.isPending ? 'Submitting…' : 'Submit request'}
             </Button>
