@@ -8,7 +8,7 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path=''
 AS $function$
-DECLARE capability record;
+DECLARE capability_request_id uuid;
 BEGIN
   IF NEW.id IS DISTINCT FROM OLD.id
      OR NEW.business_id IS DISTINCT FROM OLD.business_id
@@ -17,17 +17,21 @@ BEGIN
     RAISE EXCEPTION 'Party identity, tenant, type and creation history are immutable';
   END IF;
 
-  SELECT c.* INTO capability
+  SELECT c.request_id INTO capability_request_id
   FROM record_change_private.party_change_execution_context c
   WHERE c.backend_pid=pg_backend_pid()
     AND c.transaction_id=txid_current()
     AND c.party_id=OLD.id
     AND c.actor_id=auth.uid();
-  IF NOT FOUND OR NOT EXISTS (
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Existing party records can only be changed through an approved request'
+      USING ERRCODE='42501';
+  END IF;
+  IF NOT EXISTS (
     SELECT 1
     FROM public.record_change_requests r
     JOIN public.record_change_decisions d ON d.request_id=r.id AND d.decision='approved'
-    WHERE r.id=capability.request_id AND r.scope_kind='business'
+    WHERE r.id=capability_request_id AND r.scope_kind='business'
       AND r.business_id=OLD.business_id AND r.source_record_id=OLD.id
       AND d.actor_id=auth.uid()
   ) THEN
