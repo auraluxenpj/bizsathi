@@ -33,7 +33,7 @@ BEGIN
   INSERT INTO public.vehicle_service_schedules(business_id,branch_id,vehicle_id,service_name,last_service_date,last_service_odometer,due_date,due_odometer,interval_days,interval_km,created_by)
   VALUES(business_id,branch_id,vehicle_id,'Engine oil','2026-11-01',1000,'2027-02-01',5000,90,4000,owner_id)
   RETURNING id INTO schedule_id;
-  ASSERT EXISTS(SELECT 1 FROM public.vehicle_service_schedules WHERE id=schedule_id AND business_id=test_block.business_id),
+  ASSERT EXISTS(SELECT 1 FROM public.vehicle_service_schedules s WHERE s.id=schedule_id AND s.business_id=test_block.business_id),
     'Authorized branch user can create and read a reminder for their vehicle';
   ASSERT NOT has_table_privilege('authenticated','public.vehicle_service_schedules','UPDATE'),
     'Reminder history cannot be updated directly';
