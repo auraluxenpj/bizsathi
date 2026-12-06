@@ -66,12 +66,12 @@ describe('Karobar-style screens', () => {
 
   it('Accounting Reports provides mobile cards while retaining the desktop table and report totals', async () => {
     mount(<AccountingReports initialView="sales" />,'/accounting');
-    expect(await screen.findByText('INV-1')).toBeInTheDocument();
-    expect(screen.getByText('Ram Traders')).toBeInTheDocument();
+    expect((await screen.findAllByText('INV-1')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Ram Traders').length).toBeGreaterThan(0);
     expect(screen.getByLabelText('Report totals')).toBeInTheDocument();
     expect(document.querySelector('.report-mobile-cards')).toBeInTheDocument();
     expect(document.querySelector('.report-table-wrap')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Evidence INV-1' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Evidence INV-1' }).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'CSV' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'PDF' })).toBeInTheDocument();
   });
