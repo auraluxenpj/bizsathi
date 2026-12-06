@@ -252,3 +252,62 @@
 .dark .app-workspace .app-sidebar-brand img {
   background: #F8F2E7 !important;
 }
+
+
+/* Release 1 mobile shell: stable touch targets, wrapping action rail and safe-area-aware footer. */
+@media (max-width: 639px) {
+  .app-workspace .app-topbar > div {
+    max-width: 100%;
+    flex-wrap: wrap !important;
+    align-items: center;
+    justify-content: flex-end;
+    row-gap: 2px !important;
+  }
+
+  .app-workspace .app-topbar > div > * {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+
+  .app-workspace .app-topbar > div > button,
+  .app-workspace .app-topbar > div [role="button"] {
+    min-height: 40px;
+    min-width: 40px;
+  }
+
+  .app-workspace .mobile-tab-bar {
+    box-sizing: border-box;
+    min-height: calc(4rem + env(safe-area-inset-bottom, 0px));
+    padding-top: 4px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+    padding-left: max(4px, env(safe-area-inset-left, 0px));
+    padding-right: max(4px, env(safe-area-inset-right, 0px));
+  }
+
+  .app-workspace .mobile-tab-bar a {
+    min-width: 0;
+    min-height: 52px;
+    padding-inline: 2px;
+    text-align: center;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .app-workspace > .min-w-0 {
+    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 359px) {
+  .app-workspace .app-topbar > div {
+    gap: 2px !important;
+  }
+
+  .app-workspace .app-topbar > div > button {
+    transform: none !important;
+  }
+
+  .app-workspace .mobile-tab-bar a {
+    font-size: 10px;
+  }
+}
