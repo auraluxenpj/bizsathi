@@ -62,7 +62,7 @@ describe('Team Access hierarchy panel', () => {
 
   it('keeps invitation and position-permission sections collapsed until selected', () => {
     render(<QueryClientProvider client={new QueryClient()}>
-      <TeamAccessPanel businessId={BUSINESS} branches={[{ id: BRANCH, name: 'Nepalgunj', code: 'NP', is_active: true }]} members={[]} branchAccess={[]} userId={MANAGER} isAdmin={false} isOwner={false} />
+      <TeamAccessPanel businessId={BUSINESS} branches={[{ id: BRANCH, name: 'Nepalgunj', code: 'NP', is_active: true }]} members={[]} branchAccess={[]} userId={MANAGER} isAdmin={true} isOwner={false} />
     </QueryClientProvider>);
     expect(screen.getByRole('button', { name: 'Add Staff' })).toBeInTheDocument();
     const history = screen.getByText('Invitation history & activity').closest('details');
