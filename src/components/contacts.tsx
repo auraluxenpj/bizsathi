@@ -71,9 +71,12 @@ export function Contacts() {
         reason, idempotencyKey,
       } });
     },
-    onSuccess: () => {
+    onSuccess: result => {
       setOpen(false); setId(undefined); setReason(''); setEditRequestKey('');
-      setStatus('Contact change request submitted. The existing contact remains unchanged until an authorized reviewer approves it.');
+      setStatus(result.status === 'legacy_saved'
+        ? 'Contact updated under existing permissions. Approval controls will activate after the database rollout.'
+        : 'Contact change request submitted. The existing contact remains unchanged until an authorized reviewer approves it.');
+      w.inventory.refetch();
     },
     onError: error => setStatus(error.message),
   });
@@ -87,9 +90,12 @@ export function Contacts() {
         reason: deactivateReason, idempotencyKey,
       } });
     },
-    onSuccess: () => {
+    onSuccess: result => {
       setDeactivateTarget(undefined); setDeactivateReason(''); setDeactivateRequestKey('');
-      setStatus('Contact deactivation request submitted. The contact remains active until an authorized reviewer approves it.');
+      setStatus(result.status === 'legacy_saved'
+        ? 'Contact deactivated under existing permissions. Approval controls will activate after the database rollout.'
+        : 'Contact deactivation request submitted. The contact remains active until an authorized reviewer approves it.');
+      w.inventory.refetch();
     },
     onError: error => setStatus(error.message),
   });
