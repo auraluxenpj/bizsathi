@@ -4724,3 +4724,170 @@
   .app-workspace .team-access-details,
   .app-workspace .team-access-details > summary { transition: none; }
 }
+
+
+/* Release 67: account settings and security workspace presentation.
+   Visual-only refinements; authentication, profile mutations, screen-lock
+   preferences, review records and all permission checks remain unchanged. */
+.profile-workspace {
+  --settings-line: #EEEAF0;
+  --settings-ink: #242129;
+  --settings-muted: #6F6A73;
+  color: var(--settings-ink);
+}
+.profile-workspace .profile-hero {
+  padding: 1.35rem 1.5rem;
+  border: 1px solid var(--settings-line);
+  border-radius: 16px;
+  background: linear-gradient(110deg, #FFFFFF 0%, #F3FBF7 100%);
+}
+.profile-workspace .profile-hero h1 { letter-spacing: -.035em; }
+.profile-workspace .profile-section,
+.profile-workspace > div > section {
+  border-color: var(--settings-line) !important;
+  border-radius: 15px !important;
+  background: #FFFFFF;
+  box-shadow: 0 8px 24px -23px rgb(35 55 45 / 24%);
+}
+.profile-workspace .profile-section-heading,
+.profile-workspace > div > section > div:first-child {
+  padding-bottom: .9rem;
+  border-bottom: 1px solid var(--settings-line);
+}
+.profile-workspace :where(input:not([type="file"]), textarea, select) {
+  border-color: #E8E4EA;
+  border-radius: 9px;
+}
+.profile-workspace :where(input, textarea, select, button, a):focus-visible {
+  outline: 2px solid #36C39C;
+  outline-offset: 2px;
+}
+.profile-workspace button:not([data-variant="ghost"]) { border-radius: 9px; }
+.profile-workspace .profile-account-grid > div {
+  min-width: 0;
+  padding: .85rem;
+  border: 1px solid var(--settings-line);
+  border-radius: 10px;
+  background: #FBF9FB;
+}
+.profile-workspace .profile-account-grid dd { overflow-wrap: anywhere; }
+.security-workspace {
+  --security-line: #EEEAF0;
+  --security-ink: #242129;
+  --security-muted: #6F6A73;
+  color: var(--security-ink);
+  background: #FFFFFF;
+  font-family: "Inter", "Noto Sans Devanagari", Arial, sans-serif;
+}
+.security-workspace :where(button, input, select, textarea, label, table, p, span, div, h1, h2, h3, h4) {
+  font-family: "Inter", "Noto Sans Devanagari", Arial, sans-serif;
+}
+.security-workspace .security-header,
+.security-workspace .security-nav {
+  border-color: var(--security-line);
+  background: #FFFFFF;
+}
+.security-workspace .security-nav {
+  align-items: center;
+  background: #FBF9FB;
+}
+.security-workspace .security-main { max-width: 1500px; margin-inline: auto; }
+.security-workspace .security-main > div:first-child h1 { letter-spacing: -.035em; }
+.security-workspace .security-metrics {
+  overflow: hidden;
+  border: 1px solid var(--security-line);
+  border-radius: 14px;
+  background: #FBF9FB;
+}
+.security-workspace .security-metrics > div { padding: 1.1rem 1.25rem; }
+.security-workspace .security-metrics > div + div { border-color: var(--security-line); }
+.security-workspace .security-compose {
+  gap: 2rem;
+  padding-bottom: 2rem;
+  border-color: var(--security-line);
+}
+.security-workspace .security-form,
+.security-workspace .security-guidance {
+  min-width: 0;
+}
+.security-workspace .security-form :where(input, textarea, select) {
+  border-color: #E8E4EA;
+  border-radius: 9px;
+}
+.security-workspace .security-form :where(input, textarea, select, button):focus-visible,
+.security-workspace .security-nav :where(a, button, select):focus-visible {
+  outline: 2px solid #36C39C;
+  outline-offset: 2px;
+}
+.security-workspace .security-guidance {
+  align-self: start;
+  padding: 1.1rem 0 1.1rem 1.4rem;
+  border-color: var(--security-line);
+}
+.security-workspace .security-finding {
+  border-color: var(--security-line);
+  border-radius: 14px;
+  background: #FFFFFF;
+  box-shadow: 0 8px 24px -23px rgb(35 55 45 / 24%);
+}
+.security-workspace .security-timeline { min-width: 0; }
+.security-workspace .security-event { border-color: #B7E8D5; }
+.security-workspace .security-event > div:first-of-type {
+  gap: .65rem;
+  flex-wrap: wrap;
+}
+.security-workspace .security-event h3,
+.security-workspace .security-finding h3 { overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .profile-workspace { padding-top: 1.25rem; padding-bottom: 2rem; }
+  .profile-workspace .profile-hero { padding: 1rem; }
+  .profile-workspace .profile-section,
+  .profile-workspace > div > section { padding: 1rem !important; }
+  .security-workspace .security-header { padding: 1rem; }
+  .security-workspace .security-main { padding: 1.25rem 1rem; }
+  .security-workspace .security-nav { align-items: stretch; padding: 1rem; }
+  .security-workspace .security-metrics > div { padding: .85rem .65rem; }
+  .security-workspace .security-metrics > div p:last-child { font-size: 1.5rem; }
+  .security-workspace .security-guidance {
+    padding: 1rem 0 0;
+    border-top: 1px solid var(--security-line);
+    border-left: 0;
+  }
+  .security-workspace .security-timeline > div:first-child { align-items: stretch; }
+}
+.dark .profile-workspace {
+  --settings-line: #39343D;
+  --settings-ink: #F2EFF3;
+  --settings-muted: #B7B0BA;
+  color: var(--settings-ink);
+}
+.dark .profile-workspace .profile-hero {
+  background: linear-gradient(110deg, #211E25, #203C34);
+  border-color: var(--settings-line);
+}
+.dark .profile-workspace .profile-section,
+.dark .profile-workspace > div > section {
+  background: #211E25;
+  border-color: var(--settings-line) !important;
+}
+.dark .profile-workspace .profile-account-grid > div { background: #29252E; }
+.dark .security-workspace {
+  --security-line: #39343D;
+  --security-ink: #F2EFF3;
+  --security-muted: #B7B0BA;
+  color: var(--security-ink);
+  background: #17151B;
+}
+.dark .security-workspace .security-header,
+.dark .security-workspace .security-nav,
+.dark .security-workspace .security-metrics,
+.dark .security-workspace .security-finding {
+  background: #211E25;
+  border-color: var(--security-line);
+}
+.dark .security-workspace .security-form :where(input, textarea, select) { border-color: #49424E; }
+.dark .security-workspace .security-guidance { border-color: var(--security-line); }
+@media (prefers-reduced-motion: reduce) {
+  .profile-workspace *,
+  .security-workspace * { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+}
