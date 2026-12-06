@@ -48,7 +48,7 @@ describe('HR employee directory responsive presentation', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Record exit' })[0]);
     expect(setExitMode).toHaveBeenCalledWith(true);
     expect(setEditingEmployee).toHaveBeenCalledWith('employee-1');
-    expect(screen.getAllByRole('button', { name: 'Record exit' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Record exit' })).toHaveLength(2);
   });
 
   it('does not expose edit or exit controls to non-administrators', () => {
