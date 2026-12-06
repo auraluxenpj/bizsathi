@@ -467,9 +467,16 @@ describe('Other screens have no period dropdown', () => {
     noOpenPeriodLabel();
     expect(screen.queryByLabelText('Counter period')).not.toBeInTheDocument();
   });
-  it('expense vouchers', async () => {
+  it('opens the Karobar-style expense editor and retains the controlled voucher fields', async () => {
     mount(<VoucherWorkspace businessId={ID.biz} />);
-    await screen.findByLabelText('Voucher date');
+    fireEvent.click(await screen.findByRole('button', { name: 'New Expense' }));
+    expect(await screen.findByLabelText('Expense No.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Voucher date')).toBeInTheDocument();
+    expect(screen.getByLabelText('Expense Category')).toBeInTheDocument();
+    expect(screen.getByLabelText('Payment Method')).toBeInTheDocument();
+    expect(screen.getByLabelText('Total Amount')).toBeInTheDocument();
+    expect(screen.getByLabelText('Voucher reason')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Review expense' })).toBeInTheDocument();
     noOpenPeriodLabel();
   });
 });
