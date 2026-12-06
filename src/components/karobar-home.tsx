@@ -21,19 +21,14 @@ const shortcuts: Tile[] = [
   { to: '/expenses', label: 'Add Expense', icon: Wallet },
 ];
 
-function BalanceCard({ to, value, label, tone }: { to?: string; value: string; label: string; tone?: 'receive' | 'give' }) {
-  const toneClass = tone === 'receive'
-    ? 'border-[#DDECE5] bg-[#F5FBF8] dark:border-[#365345] dark:bg-[#202E27]'
-    : tone === 'give'
-      ? 'border-[#EEEAF0] bg-[#FBF9FB] dark:border-[#39343D] dark:bg-[#29252E]'
-      : 'border-[#EEEAF0] bg-white dark:border-[#39343D] dark:bg-[#211E25]';
-  const content = <><span className="min-w-0"><span className="block text-xl font-semibold leading-7 tabular-nums text-[#242129] dark:text-[#F2EFF3]">{value}</span><span className="mt-1 block text-sm text-[#6F6A73] dark:text-[#B7B0BA]">{label}</span></span><ChevronRight className="size-5 shrink-0 text-[#6F6A73] dark:text-[#B7B0BA]" /></>;
-  const cls = `flex min-w-0 items-center justify-between gap-2 rounded-xl border px-3 py-4 shadow-[0_1px_4px_rgba(16,24,40,.05)] ${toneClass}`;
-  return to ? <Link to={to} className={cls}>{content}</Link> : <div className={cls}>{content}</div>;
+function BalanceCard({ to, value, label }: { to?: string; value: string; label: string }) {
+  const content = <><span className="min-w-0"><span className="block text-xs font-medium text-muted-foreground">{label}</span><span className="mt-2 block break-words text-xl font-semibold leading-7 tabular-nums text-foreground">{value}</span></span>{to && <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />}</>;
+  const cls = 'flex min-h-[88px] min-w-0 items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-4 shadow-sm transition-colors';
+  return to ? <Link to={to} className={`${cls} hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}>{content}</Link> : <div className={cls}>{content}</div>;
 }
 
 function ActionTile({ tile }: { tile: Tile }) {
-  return <Link to={tile.to} search={(tile.search ?? {}) as never} className="flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-xl border border-[#EEEAF0] bg-white px-2 py-3 text-center shadow-sm transition-colors hover:bg-[#F5FBF8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-[#39343D] dark:bg-[#211E25] dark:hover:bg-[#29252E]">
+  return <Link to={tile.to} search={(tile.search ?? {}) as never} className="flex min-h-[96px] min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card px-2 py-3 text-center shadow-sm transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
     <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><tile.icon className="size-5" /></span>
     <span className="text-xs font-medium leading-tight text-foreground">{tile.label}</span>
   </Link>;
@@ -42,8 +37,8 @@ function ActionTile({ tile }: { tile: Tile }) {
 function SummaryBalance({ to, search, label, value }: { to?: string; search?: Record<string, string>; label: string; value: string }) {
   const content = <><span className="block text-xs text-primary-foreground/75">{label}</span><span className="mt-1 block text-lg font-semibold tabular-nums">{value}</span></>;
   return to
-    ? <Link to={to} search={(search ?? {}) as never} className="rounded-xl bg-primary-foreground/10 p-3 transition-colors hover:bg-primary-foreground/15">{content}</Link>
-    : <div className="rounded-xl bg-primary-foreground/10 p-3">{content}</div>;
+    ? <Link to={to} search={(search ?? {}) as never} className="flex min-h-[76px] flex-col justify-center rounded-xl bg-primary-foreground/10 p-3 transition-colors hover:bg-primary-foreground/15">{content}</Link>
+     : <div className="flex min-h-[76px] flex-col justify-center rounded-xl bg-primary-foreground/10 p-3">{content}</div>;
 }
 
 export function KarobarHome(p: KarobarHomeProps) {
@@ -53,7 +48,7 @@ export function KarobarHome(p: KarobarHomeProps) {
     <header className="flex items-center gap-3">
       <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Building2 className="size-5" /></span>
       <div className="min-w-0 flex-1"><h1 className="block truncate text-lg font-bold text-foreground">{p.businessName}</h1><p className="text-xs text-muted-foreground">Business dashboard</p></div>
-      <Link to="/more" aria-label="More options" className="rounded-lg p-2 text-muted-foreground hover:bg-muted"><Bell className="size-5" /></Link>
+      {ok('/more') && <Link to="/more" aria-label="More options" className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Bell className="size-5" /></Link>}
     </header>
 
     <div className="mt-4 flex items-center gap-3 rounded-xl border border-[#EEEAF0] bg-white px-4 py-3 dark:border-[#39343D] dark:bg-[#211E25]">
@@ -62,7 +57,7 @@ export function KarobarHome(p: KarobarHomeProps) {
     </div>
 
     <section aria-label="Dashboard period" className="mt-3 flex flex-wrap gap-2">
-      {([['today', 'Today'], ['month', 'This month'], ['week', '7 days'], ['30', '30 days']] as const).map(([id, label]) => <button key={id} type="button" aria-pressed={p.period === id} onClick={() => p.onPeriodChange(id)} className={`rounded-full border px-3 py-2 text-xs font-medium transition-colors ${p.period === id ? 'border-[#36C39C] bg-[#E4F7EF] text-[#168C68] dark:border-[#36A77E] dark:bg-[#202E27] dark:text-[#8AD8B8]' : 'border-[#EEEAF0] bg-white text-[#6F6A73] dark:border-[#39343D] dark:bg-[#211E25] dark:text-[#B7B0BA]'}`}>{label}</button>)}
+      {([['today', 'Today'], ['month', 'This month'], ['week', '7 days'], ['30', '30 days']] as const).map(([id, label]) => <button key={id} type="button" aria-pressed={p.period === id} onClick={() => p.onPeriodChange(id)} className={`min-h-11 rounded-full border px-4 py-2 text-xs font-medium transition-colors ${p.period === id ? 'border-[#36C39C] bg-[#E4F7EF] text-[#168C68] dark:border-[#36A77E] dark:bg-[#202E27] dark:text-[#8AD8B8]' : 'border-[#EEEAF0] bg-white text-[#6F6A73] dark:border-[#39343D] dark:bg-[#211E25] dark:text-[#B7B0BA]'}`}>{label}</button>)}
     </section>
 
     <section aria-label="Business summary" className="mt-4 rounded-2xl bg-primary p-5 text-primary-foreground shadow-sm">
@@ -79,8 +74,8 @@ export function KarobarHome(p: KarobarHomeProps) {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{shortcuts.filter(t => ok(t.to)).slice(0, 4).map(t => <ActionTile key={t.label} tile={t} />)}</div>
     </section>
 
-    <section aria-label="Other business figures" className="mt-6">
-      <h2 className="mb-3 text-base font-semibold text-foreground">Business summary</h2>
+    <section aria-label="Financial summary" className="mt-6">
+      <h2 className="mb-3 text-base font-semibold text-foreground">Financial summary</h2>
       <div className="grid grid-cols-2 gap-3">
         <BalanceCard to={ok('/purchases') ? '/purchases' : undefined} value={p.money(p.purchases)} label={`Purchases · ${p.periodName}`} />
         <BalanceCard to={ok('/expenses') ? '/expenses' : undefined} value={p.money(p.expenses)} label={`Expenses · ${p.periodName}`} />
@@ -90,11 +85,11 @@ export function KarobarHome(p: KarobarHomeProps) {
 
     <section aria-label="Recent activities" className="mt-6 rounded-2xl border border-[#EEEAF0] bg-white p-4 shadow-sm dark:border-[#39343D] dark:bg-[#211E25]">
       <div className="flex items-center justify-between gap-2"><h2 className="text-base font-semibold text-foreground">Recent activity</h2>{ok('/transactions') && <Link to="/transactions" className="text-sm font-medium text-primary">View all</Link>}</div>
-      {recent.length ? <ul className="mt-2 divide-y divide-[#EEEAF0] dark:divide-[#39343D]">{recent.slice(0, 5).map(item => <li key={item.id} className="flex min-w-0 items-center gap-3 py-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"><ReceiptText className="size-4" /></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-foreground">{item.reference}</span><span className="block text-xs capitalize text-muted-foreground">{item.kind.replaceAll('_', ' ')} · {item.document_date}</span></span><span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">{p.money(item.total)}</span></li>)}</ul> : <p className="py-6 text-center text-sm text-muted-foreground">No confirmed activity recorded yet.</p>}
+      {recent.length ? <ul className="mt-2 divide-y divide-[#EEEAF0] dark:divide-[#39343D]">{recent.slice(0, 5).map(item => <li key={item.id} className="flex min-h-[64px] min-w-0 items-center gap-3 py-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"><ReceiptText className="size-4" /></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-foreground">{item.reference}</span><span className="block text-xs capitalize text-muted-foreground">{item.kind.replaceAll('_', ' ')} · {item.document_date}</span></span><span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">{p.money(item.total)}</span></li>)}</ul> : <p className="py-6 text-center text-sm text-muted-foreground">No confirmed activity recorded yet.</p>}
     </section>
 
     <section aria-label="More shortcuts" className="mt-6">
-      <div className="mb-3 flex items-center justify-between"><h2 className="text-base font-semibold text-foreground">More shortcuts</h2><Link to="/more" className="text-sm font-medium text-primary">See all</Link></div>
+      <div className="mb-3 flex items-center justify-between"><h2 className="text-base font-semibold text-foreground">More shortcuts</h2>{ok('/more') && <Link to="/more" className="min-h-11 inline-flex items-center text-sm font-medium text-primary">See all</Link>}</div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{shortcuts.filter(t => ok(t.to)).slice(4).map(t => <ActionTile key={t.label} tile={t} />)}{ok('/reports') && <ActionTile tile={{to:'/reports',label:'View Reports',icon:BarChart3}} />}</div>
     </section>
   </main>;
