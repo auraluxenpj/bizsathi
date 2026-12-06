@@ -25,7 +25,7 @@ function voucherDisplay(v:{kind:string;request?:unknown}){
  const request=v.request&&typeof v.request==='object'?v.request as {lines?:VoucherDisplayLine[]}:undefined;
  const lines=Array.isArray(request?.lines)?request.lines:[];
  const categoryLine=lines.find(l=>typeof l.account==='string'&&(l.account.startsWith('expense_')||l.account.startsWith('income_')));
- const paymentLine=lines.find(l=>typeof l.account==='string'&&['bank','wallet','cash'].includes(l.account)&&Number(l.credit??0)>0);
+ const paymentLine=lines.find(l=>typeof l.account==='string'&&['bank','wallet','cash'].includes(l.account)&&(v.kind==='other_income'?Number(l.debit??0)>0:Number(l.credit??0)>0));
  const category=categoryLine?.account;
  const payment=paymentLine?.account;
  const categoryName=voucherAccounts.find(([id])=>id===category)?.[1]??(category??'—');
