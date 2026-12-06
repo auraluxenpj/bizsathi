@@ -3,7 +3,7 @@ name: Isolated SQL security validation
 on:
   # Keep this filter aligned with main so migration-branch PRs run this security suite.
   pull_request:
-    branches: [main, migration/cloudflare-workers-v2, feature/vehicle-management, feature/vehicle-approval-migration-sequence, feature/vehicle-record-approval-adapter, feature/vehicle-financial-approval, feat/party-record-change-approval]
+    branches: [main, migration/cloudflare-workers-v2, feature/vehicle-management, feature/vehicle-approval-migration-sequence, feature/vehicle-record-approval-adapter, feature/vehicle-financial-approval]
     paths:
       - "drizzle/migrations/**"
       - "supabase/tests/**"
