@@ -12,6 +12,8 @@ vi.mock('@/lib/business.functions', () => ({
   getBusinessAccess: async () => ({ manager: true, userId: ME, branches: [{ id: BRANCH, name: 'Nepalgunj', code: '001', is_active: true }], members: [], invitations: [], grants: [] }),
   registerBusiness: vi.fn(), createBranch: vi.fn(), updateMember: vi.fn(), setBranchAccess: vi.fn(), revokeInvitation: vi.fn(),
   reissueInvitation: vi.fn(), changeInvitationRole: vi.fn(), removeMember: vi.fn(), getRoleTemplates: async () => ({ templates: {} }), resetRoleTemplate: vi.fn(), saveRoleTemplate: vi.fn(),
+  getBusinessAccessRoles: async () => ({ roles: [] }), getBusinessMemberAccessRoles: async () => ({ assignments: [] }), getMyBusinessPermissions: async () => ({ permissions: [] }),
+  assignBusinessAccessRole: vi.fn(), unassignBusinessAccessRole: vi.fn(), createBusinessAccessRole: vi.fn(), updateBusinessAccessRole: vi.fn(), createBranchAccessRole: vi.fn(), updateBranchAccessRole: vi.fn(),
 }));
 vi.mock('@/lib/team-access.functions', () => ({
   listTeamInvitations: async () => ({ invitations: [], members: [] }),
