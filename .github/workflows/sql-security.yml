@@ -139,6 +139,7 @@ jobs:
             supabase/tests/vehicle_record_change_approval.sql \
             supabase/tests/vehicle_record_change_approval_flow.sql \
             supabase/tests/vehicle_financial_record_change_approval.sql \
+            supabase/tests/vehicle_service_schedule_change_approval.sql \
             supabase/tests/record_change_approval_foundation.sql \
             supabase/tests/party_record_change_approval.sql \
             supabase/tests/quotation_record_change_approval.sql \
