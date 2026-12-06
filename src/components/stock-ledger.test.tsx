@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-const fixture = {
+const fixture = vi.hoisted(() => ({
   businessId: '55555555-5555-4555-8555-555555555555',
   businesses: [{ id: '55555555-5555-4555-8555-555555555555', name: 'Auraluxe', role: 'owner' }],
   manager: true,
@@ -35,7 +35,7 @@ const fixture = {
     error: null,
     refetch: vi.fn(),
   },
-};
+}));
 
 vi.mock('@tanstack/react-router', () => ({ useSearch: () => ({ tool: 'on-hand' }) }));
 vi.mock('@tanstack/react-query', async (importOriginal) => ({
@@ -45,7 +45,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
 vi.mock('@tanstack/react-start', () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock('./inventory-workspace', () => ({
   useInventoryWorkspace: () => fixture,
-  InventoryWorkspace: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  InventoryWorkspace: ({ children }: { children: import('react').ReactNode }) => <>{children}</>,
 }));
 vi.mock('./commerce-workspace', () => ({ useCommerce: () => ({ commerce: { isPending: false, error: null, data: null } }) }));
 vi.mock('@/lib/inventory.functions', () => ({ postStock: vi.fn() }));
