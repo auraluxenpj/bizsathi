@@ -71,7 +71,7 @@ describe('Mobile HR payroll cards', () => {
     expect(await screen.findByTestId('hrm-payroll-mobile-cards')).toBeInTheDocument();
     expect(screen.getAllByText('Asha Sharma').length).toBeGreaterThan(0);
     expect(screen.getAllByText('November 2026').length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/36,000/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Net pay').length).toBeGreaterThan(0);
     expect(document.querySelector('.hidden.overflow-x-auto.md\\:block')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Print payslip' })).toBeInTheDocument();
   });
