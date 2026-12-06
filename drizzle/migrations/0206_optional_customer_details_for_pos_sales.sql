@@ -1,7 +1,7 @@
 CREATE OR REPLACE FUNCTION public.post_document_loyalty() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ DECLARE mobile_number text; member_id uuid; original public.commerce_documents; earned bigint; net_points bigint; existing_points bigint; returned numeric; earning_rate integer;
  redeem bigint:=0; labelled numeric; bad_format integer; over_line integer; spent bigint; restored_total bigint; restore_now bigint; BEGIN
  IF NEW.status<>'confirmed' OR NEW.kind NOT IN ('sale','sale_return') THEN RETURN NEW; END IF;
- IF NEW.actor_id IS DISTINCT FROM auth.uid() OR NOT public.has_business_role(NEW.business_id,CASE WHEN NEW.kind='sale' THEN 'staff' ELSE 'admin' END) OR NOT public.can_access_branch(NEW.business_id,NEW.branch_id) THEN RAISE EXCEPTION 'Loyalty posting access denied'; END IF;
+ IF (NEW.kind='sale' AND NEW.actor_id IS DISTINCT FROM auth.uid()) OR NOT public.has_business_role(NEW.business_id,CASE WHEN NEW.kind='sale' THEN 'staff' ELSE 'admin' END) OR NOT public.can_access_branch(NEW.business_id,NEW.branch_id) THEN RAISE EXCEPTION 'Loyalty posting access denied'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended(NEW.business_id::text,0));
  IF NEW.kind='sale' THEN
  mobile_number:=public.normalize_member_mobile(NEW.request->>'mobile'); IF mobile_number IS NULL THEN IF coalesce(NEW.request->>'redeemPoints','0')<>'0' THEN RAISE EXCEPTION 'A valid customer mobile number is required to redeem loyalty points'; END IF; RETURN NEW; END IF;
