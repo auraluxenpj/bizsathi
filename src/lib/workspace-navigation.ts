@@ -58,10 +58,9 @@ export const workspaceGroups: WorkspaceGroup[] = [
   { name: 'Rental Property Management', to: '/rental', icon: Building2, note: 'Separate rental workspace for properties, tenants, rent, utilities and invoices' },
   { name: 'Vehicle Management', to: '/vehicles', icon: CarFront, note: 'Manage vehicles, drivers, trips, fuel, EV charging and vehicle loans' },
  ] },
- { name: 'Staff & Team', icon: UserCog, searchTerms: ['employees', 'team', 'users', 'attendance', 'payroll'], items: [
+ { name: 'Staff & Team', icon: UserCog, searchTerms: ['employees', 'team', 'users', 'attendance', 'payroll', 'branches', 'roles', 'permissions'], items: [
   { name: 'Staff & Attendance', to: '/hrm', icon: UserCog, note: 'Employee records, attendance, leave, shifts and payroll' },
-  { name: 'Employees & Branch Access', to: '/businesses', search: { panel: 'users' }, icon: Users, note: 'Manage AURALUXE branches, employees and branch assignments' },
-  { name: 'Roles & Permissions', to: '/businesses', search: { panel: 'roles' }, icon: ShieldCheck, note: 'Manage custom access roles, employee role assignments and position defaults' },
+  { name: 'Staff & Team', to: '/businesses', icon: Users, searchTerms: ['employees', 'branches', 'roles', 'permissions', 'access'], note: 'Manage employees, branch assignments, multiple roles and permissions in one workspace' },
  ] },
  { name: 'Approvals & Audit', icon: ShieldCheck, searchTerms: ['approval', 'review', 'correction', 'audit'], items: [
   { name: 'Approval Centre', to: '/approvals', icon: ClipboardCheck, note: 'Review controlled record changes with independent approval' },
