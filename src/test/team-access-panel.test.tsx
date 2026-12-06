@@ -57,6 +57,8 @@ describe('Team Access hierarchy panel', () => {
     expect(screen.getByText('Employees (1)')).toBeInTheDocument();
     expect(screen.queryByText('Role hierarchy')).not.toBeInTheDocument();
     expect(screen.getAllByRole('columnheader', { name: 'Staff Name' })[0]).toBeInTheDocument();
+    expect(screen.getByTestId('team-access-employees-mobile')).toHaveTextContent('Test Employee');
+    expect(screen.getByTestId('team-access-branch-mobile')).toHaveTextContent('Nepalgunj');
     expect(screen.getByRole('columnheader', { name: 'Status' })).toBeInTheDocument();
   });
 
@@ -167,7 +169,7 @@ describe('Team Access hierarchy panel', () => {
       />
     </QueryClientProvider>);
     fireEvent.click(screen.getByText('Branch access'));
-    const checkbox = screen.getByRole('checkbox', { name: /Grant Lucknow access/i });
+    const checkbox = screen.getAllByRole('checkbox', { name: /Grant Lucknow access/i })[0];
     fireEvent.click(checkbox);
     await waitFor(() => expect(setBranchAccess).toHaveBeenCalledWith({ data: {
       businessId: BUSINESS,
@@ -190,7 +192,7 @@ describe('Team Access hierarchy panel', () => {
         isOwner={false}
       />
     </QueryClientProvider>);
-    const position = screen.getByRole('combobox', { name: 'Change role for Test Employee' });
+    const position = screen.getAllByRole('combobox', { name: 'Change role for Test Employee' })[0];
     expect(screen.queryByRole('combobox', { name: 'Base access role for Test Employee' })).not.toBeInTheDocument();
     fireEvent.change(position, { target: { value: 'stock_manager' } });
     await waitFor(() => expect(updateMember).toHaveBeenCalledWith({ data: {
@@ -216,7 +218,7 @@ describe('Team Access hierarchy panel', () => {
       />
     </QueryClientProvider>);
     expect(screen.queryByRole('combobox', { name: 'Base access role for Test Employee' })).not.toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Change role for Test Employee' })).toHaveValue('manager');
+    expect(screen.getAllByRole('combobox', { name: 'Change role for Test Employee' })[0]).toHaveValue('manager');
     expect(updateMember).not.toHaveBeenCalled();
   });
 
