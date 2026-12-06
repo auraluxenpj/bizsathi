@@ -114,7 +114,7 @@ export function HrmDraftEmployeeProfiles({ businessId, branches, isAdmin }: { bu
       <div className="flex items-end"><Button type="submit" disabled={mutation.isPending}>{mutation.isPending ? 'Saving…' : 'Save employee profile'}</Button></div>
     </form>
     <div className="border-t pt-4"><h3 className="text-sm font-semibold">Onboarding status</h3>
-      {query.isPending ? <p className="py-4 text-sm text-muted-foreground">Loading employee profiles…</p> : query.error ? <p role="alert" className="py-3 text-sm text-destructive">{(query.error as Error).message}</p> : query.data?.length ? <div className="mt-2 space-y-3 md:hidden" data-testid="hrm-onboarding-mobile-cards">{query.data.map(row=><article key={row.id} className="rounded-xl border bg-card p-3 shadow-sm">
+      {query.isPending ? <p className="py-4 text-sm text-muted-foreground">Loading employee profiles…</p> : query.error ? <p role="alert" className="py-3 text-sm text-destructive">{(query.error as Error).message}</p> : query.data?.length ? <><div className="mt-2 space-y-3 md:hidden" data-testid="hrm-onboarding-mobile-cards">{query.data.map(row=><article key={row.id} className="rounded-xl border bg-card p-3 shadow-sm">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0"><h4 className="break-words font-semibold">{row.full_name}</h4><p className="mt-1 font-mono text-xs text-muted-foreground">{row.employee_number}</p></div>
           <span className="shrink-0 rounded-full border bg-muted px-2.5 py-1 text-xs font-medium capitalize">{(row.onboarding_status || 'draft').replace('_',' ')}</span>
@@ -159,4 +159,7 @@ export function HrmDraftEmployeeProfiles({ businessId, branches, isAdmin }: { bu
               ? <span className="text-xs text-green-700">Access active</span>
               : <span className="text-xs text-muted-foreground">HR review required</span>}
         </td>
-      </tr>)}</tbody></table></div>
+      </tr>)}</tbody></table></div></> : <p className="py-3 text-sm text-muted-foreground">No employee profiles have been created yet.</p>}
+    </div>
+  </section>;
+};
