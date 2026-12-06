@@ -19,6 +19,12 @@ import {
 type Filter = 'pending' | 'approved' | 'history' | 'all';
 
 const actionLabels: Record<string, string> = {
+  quotation_edit: 'Quotation edit',
+  customer_edit: 'Customer contact edit',
+  customer_delete: 'Customer deactivation',
+  customer_credit_limit_edit: 'Customer credit-limit edit',
+  supplier_edit: 'Supplier contact edit',
+  supplier_delete: 'Supplier deactivation',
   vehicle_edit: 'Vehicle details edit',
   vehicle_deactivate: 'Vehicle deactivation',
   driver_edit: 'Driver details edit',
@@ -33,8 +39,13 @@ const actionLabels: Record<string, string> = {
 
 function sourceLabel(row: ApprovalInboxRow) {
   const s = row.source_snapshot ?? {};
+  if (row.action_code === 'quotation_edit') {
+    const customer = s.customer as Record<string, unknown> | undefined;
+    return [s.reference, customer?.name].filter(Boolean).join(' · ') || 'Quotation ' + row.source_record_id.slice(0, 8);
+  }
   const vehicle = [s.registration_number, s.make_model].filter(Boolean).join(' · ');
   if (vehicle) return vehicle;
+  if (s.name) return String(s.name);
   if (s.full_name) return String(s.full_name);
   if (s.activity_type) return [s.activity_type, s.activity_date].filter(Boolean).join(' · ');
   if (s.lender) return String(s.lender);
@@ -48,10 +59,21 @@ function valueLabel(value: unknown) {
   return String(value);
 }
 
+function sourceValue(row: ApprovalInboxRow, key: string) {
+  const source = row.source_snapshot ?? {};
+  if (row.action_code !== 'quotation_edit') return source[key];
+  const keys: Record<string, string> = {
+    businessId: 'business_id', branchId: 'branch_id', partyId: 'party_id',
+    date: 'quotation_date', expiresOn: 'expires_on',
+  };
+  if (key === 'mobile') return (source.customer as Record<string, unknown> | undefined)?.phone;
+  return source[keys[key] ?? key];
+}
+
 function changedFields(row: ApprovalInboxRow) {
   if (!row.proposed_snapshot) return [];
   return Object.entries(row.proposed_snapshot).filter(([key, value]) =>
-    JSON.stringify(row.source_snapshot?.[key] ?? null) !== JSON.stringify(value ?? null),
+    JSON.stringify(sourceValue(row, key) ?? null) !== JSON.stringify(value ?? null),
   );
 }
 
@@ -70,7 +92,7 @@ export function ApprovalCentre() {
   const can = useCan(businessId);
   const canView = can('expenses.view');
   const canEdit = can('expenses.edit');
-  const reviewerAuthority = (business?.effectiveRank ?? 0) >= 80 && canEdit;
+  const reviewerAuthority = (business?.effectiveRank ?? 0) >= 80;
   const client = useQueryClient();
   const load = useServerFn(getApprovalInbox);
   const decide = useServerFn(decideApprovalInboxRequest);
@@ -144,7 +166,7 @@ export function ApprovalCentre() {
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
         <div className="flex items-center gap-2"><ShieldCheck className="size-5 text-primary"/><h1 className="text-2xl font-semibold tracking-tight">Approval Centre</h1></div>
-        <p className="mt-1 text-sm text-muted-foreground">Review controlled vehicle, driver and unposted vehicle-financial corrections. Approval and execution remain separate audited steps.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Review controlled customer, supplier, quotation, vehicle, driver and unposted vehicle-financial corrections. Approval and execution remain separate audited steps.</p>
       </div>
       <Button variant="outline" onClick={() => void refresh()} disabled={query.isFetching}>Refresh</Button>
     </div>
@@ -173,8 +195,12 @@ export function ApprovalCentre() {
             const status = requestStatus(row);
             const isPending = row.decision === 'pending';
             const awaitingExecution = row.decision === 'approved' && !row.execution_id;
-            const canReviewThis = reviewerAuthority && isPending && row.requested_by !== query.data?.userId;
-            const canExecuteThis = reviewerAuthority && awaitingExecution && row.decided_by === query.data?.userId;
+            const partyPermission = row.action_code.startsWith('customer_') ? 'customers' : row.action_code.startsWith('supplier_') ? 'suppliers' : null;
+            const actionPermission = partyPermission
+              ? row.action_code.endsWith('_delete') ? can(`${partyPermission}.delete`) && can(`${partyPermission}.edit`) : can(`${partyPermission}.edit`)
+              : row.action_code === 'quotation_edit' ? can('sales.edit') : canEdit;
+            const canReviewThis = reviewerAuthority && actionPermission && isPending && row.requested_by !== query.data?.userId;
+            const canExecuteThis = reviewerAuthority && actionPermission && awaitingExecution && row.decided_by === query.data?.userId;
             const fields = changedFields(row);
             return <article key={row.request_id} className="rounded-xl border bg-card p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -191,9 +217,9 @@ export function ApprovalCentre() {
               </div>
               {fields.length>0 ? <div className="mt-3 overflow-x-auto rounded-lg border">
                 <table className="w-full min-w-[420px] text-sm"><thead><tr className="bg-muted/50 text-left"><th className="p-2 font-medium">Field</th><th className="p-2 font-medium">Current</th><th className="p-2 font-medium">Proposed</th></tr></thead>
-                  <tbody>{fields.map(([key,value])=><tr key={key} className="border-t"><td className="p-2 capitalize">{key.replaceAll('_',' ')}</td><td className="max-w-[220px] truncate p-2">{valueLabel(row.source_snapshot?.[key])}</td><td className="max-w-[220px] truncate p-2">{valueLabel(value)}</td></tr>)}</tbody>
+                  <tbody>{fields.map(([key,value])=><tr key={key} className="border-t"><td className="p-2 capitalize">{key.replaceAll('_',' ')}</td><td className="max-w-[220px] truncate p-2">{valueLabel(sourceValue(row, key))}</td><td className="max-w-[220px] truncate p-2">{valueLabel(value)}</td></tr>)}</tbody>
                 </table>
-              </div> : row.operation==='delete' ? <p className="mt-3 text-sm text-muted-foreground">Requested deactivation or void of this record. The source-specific handler preserves the record and its audit history.</p> : null}
+              </div> : row.operation!=='edit' ? <p className="mt-3 text-sm text-muted-foreground">Requested {row.operation} of this record. The source-specific handler preserves applicable audit history.</p> : null}
               {row.decision==='approved' && <p className="mt-3 text-xs text-muted-foreground">Approved {row.decided_at?new Date(row.decided_at).toLocaleString():''}{row.decided_by?' · reviewer '+row.decided_by.slice(0,8):''}</p>}
               {row.execution_outcome && row.execution_outcome!=='executed' && <p className="mt-2 text-sm text-amber-700 dark:text-amber-300">Execution outcome: {row.execution_outcome}. Source-specific follow-up is required; this screen will not bypass the handler.</p>}
               {canReviewThis && <div className="mt-4 space-y-2">
@@ -210,6 +236,6 @@ export function ApprovalCentre() {
           })}
       </CardContent>
     </Card>
-    <p className="text-xs text-muted-foreground">Coverage is intentionally incremental. Party, quotation, inventory, HR, rental, bill-gallery and posted-ledger corrections are not presented as universally covered until their complete writer paths and source-specific handlers are validated.</p>
+    <p className="text-xs text-muted-foreground">Coverage is intentionally incremental. Inventory, HR, rental, bill-gallery and posted-ledger corrections are not presented as covered until their complete writer paths and source-specific handlers are validated.</p>
   </main>;
 }

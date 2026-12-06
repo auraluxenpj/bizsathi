@@ -6,7 +6,7 @@ const id=z.string().uuid();
 const date=z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const quotationInput=z.object({businessId:id,id,revision:z.number().int().nonnegative(),branchId:id,partyId:id,reference:z.string().trim().min(1).max(200),date,expiresOn:date.nullable(),status:z.enum(['draft','sent','accepted','declined']),mobile:z.string().trim().max(40),lines:z.array(commerceLine).min(1).max(100)}).refine(q=>!q.expiresOn||q.expiresOn>=q.date,'Expiry must not precede quotation date.');
 export type QuotationInput=z.infer<typeof quotationInput>;
-export const creditInput=z.object({businessId:id,partyId:id,limit:z.number().finite().min(0).max(999999999).refine(n=>new Decimal(n).decimalPlaces()<=2,'Use at most two decimals.').nullable()});
+export const creditInput=z.object({businessId:id,partyId:id,limit:z.number().finite().min(0).max(999999999).refine(n=>new Decimal(n).decimalPlaces()<=2,'Use at most two decimals.').nullable(),reason:z.string().trim().min(3).max(1000),idempotencyKey:z.string().min(8).max(160)});
 export const paymentSettingsInput=z.object({businessId:id,path:z.string().max(250).nullable(),provider:z.string().trim().max(80),payee:z.string().trim().max(160),instructions:z.string().trim().max(500)});
 export type PaymentQr={url:string|null;provider:string;payee:string;instructions:string};
 export function creditAlert(outstanding:number,limit:number|null|undefined,unpaid=0){if(limit==null)return null;const current=Decimal.max(0,outstanding);const proposed=current.plus(Decimal.max(0,unpaid));return {current:current.toNumber(),proposed:proposed.toNumber(),limit,exceeded:current.gt(limit),wouldExceed:proposed.gt(limit),excess:Decimal.max(0,proposed.minus(limit)).toNumber()};}
