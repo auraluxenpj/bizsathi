@@ -319,8 +319,7 @@ BEGIN
   IF NOT FOUND THEN RETURN false; END IF;
   IF req.scope_kind='business' THEN
     actor_rank:=COALESCE(public.business_role_rank(req.business_id,auth.uid()),0);
-    IF actor_rank<=0
-       OR (req.requested_by<>auth.uid() AND actor_rank<50)
+    IF actor_rank<=0 OR (req.requested_by<>auth.uid() AND actor_rank<50)
        OR (req.branch_id IS NOT NULL AND NOT public.can_access_branch(req.business_id,req.branch_id)) THEN
       RETURN false;
     END IF;
@@ -338,17 +337,13 @@ BEGIN
         AND public.can_access_branch(req.business_id,req.branch_id);
     ELSIF action_row.domain_code='vehicles' THEN
       IF action_row.action_code IN ('vehicle_edit','vehicle_deactivate') THEN
-        RETURN EXISTS (
-          SELECT 1 FROM public.vehicle_records v
-          WHERE v.id=req.source_record_id AND v.business_id=req.business_id
-            AND v.branch_id=req.branch_id
-            AND public.has_permission(req.business_id,'expenses.view')
-            AND public.can_access_branch(req.business_id,v.branch_id)
-        );
+        RETURN EXISTS (SELECT 1 FROM public.vehicle_records v WHERE v.id=req.source_record_id
+          AND v.business_id=req.business_id AND v.branch_id=req.branch_id
+          AND public.has_permission(req.business_id,'expenses.view')
+          AND public.can_access_branch(req.business_id,v.branch_id));
       ELSIF action_row.action_code IN ('driver_edit','driver_deactivate') THEN
-        RETURN req.branch_id IS NULL
-          AND EXISTS (SELECT 1 FROM public.vehicle_drivers d
-            WHERE d.id=req.source_record_id AND d.business_id=req.business_id)
+        RETURN req.branch_id IS NULL AND EXISTS (SELECT 1 FROM public.vehicle_drivers d
+          WHERE d.id=req.source_record_id AND d.business_id=req.business_id)
           AND public.has_permission(req.business_id,'expenses.view');
       ELSIF action_row.action_code IN ('vehicle_service_schedule_edit','vehicle_service_schedule_cancel') THEN
         RETURN EXISTS (SELECT 1 FROM public.vehicle_service_schedules s
@@ -358,12 +353,29 @@ BEGIN
             AND public.can_access_branch(req.business_id,s.branch_id));
       END IF;
       RETURN false;
+    ELSIF action_row.domain_code='vehicle_financials' THEN
+      RETURN req.branch_id IS NOT NULL AND public.has_permission(req.business_id,'expenses.view')
+        AND public.can_access_branch(req.business_id,req.branch_id)
+        AND (
+          (action_row.action_code IN ('activity_edit','activity_void') AND EXISTS (
+            SELECT 1 FROM public.vehicle_activity_logs a JOIN public.vehicle_records v
+              ON v.business_id=a.business_id AND v.id=a.vehicle_id
+            WHERE a.id=req.source_record_id AND a.business_id=req.business_id AND v.branch_id=req.branch_id))
+          OR (action_row.action_code IN ('loan_edit','loan_void') AND EXISTS (
+            SELECT 1 FROM public.vehicle_loans l JOIN public.vehicle_records v
+              ON v.business_id=l.business_id AND v.id=l.vehicle_id
+            WHERE l.id=req.source_record_id AND l.business_id=req.business_id AND v.branch_id=req.branch_id))
+          OR (action_row.action_code IN ('emi_edit','emi_void') AND EXISTS (
+            SELECT 1 FROM public.vehicle_loan_payments p JOIN public.vehicle_loans l
+              ON l.business_id=p.business_id AND l.id=p.loan_id
+            JOIN public.vehicle_records v ON v.business_id=l.business_id AND v.id=l.vehicle_id
+            WHERE p.id=req.source_record_id AND p.business_id=req.business_id AND v.branch_id=req.branch_id))
+        );
     END IF;
     RETURN false;
   ELSIF req.scope_kind='rental_workspace' THEN
     IF NOT rental_private.is_member(req.workspace_id) THEN RETURN false; END IF;
-    RETURN req.requested_by=auth.uid()
-      OR rental_private.has_role(req.workspace_id,'accountant');
+    RETURN req.requested_by=auth.uid() OR rental_private.has_role(req.workspace_id,'accountant');
   END IF;
   RETURN false;
 END;
