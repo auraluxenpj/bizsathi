@@ -19,6 +19,7 @@ import {
 type Filter = 'pending' | 'approved' | 'history' | 'all';
 
 const actionLabels: Record<string, string> = {
+  quotation_edit: 'Quotation edit',
   customer_edit: 'Customer contact edit',
   customer_delete: 'Customer deactivation',
   customer_credit_limit_edit: 'Customer credit-limit edit',
@@ -38,6 +39,10 @@ const actionLabels: Record<string, string> = {
 
 function sourceLabel(row: ApprovalInboxRow) {
   const s = row.source_snapshot ?? {};
+  if (row.action_code === 'quotation_edit') {
+    const customer = s.customer as Record<string, unknown> | undefined;
+    return [s.reference, customer?.name].filter(Boolean).join(' · ') || 'Quotation ' + row.source_record_id.slice(0, 8);
+  }
   const vehicle = [s.registration_number, s.make_model].filter(Boolean).join(' · ');
   if (vehicle) return vehicle;
   if (s.name) return String(s.name);
@@ -54,10 +59,21 @@ function valueLabel(value: unknown) {
   return String(value);
 }
 
+function sourceValue(row: ApprovalInboxRow, key: string) {
+  const source = row.source_snapshot ?? {};
+  if (row.action_code !== 'quotation_edit') return source[key];
+  const keys: Record<string, string> = {
+    businessId: 'business_id', branchId: 'branch_id', partyId: 'party_id',
+    date: 'quotation_date', expiresOn: 'expires_on',
+  };
+  if (key === 'mobile') return (source.customer as Record<string, unknown> | undefined)?.phone;
+  return source[keys[key] ?? key];
+}
+
 function changedFields(row: ApprovalInboxRow) {
   if (!row.proposed_snapshot) return [];
   return Object.entries(row.proposed_snapshot).filter(([key, value]) =>
-    JSON.stringify(row.source_snapshot?.[key] ?? null) !== JSON.stringify(value ?? null),
+    JSON.stringify(sourceValue(row, key) ?? null) !== JSON.stringify(value ?? null),
   );
 }
 
@@ -150,7 +166,7 @@ export function ApprovalCentre() {
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
         <div className="flex items-center gap-2"><ShieldCheck className="size-5 text-primary"/><h1 className="text-2xl font-semibold tracking-tight">Approval Centre</h1></div>
-        <p className="mt-1 text-sm text-muted-foreground">Review controlled customer, supplier, vehicle, driver and unposted vehicle-financial corrections. Approval and execution remain separate audited steps.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Review controlled customer, supplier, quotation, vehicle, driver and unposted vehicle-financial corrections. Approval and execution remain separate audited steps.</p>
       </div>
       <Button variant="outline" onClick={() => void refresh()} disabled={query.isFetching}>Refresh</Button>
     </div>
@@ -182,7 +198,7 @@ export function ApprovalCentre() {
             const partyPermission = row.action_code.startsWith('customer_') ? 'customers' : row.action_code.startsWith('supplier_') ? 'suppliers' : null;
             const actionPermission = partyPermission
               ? row.action_code.endsWith('_delete') ? can(`${partyPermission}.delete`) && can(`${partyPermission}.edit`) : can(`${partyPermission}.edit`)
-              : canEdit;
+              : row.action_code === 'quotation_edit' ? can('sales.edit') : canEdit;
             const canReviewThis = reviewerAuthority && actionPermission && isPending && row.requested_by !== query.data?.userId;
             const canExecuteThis = reviewerAuthority && actionPermission && awaitingExecution && row.decided_by === query.data?.userId;
             const fields = changedFields(row);
@@ -220,6 +236,6 @@ export function ApprovalCentre() {
           })}
       </CardContent>
     </Card>
-    <p className="text-xs text-muted-foreground">Coverage is intentionally incremental. Quotation, inventory, HR, rental, bill-gallery and posted-ledger corrections are not presented as covered until their complete writer paths and source-specific handlers are validated.</p>
+    <p className="text-xs text-muted-foreground">Coverage is intentionally incremental. Inventory, HR, rental, bill-gallery and posted-ledger corrections are not presented as covered until their complete writer paths and source-specific handlers are validated.</p>
   </main>;
 }
