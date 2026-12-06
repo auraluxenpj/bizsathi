@@ -41,7 +41,6 @@ const groups: { title: string; description: string; items: Item[] }[] = [
       { label: 'Income & Expense Summary', description: 'Category-wise income and expenses with transaction counts.', icon: Wallet, view: 'income_expense' },
       { label: 'Tax Purchase Report', description: 'Supplier bills, purchase returns and recorded input tax.', icon: Receipt, view: 'purchase_tax' },
       { label: 'Day Book · Daily Activity', description: 'A day-by-day list of bills, money received, money paid and expenses.', icon: CalendarDays, view: 'daybook' },
-      { label: 'All Transactions', description: 'Browse the complete transaction register.', icon: Banknote, to: '/transactions' },
       { label: 'Business Profit', description: 'Shows profit only after stock costs and expenses are verified. No estimated profit is shown.', icon: BarChart3, view: 'profit' },
     ],
   },
