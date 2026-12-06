@@ -33,15 +33,26 @@ export const getApprovalInbox = createServerFn({ method: 'GET' })
   .middleware([requireSupabaseAuth])
   .inputValidator(inboxInput)
   .handler(async ({ data, context }) => {
-    const [vehicle, financial] = await Promise.all([
+    const [vehicle, financial, parties] = await Promise.all([
       context.supabase.rpc('list_vehicle_record_change_requests', { _business_id: data.businessId }),
       context.supabase.rpc('list_vehicle_financial_record_change_requests', { _business_id: data.businessId }),
+      context.supabase.rpc('list_party_record_change_requests', { _business_id: data.businessId }),
     ]);
     if (vehicle.error) fail('Vehicle approval requests could not be loaded.', vehicle.error);
     if (financial.error) fail('Vehicle financial approval requests could not be loaded.', financial.error);
+    if (parties.error) fail('Party approval requests could not be loaded.', parties.error);
+    const partyRows = ((parties.data ?? []) as Omit<ApprovalInboxRow, 'action_code'>[]).map(row => ({
+      ...row,
+      action_code: row.operation === 'delete'
+        ? (row.source_snapshot?.kind === 'supplier' ? 'supplier_delete' : 'customer_delete')
+        : row.proposed_snapshot && Object.prototype.hasOwnProperty.call(row.proposed_snapshot, 'credit_limit')
+          ? 'customer_credit_limit_edit'
+          : (row.source_snapshot?.kind === 'supplier' ? 'supplier_edit' : 'customer_edit'),
+    }));
     const rows = [
       ...((vehicle.data ?? []) as ApprovalInboxRow[]),
       ...((financial.data ?? []) as ApprovalInboxRow[]),
+      ...partyRows,
     ].sort((a, b) => Date.parse(b.requested_at) - Date.parse(a.requested_at));
     return { userId: context.userId, rows };
   });
@@ -71,22 +82,27 @@ export const executeApprovalInboxRequest = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator(executeInput)
   .handler(async ({ data, context }) => {
-    const [vehicle, financial] = await Promise.all([
+    const [vehicle, financial, parties] = await Promise.all([
       context.supabase.rpc('list_vehicle_record_change_requests', { _business_id: data.businessId }),
       context.supabase.rpc('list_vehicle_financial_record_change_requests', { _business_id: data.businessId }),
+      context.supabase.rpc('list_party_record_change_requests', { _business_id: data.businessId }),
     ]);
     if (vehicle.error) fail('Approval request could not be verified.', vehicle.error);
     if (financial.error) fail('Approval request could not be verified.', financial.error);
+    if (parties.error) fail('Approval request could not be verified.', parties.error);
     const vehicleRequest = ((vehicle.data ?? []) as ApprovalInboxRow[]).find(row => row.request_id === data.requestId);
     const financialRequest = ((financial.data ?? []) as ApprovalInboxRow[]).find(row => row.request_id === data.requestId);
-    const request = vehicleRequest ?? financialRequest;
+    const partyRequest = ((parties.data ?? []) as ApprovalInboxRow[]).find(row => row.request_id === data.requestId);
+    const request = vehicleRequest ?? financialRequest ?? partyRequest;
     if (!request || request.decision !== 'approved' || request.execution_id) {
       fail('This request is not approved and ready for execution, or it is outside your accessible approval scope.');
     }
     const idempotencyKey = 'approval-centre-exec-' + request.request_id;
-    const rpc = vehicleRequest
-      ? 'execute_vehicle_record_change'
-      : 'execute_vehicle_financial_record_change';
+    const rpc = partyRequest
+      ? 'execute_party_record_change'
+      : vehicleRequest
+        ? 'execute_vehicle_record_change'
+        : 'execute_vehicle_financial_record_change';
     const { data: executionId, error } = await context.supabase.rpc(rpc, {
       _request_id: request.request_id,
       _idempotency_key: idempotencyKey,
