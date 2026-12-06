@@ -27,7 +27,7 @@ CREATE INDEX vehicle_service_schedules_business_vehicle_idx
 CREATE INDEX vehicle_service_schedules_due_date_idx
   ON public.vehicle_service_schedules(business_id,due_date) WHERE due_date IS NOT NULL;
 ALTER TABLE public.vehicle_service_schedules ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.vehicle_service_schedules FROM PUBLIC, anon;
+REVOKE ALL ON public.vehicle_service_schedules FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT ON public.vehicle_service_schedules TO authenticated;
 CREATE POLICY vehicle_service_schedules_read ON public.vehicle_service_schedules
   FOR SELECT TO authenticated
