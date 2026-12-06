@@ -36,9 +36,9 @@ BEGIN
   INSERT INTO public.branches(business_id,code,name) VALUES(b,'MAIN','Main') RETURNING id INTO br;
   INSERT INTO public.branch_memberships(business_id,branch_id,user_id,granted_by)
   VALUES(b,br,requester_id,requester_id);
-  SET LOCAL ROLE authenticated;
   INSERT INTO public.vehicle_records(business_id,branch_id,registration_number,make_model,created_by)
   VALUES(b,br,'TEST-APP-206','Approval Test Vehicle',requester_id) RETURNING id INTO vehicle_id;
+  SET LOCAL ROLE authenticated;
   INSERT INTO public.vehicle_service_schedules(
     business_id,branch_id,vehicle_id,service_name,last_service_date,last_service_odometer,
     due_date,due_odometer,interval_days,interval_km,notes,created_by
