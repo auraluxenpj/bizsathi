@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { ShieldCheck, Users, UserPlus, Ban, ClipboardList, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { RolePermissions } from '@/components/role-permissions';
 import { jobTitleCodes, jobTitles, type JobTitle } from '@/lib/job-titles';
 import { setBranchAccess, updateMember } from '@/lib/business.functions';
@@ -189,11 +189,12 @@ export function TeamAccessPanel({
   });
 
   return (
-    <section className="team-access-workspace space-y-6 border-b py-7" aria-labelledby="team-access-heading">
+    <section className="team-access-workspace space-y-4 border-b py-5" aria-labelledby="team-access-heading">
       {viewMode !== 'positions' && <>
       <section className="team-access-employee-card team-access-card rounded-xl border p-4 md:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="font-semibold">Manage Staffs ({members.length})</h3>
+          <h3 className="font-semibold">Employees ({members.length})</h3>
+          {availableTitles.length > 0 && selectedBranchId && <Button size="sm" onClick={() => setAddStaffOpen(true)}><UserPlus className="mr-2 size-4" />Add Staff</Button>}
         </div>
         {members.length ? <div className="overflow-x-auto"><table className="team-access-table w-full min-w-[620px] text-left text-sm">
           <thead><tr className="border-b bg-muted/30 text-xs text-muted-foreground">
@@ -243,7 +244,7 @@ export function TeamAccessPanel({
 
       <div className="flex justify-end">
         <Dialog open={addStaffOpen} onOpenChange={setAddStaffOpen}>
-          <DialogTrigger asChild><Button className="bg-[#00B382] hover:bg-[#009f74]"><UserPlus className="mr-2 size-4" />Add New Staff</Button></DialogTrigger>
+
           <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto rounded-lg p-0">
             <DialogHeader className="border-b px-6 py-5"><DialogTitle className="text-xl">Add New Staff</DialogTitle></DialogHeader>
             <div className="space-y-5 px-6 py-5">

@@ -32,8 +32,8 @@ describe('Team Access invitations', () => {
     const router = createRouter({ routeTree: root, history: createMemoryHistory({ initialEntries: ['/'] }) });
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><RouterProvider router={router} /></QueryClientProvider>);
 
-    await screen.findByText('Add New Staff');
-    fireEvent.click(screen.getByRole('button', { name: 'Add New Staff' }));
+    await screen.findByText('Add Staff');
+    fireEvent.click(screen.getByRole('button', { name: 'Add Staff' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Accountant' })).toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: 'Accountant' }));
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'staff@example.com' } });
