@@ -15,7 +15,7 @@ CREATE TABLE public.vehicle_service_schedules (
   notes text CHECK (notes IS NULL OR length(notes) <= 1000),
   created_by uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
   created_at timestamptz NOT NULL DEFAULT now(),
-  FOREIGN KEY (business_id,vehicle_id) REFERENCES public.vehicle_records(business_id,id) ON DELETE RESTRICT,
+  FOREIGN KEY (business_id,vehicle_id,branch_id) REFERENCES public.vehicle_records(business_id,id,branch_id) ON DELETE RESTRICT,
   FOREIGN KEY (business_id,branch_id) REFERENCES public.branches(business_id,id) ON DELETE RESTRICT,
   CHECK (due_date IS NOT NULL OR due_odometer IS NOT NULL)
 );
