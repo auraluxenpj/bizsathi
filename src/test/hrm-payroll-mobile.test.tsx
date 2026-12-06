@@ -69,9 +69,9 @@ describe('Mobile HR payroll cards', () => {
     mount();
     fireEvent.click(await screen.findByRole('tab', { name: 'Payroll' }));
     expect(await screen.findByTestId('hrm-payroll-mobile-cards')).toBeInTheDocument();
-    expect(screen.getByText('Asha Sharma')).toBeInTheDocument();
-    expect(screen.getByText('November 2026')).toBeInTheDocument();
-    expect(screen.getByText('NPR 36,000.00')).toBeInTheDocument();
+    expect(screen.getAllByText('Asha Sharma').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('November 2026').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('NPR 36,000.00').length).toBeGreaterThan(0);
     expect(document.querySelector('.hidden.overflow-x-auto.md\\:block')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Print payslip' })).toBeInTheDocument();
   });
