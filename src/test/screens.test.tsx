@@ -84,7 +84,9 @@ describe('Mobile products catalogue', () => {
   it('renders product cards with branch stock and keeps purchase price permission-gated', async () => {
     mount(<Products />, '/products');
     const catalogue = await screen.findByLabelText('Products catalogue');
-    const saree = within(catalogue).getByRole('article');
+    const heading = within(catalogue).getByRole('heading', { name: 'Silk Saree' });
+    const saree = heading.closest('article');
+    if (!saree) throw new Error('Silk Saree mobile product card was not rendered');
     expect(within(saree).getByRole('heading', { name: 'Silk Saree' })).toBeInTheDocument();
     expect(within(saree).getByText('SKU: AL-001')).toBeInTheDocument();
     expect(within(saree).getByText('NPR 1500.00')).toBeInTheDocument();
