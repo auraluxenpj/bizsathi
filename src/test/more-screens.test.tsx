@@ -32,7 +32,8 @@ vi.mock('@/lib/inventory-queries', () => ({ businessQuery: { queryKey: ['busines
 vi.mock('@/components/trading-settings', () => ({ TradingSettings: () => null }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { getUser: async () => ({ data: { user: { email: 'v@example.com', user_metadata: { full_name: 'Vikky' } } } }), signOut: vi.fn() } } }));
 
-import { ReportsHub } from '@/components/reports-hub';\nimport { AccountingReports } from '@/components/accounting-reports';
+import { ReportsHub } from '@/components/reports-hub';
+import { AccountingReports } from '@/components/accounting-reports';
 import { Transactions } from '@/components/transactions';
 import { CashBank } from '@/components/cash-bank';
 import { CreditReminder } from '@/components/credit-reminder';
