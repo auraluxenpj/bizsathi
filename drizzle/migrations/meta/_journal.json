@@ -757,6 +757,13 @@
       "when": 1796553700000,
       "tag": "0201_vehicle_service_schedules_acl_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1796553800000,
+      "tag": "0202_vehicle_service_schedule_index_policy_tuning",
+      "breakpoints": true
     }
   ]
 }
