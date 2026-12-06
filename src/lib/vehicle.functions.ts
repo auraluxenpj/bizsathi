@@ -174,18 +174,20 @@ const serviceScheduleInput=z.object({
   dueDate:day.nullable().optional(),dueOdometer:z.number().finite().min(0).max(99999999).nullable().optional(),
   intervalDays:z.number().int().min(1).max(3650).nullable().optional(),
   intervalKm:z.number().finite().min(1).max(1000000).nullable().optional(),notes:z.string().max(1000).nullable().optional(),
-}).refine(v=>!!v.dueDate||v.dueOdometer!=null,{message:'Set at least a due date or due odometer.'});
+}).refine(v=>!!v.dueDate||v.dueOdometer!=null||(!!v.lastServiceDate&&!!v.intervalDays)||(v.lastServiceOdometer!=null&&!!v.intervalKm),{message:'Set a due date/odometer or provide a last-service reading and interval.'});
 export const saveVehicleServiceSchedule=createServerFn({method:'POST'})
   .middleware([requireSupabaseAuth]).inputValidator(serviceScheduleInput)
   .handler(async({data,context})=>{
     const {data:vehicle,error:vehicleError}=await context.supabase.from('vehicle_records')
       .select('branch_id').eq('business_id',data.businessId).eq('id',data.vehicleId).maybeSingle();
     if(vehicleError||!vehicle)fail('Vehicle not found or not accessible.',vehicleError??undefined);
+    const calculatedDueDate=data.dueDate||(data.lastServiceDate&&data.intervalDays?(()=>{const date=new Date(data.lastServiceDate+'T00:00:00Z');date.setUTCDate(date.getUTCDate()+data.intervalDays!);return date.toISOString().slice(0,10);})():null);
+    const calculatedDueOdometer=data.dueOdometer??(data.lastServiceOdometer!=null&&data.intervalKm!=null?data.lastServiceOdometer+data.intervalKm:null);
     const {data:row,error}=await context.supabase.from('vehicle_service_schedules').insert({
       business_id:data.businessId,branch_id:vehicle.branch_id,vehicle_id:data.vehicleId,
       service_name:data.serviceName,last_service_date:data.lastServiceDate||null,
-      last_service_odometer:data.lastServiceOdometer??null,due_date:data.dueDate||null,
-      due_odometer:data.dueOdometer??null,interval_days:data.intervalDays??null,
+      last_service_odometer:data.lastServiceOdometer??null,due_date:calculatedDueDate,
+      due_odometer:calculatedDueOdometer,interval_days:data.intervalDays??null,
       interval_km:data.intervalKm??null,notes:data.notes||null,created_by:context.userId,
     }).select('id').single();
     if(error||!row)fail('Vehicle service reminder could not be saved. Check vehicle create permission and branch access.',error??undefined);
