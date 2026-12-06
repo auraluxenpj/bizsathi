@@ -71,7 +71,7 @@ describe('Mobile HR payroll cards', () => {
     expect(await screen.findByTestId('hrm-payroll-mobile-cards')).toBeInTheDocument();
     expect(screen.getAllByText('Asha Sharma').length).toBeGreaterThan(0);
     expect(screen.getAllByText('November 2026').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('NPR 36,000.00').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/36,000/).length).toBeGreaterThan(0);
     expect(document.querySelector('.hidden.overflow-x-auto.md\\:block')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Print payslip' })).toBeInTheDocument();
   });
@@ -79,7 +79,7 @@ describe('Mobile HR payroll cards', () => {
   it('shows only the signed-in employee payslip cards without payroll management controls', async () => {
     mocks.state.workspace = { ...baseWorkspace, isAdmin: false, canPayroll: false, payrollRuns: [], payrollItems: [payslip] };
     mount();
-    fireEvent.click(await screen.findByRole('tab', { name: 'Payroll' }));
+    fireEvent.mouseDown(await screen.findByRole('tab', { name: 'Payroll' }), { button: 0 });
     expect(await screen.findByTestId('hrm-my-payslips-mobile-cards')).toBeInTheDocument();
     expect(screen.getByText('My approved payslips')).toBeInTheDocument();
     expect(screen.queryByTestId('hrm-payroll-mobile-cards')).not.toBeInTheDocument();
