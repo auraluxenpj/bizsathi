@@ -60,7 +60,7 @@ describe('Operational inventory confirmations',()=>{
  it('offers only the settled refundable amount on a linked credit note',async()=>{
   const credit={...original,id:'88888888-8888-4888-8888-888888888888',source_id:I.invoice,kind:'sale_return',reference:'SRN-01',total:800,subtotal:800,lines:[{...original.lines[0],quantity:8,total:800}] as typeof original.lines};documents.push(credit);
   mount(<TradingDocuments mode="sale"/>);
-  fireEvent.click(await screen.findByText('SRN-01'));
+  fireEvent.click((await screen.findAllByText('SRN-01'))[0]!);
   fireEvent.click(screen.getByRole('button',{name:'Record refund'}));
   expect(screen.getByLabelText('Payment amount')).toHaveValue(200);
   fireEvent.change(screen.getByLabelText('Payment method'),{target:{value:'bank'}});

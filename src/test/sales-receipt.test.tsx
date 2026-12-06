@@ -27,7 +27,7 @@ describe('Sales receipt view', () => {
     const root = createRootRoute({ component: () => <TradingDocuments mode="sale" /> });
     const router = createRouter({ routeTree: root, history: createMemoryHistory({ initialEntries: ['/sales'] }) });
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><RouterProvider router={router} /></QueryClientProvider>);
-    fireEvent.click(await screen.findByText(/INV-1001/));
+    fireEvent.click((await screen.findAllByText(/INV-1001/))[0]!);
     const sheet = await screen.findByLabelText('Invoice receipt');
     expect(within(sheet).getByRole('img', { name: 'AURALUXE' })).toHaveAttribute('src', '/brand/auraluxe-invoice-logo.jpg');
     for (const t of ['Ram Traders', 'Silk Saree', 'Rs. 3,000.00', 'Rs. 2,000.00']) expect(sheet).toHaveTextContent(t);
