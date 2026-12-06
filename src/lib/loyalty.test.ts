@@ -4,7 +4,8 @@ import {documentInput} from './commerce-schemas';
 const id='11111111-1111-4111-8111-111111111111';
 const request={id,businessId:id,branchId:id,periodId:id,date:'2026-10-27',kind:'sale',status:'confirmed',reference:'SALE',lines:[{variantId:id,quantity:1,price:250}]};
 describe('Mobile membership rules',()=>{
- it('requires mobile for confirmed sales',()=>expect(documentInput.safeParse(request).success).toBe(false));
+ it('allows confirmed walk-in sales without customer mobile',()=>expect(documentInput.safeParse(request).success).toBe(true));
+ it('requires a valid mobile when redeeming loyalty points',()=>expect(documentInput.safeParse({...request,redeemPoints:10,mobile:'',lines:[{variantId:id,quantity:1,price:250,discount:0.1,loyaltyDiscount:0.1}]}).success).toBe(false));
  it('permits incomplete unconfirmed drafts',()=>expect(documentInput.safeParse({...request,status:'draft'}).success).toBe(true));
  it('uses AL- plus the normalized mobile as membership number',()=>expect(membershipNumber('+977 984-123-4567')).toBe('AL-9841234567'));
  it('normalizes country prefixes to the same member',()=>expect(normalizeMobile('9779841234567')).toBe(normalizeMobile('9841234567')));
