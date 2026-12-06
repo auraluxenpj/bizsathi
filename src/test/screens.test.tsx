@@ -337,8 +337,8 @@ describe('Karobar-style expense register', () => {
   it('shows expense-only rows with category, payment mode, amount and remarks', async () => {
     mount(<VoucherWorkspace businessId={ID.biz} />);
     expect(await screen.findByText('EXP-001')).toBeInTheDocument();
-    expect(screen.getByText('Rent expense')).toBeInTheDocument();
-    expect(screen.getByText('Bank')).toBeInTheDocument();
+    expect(screen.getAllByText('Rent expense').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('Bank').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('12,000.00')).toBeInTheDocument();
     expect(screen.getByText('Shop rent')).toBeInTheDocument();
     expect(screen.getByText('EXP-002')).toBeInTheDocument();
