@@ -107,7 +107,7 @@ describe('Karobar-style screens', () => {
     expect(await screen.findByRole('heading', { name: 'Auraluxe' })).toBeInTheDocument();
     for (const t of ['Branches & Staff', 'Credit Reminder', 'Money Centre', 'Item Categories', 'View Reports', 'Account Settings', 'Utilities', 'Calculators', 'Sign out']) expect(screen.getByText(t)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Money Centre/ })).toHaveAttribute('href', '/cash-bank');
-    expect(await screen.findByText('Security Findings')).toBeInTheDocument();
+    expect(screen.queryByText('Security Findings')).not.toBeInTheDocument();
   });
 
   it('mobile navigation opens and exposes the menu filter', async () => {
