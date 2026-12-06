@@ -18,5 +18,14 @@ export function useLowStock(businessId: string, branches: Branch[], branchId: st
 
 export function LowStockSummary({ businessId, branches, branchId }: { businessId: string; branches: Branch[]; branchId: string }) {
   const { inventory, rows } = useLowStock(businessId, branches, branchId);
-  return <div className="mt-3">{inventory.error ? <p role="alert" className="text-sm text-destructive">{inventory.error.message}</p> : businessId && inventory.isPending ? <p className="py-6 text-sm text-muted-foreground">Loading inventory…</p> : rows.length ? <ul className="divide-y">{rows.slice(0, 5).map(r => <li key={`${r.branch.id}:${r.variant.id}`} className="flex justify-between gap-3 py-3 text-sm"><div className="min-w-0"><p className="break-words">{r.variant.products?.name} · {r.variant.sku}</p><p className="text-xs text-muted-foreground">{r.branch.name}</p></div><p className="shrink-0 font-semibold text-warning tabular-nums">{r.quantity} {r.variant.unit}</p></li>)}</ul> : <p className="py-6 text-center text-sm text-muted-foreground">{!businessId ? 'No business selected.' : !branches.length ? 'No authorized branches.' : 'No low-stock products.'}</p>}<Button asChild variant="ghost" size="sm"><Link to="/inventory">Stock ledger</Link></Button></div>;
+  const previewLimit = 5;
+  const previewRows = rows.slice(0, previewLimit);
+  const hasMore = rows.length > previewLimit;
+  return <div className="mt-3">
+    {inventory.error ? <p role="alert" className="text-sm text-destructive">{inventory.error.message}</p> : businessId && inventory.isPending ? <p className="py-6 text-sm text-muted-foreground">Loading inventory…</p> : rows.length ? <>
+      {hasMore && <p className="mb-2 text-xs text-muted-foreground" role="status">Showing {previewRows.length} of {rows.length} low-stock items.</p>}
+      <ul className="divide-y">{previewRows.map(r => <li key={`${r.branch.id}:${r.variant.id}`} className="flex justify-between gap-3 py-3 text-sm"><div className="min-w-0"><p className="break-words">{r.variant.products?.name} · {r.variant.sku}</p><p className="text-xs text-muted-foreground">{r.branch.name}</p></div><p className="shrink-0 font-semibold text-warning tabular-nums">{r.quantity} {r.variant.unit}</p></li>)}</ul>
+    </> : <p className="py-6 text-center text-sm text-muted-foreground">{!businessId ? 'No business selected.' : !branches.length ? 'No authorized branches.' : 'No low-stock products.'}</p>}
+    <Button asChild variant="ghost" size="sm"><Link to="/inventory">View inventory</Link></Button>
+  </div>;
 }
