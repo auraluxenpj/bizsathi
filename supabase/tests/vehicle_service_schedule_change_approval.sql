@@ -4,7 +4,7 @@ DO $test$
 DECLARE
   owner_id uuid:=gen_random_uuid();
   reviewer_id uuid:=gen_random_uuid();
-  b uuid:='d2a8f9a5-07f7-4c1c-8bb2-1a20a0d7f206';
+  b uuid:='c0f0ed15-97e4-4859-ac8f-a2d4e81f5b01';
   br uuid;
   vehicle_id uuid;
   schedule_id uuid;
