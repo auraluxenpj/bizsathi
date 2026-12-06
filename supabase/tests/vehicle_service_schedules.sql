@@ -19,7 +19,7 @@ BEGIN
   INSERT INTO public.business_member_access_roles(business_id,user_id,role_id,assigned_by,is_default)
   SELECT test_block.business_id,owner_id,r.id,owner_id,true FROM public.business_access_roles r
   WHERE r.business_id=test_block.business_id AND r.code='legacy_admin'
-  ON CONFLICT (business_id,user_id,role_id) DO NOTHING;
+  ON CONFLICT DO NOTHING;
   INSERT INTO public.business_access_role_permissions(business_id,role_id,permission)
   SELECT test_block.business_id,r.id,p.permission FROM public.business_access_roles r
   CROSS JOIN (VALUES('expenses.view'),('expenses.create')) p(permission)
