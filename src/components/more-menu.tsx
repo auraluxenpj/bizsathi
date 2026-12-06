@@ -47,7 +47,7 @@ export function MoreMenu() {
   // Match the workspace sidebar's route-level visibility. This only hides links; it grants no access.
   const visible = (item: Item) => {
     const permission = permissionForRoute(item.to, item.search ?? {});
-    return !permission || can(permission);
+    return permission === '__route_not_configured__' ? false : !permission || can(permission);
   };
   // Administrator-only links remain role-gated as well as permission-filtered.
   const admin = businesses.data?.some(b => b.role === 'owner' || b.role === 'admin');
