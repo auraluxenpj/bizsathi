@@ -455,6 +455,17 @@
     gap: .25rem;
     padding-bottom: .55rem !important;
   }
+  .pos-workspace .pos-billing-layout[data-step="1"] {
+    grid-template-columns: minmax(0,1.35fr) minmax(300px,.85fr) !important;
+  }
+  .pos-workspace .pos-billing-layout[data-step="1"] > .pos-billing-catalogue { grid-column: 1 !important; }
+  .pos-workspace .pos-billing-layout[data-step="1"] > .pos-billing-cart { grid-column: 2 !important; }
+  .pos-workspace .pos-billing-layout[data-step="2"],
+  .pos-workspace .pos-billing-layout[data-step="3"] {
+    grid-template-columns: minmax(0,1fr) !important;
+  }
+  .pos-workspace .pos-billing-layout[data-step="2"] > .pos-checkout-details,
+  .pos-workspace .pos-billing-layout[data-step="3"] > .pos-billing-cart { grid-column: 1 !important; }
   .pos-workspace .pos-detail-heading {
     display: block;
     margin-bottom: .65rem;
