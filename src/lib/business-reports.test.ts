@@ -158,11 +158,20 @@ describe('Karobar reports',()=>{
   expect(result.rows).toEqual([expect.objectContaining({Reference:'buy',Net:'100.00',Tax:'13.00',Total:'113.00'}),expect.objectContaining({Reference:'ret',Net:'-20.00',Tax:'-2.60',Total:'-22.60'})]);
   expect(result.notice).toMatch(/not a statutory tax filing/i);
  });
- it('reports item-level discounts and does not double-count loyalty redemption',()=>{
+ it('groups invoice-line discounts by party and does not double-count loyalty redemption',()=>{
   const docs=[{id:'sale',kind:'sale',document_date:'2026-02-01',branch_id:'br',lines:[{variantId:'v',quantity:2,price:100,discount:25,loyaltyDiscount:10}]}];
   const result=buildBusinessReport({...s,documents:[doc('sale','u')]},{...f,view:'discounts'},docs);
-  expect(result.rows[0]).toMatchObject({'Discount amount':'25.00','Gross amount':'200.00','Net after discount':'175.00',SKU:'SKU'});
+  expect(result.rows).toEqual([{'Party Name':'Customer','Total Sales Discount':'25.00','Total Purchase Discount':'0.00'}]);
   expect(result.notice).toMatch(/not double-counted/i);
+ });
+ it('keeps separate parties with identical names in the discount report',()=>{
+  const documents=[{...doc('sale-customer','u'),lines:[{discount:10}]},{...doc('sale-supplier','u'),party_id:'p',lines:[{discount:7}]}];
+  const parties=s.parties.map(p=>p.id==='p'?{...p,name:'Customer'}:p);
+  const result=buildBusinessReport({...s,parties,documents},{...f,view:'discounts'},documents);
+  expect(result.rows).toEqual([
+   {'Party Name':'Customer','Total Sales Discount':'10.00','Total Purchase Discount':'0.00'},
+   {'Party Name':'Customer','Total Sales Discount':'7.00','Total Purchase Discount':'0.00'},
+  ]);
  });
 
  it('orders same-day opening balances before stock movements and invoice lines',()=>{
