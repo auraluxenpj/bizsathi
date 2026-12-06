@@ -2,6 +2,7 @@
 BEGIN;
 DO $test$
 DECLARE
+  owner_id uuid:=gen_random_uuid();
   requester_id uuid:=gen_random_uuid();
   reviewer_id uuid:=gen_random_uuid();
   b uuid:='d2a8f9a5-07f7-4c1c-8bb2-1a20a0d7f206';
@@ -10,45 +11,46 @@ DECLARE
   schedule_id uuid;
   edit_request uuid;
   cancel_request uuid;
-  decision_id uuid;
   execution_id uuid;
   before_version text;
 BEGIN
   INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data,created_at,updated_at)
   VALUES
+    (owner_id,'vehicle-schedule-owner+'||owner_id||'@example.invalid',now(),'{}',now(),now()),
     (requester_id,'vehicle-schedule-requester+'||requester_id||'@example.invalid',now(),'{}',now(),now()),
     (reviewer_id,'vehicle-schedule-reviewer+'||reviewer_id||'@example.invalid',now(),'{}',now(),now());
-  INSERT INTO public.businesses(id,name,created_by) VALUES(b,'Vehicle Schedule Approval Test',requester_id);
+
+  INSERT INTO public.businesses(id,name,created_by) VALUES(b,'Vehicle Schedule Approval Test',owner_id);
   INSERT INTO public.business_settings(business_id) VALUES(b);
   PERFORM public.seed_business_access_roles(b);
   INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
-  VALUES(b,requester_id,'admin','active');
+  VALUES(b,owner_id,'admin','active'),(b,requester_id,'staff','active'),(b,reviewer_id,'admin','active');
   INSERT INTO public.business_member_access_roles(business_id,user_id,role_id,assigned_by,is_default)
-  SELECT b,requester_id,r.id,requester_id,true FROM public.business_access_roles r
-  WHERE r.business_id=b AND r.code='legacy_admin'
+  SELECT b,u.user_id,r.id,owner_id,true
+  FROM (VALUES(owner_id,'legacy_admin'),(requester_id,'legacy_staff'),(reviewer_id,'legacy_admin')) AS u(user_id,role_code)
+  JOIN public.business_access_roles r ON r.business_id=b AND r.code=u.role_code
   ON CONFLICT (business_id,user_id,role_id) DO NOTHING;
   INSERT INTO public.business_access_role_permissions(business_id,role_id,permission)
   SELECT b,r.id,p.permission FROM public.business_access_roles r
-  CROSS JOIN (VALUES('expenses.view'),('expenses.create'),('expenses.edit')) p(permission)
-  WHERE r.business_id=b AND r.code='legacy_admin' ON CONFLICT DO NOTHING;
+  CROSS JOIN (VALUES('expenses.view'),('expenses.create'),('expenses.edit')) AS p(permission)
+  WHERE r.business_id=b AND r.code IN ('legacy_admin','legacy_staff')
+  ON CONFLICT DO NOTHING;
 
-  PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',owner_id,'role','authenticated')::text,true);
   INSERT INTO public.branches(business_id,code,name) VALUES(b,'MAIN','Main') RETURNING id INTO br;
   INSERT INTO public.branch_memberships(business_id,branch_id,user_id,granted_by)
-  VALUES(b,br,requester_id,requester_id);
+  VALUES(b,br,owner_id,owner_id),(b,br,requester_id,owner_id),(b,br,reviewer_id,owner_id);
+
+  SET LOCAL ROLE authenticated;
+  ASSERT auth.uid()=owner_id,'Owner JWT identity is active';
   INSERT INTO public.vehicle_records(business_id,branch_id,registration_number,make_model,created_by)
-  VALUES(b,br,'TEST-APP-206','Approval Test Vehicle',requester_id) RETURNING id INTO vehicle_id;
+  VALUES(b,br,'TEST-APP-206','Approval Test Vehicle',owner_id) RETURNING id INTO vehicle_id;
   INSERT INTO public.vehicle_service_schedules(
     business_id,branch_id,vehicle_id,service_name,last_service_date,last_service_odometer,
     due_date,due_odometer,interval_days,interval_km,notes,created_by
-  ) VALUES(b,br,vehicle_id,'Engine oil','2026-11-01',1000,'2027-02-01',5000,90,4000,'Original',requester_id)
+  ) VALUES(b,br,vehicle_id,'Engine oil','2026-11-01',1000,'2027-02-01',5000,90,4000,'Original',owner_id)
   RETURNING id,updated_at::text INTO schedule_id,before_version;
 
-  SET LOCAL ROLE authenticated;
-  ASSERT auth.uid()=requester_id, 'Requester JWT identity is active';
-  ASSERT public.has_permission(b,'expenses.create'), 'Requester has vehicle create permission';
-  ASSERT public.has_permission(b,'expenses.edit'), 'Requester has vehicle edit permission';
-  ASSERT public.can_access_branch(b,br), 'Requester can access the service reminder branch';
   ASSERT has_table_privilege('authenticated','public.vehicle_service_schedules','SELECT'),
     'Authenticated users can read scoped service reminders';
   ASSERT has_table_privilege('authenticated','public.vehicle_service_schedules','INSERT'),
@@ -61,6 +63,11 @@ BEGIN
     WHERE scope_kind='business' AND domain_code='vehicles'
       AND action_code='vehicle_service_schedule_edit'),
     'Edit action is registered and active only with its adapter';
+
+  PERFORM set_config('request.jwt.claims',json_build_object('sub',requester_id,'role','authenticated')::text,true);
+  ASSERT auth.uid()=requester_id,'Requester JWT identity is active';
+  ASSERT public.has_permission(b,'expenses.edit'),'Requester has service reminder edit permission';
+  ASSERT public.can_access_branch(b,br),'Requester can access the source branch';
 
   edit_request:=public.request_vehicle_service_schedule_change(
     b,schedule_id,'edit','{"service_name":"Engine oil and filter","due_odometer":5500}'::jsonb,
@@ -78,18 +85,8 @@ BEGIN
     NULL;
   END;
 
-  RESET ROLE;
-  INSERT INTO public.business_memberships(business_id,user_id,role_code,status)
-  VALUES(b,reviewer_id,'admin','active');
-  INSERT INTO public.business_member_access_roles(business_id,user_id,role_id,assigned_by,is_default)
-  SELECT b,reviewer_id,r.id,requester_id,true FROM public.business_access_roles r
-  WHERE r.business_id=b AND r.code='legacy_admin'
-  ON CONFLICT (business_id,user_id,role_id) DO NOTHING;
-  INSERT INTO public.branch_memberships(business_id,branch_id,user_id,granted_by)
-  VALUES(b,br,reviewer_id,requester_id);
   PERFORM set_config('request.jwt.claims',json_build_object('sub',reviewer_id,'role','authenticated')::text,true);
-  SET LOCAL ROLE authenticated;
-  decision_id:=public.decide_record_change_request(edit_request,'approved','Verified against workshop receipt');
+  PERFORM public.decide_record_change_request(edit_request,'approved','Verified against workshop receipt');
   execution_id:=public.execute_vehicle_service_schedule_change(edit_request,'svc-exec-key-0001');
   ASSERT (SELECT service_name='Engine oil and filter' AND due_odometer=5500
     FROM public.vehicle_service_schedules WHERE id=schedule_id),
