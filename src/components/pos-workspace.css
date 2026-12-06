@@ -1010,3 +1010,223 @@
 @media (min-width: 768px) and (max-width: 1023px) {
   .pos-workspace .pos-product-grid { grid-template-columns: repeat(3,minmax(0,1fr)) !important; }
 }
+
+
+/* POS mobile overflow correction — keep every control in its own layout box. */
+@media (max-width: 767px) {
+  .pos-workspace,
+  .pos-workspace .pos-main,
+  .pos-workspace .pos-billing,
+  .pos-workspace .pos-billing-checkout,
+  .pos-workspace .pos-billing-layout,
+  .pos-workspace .pos-billing-layout > *,
+  .pos-workspace .pos-checkout-details,
+  .pos-workspace .pos-billing-catalogue,
+  .pos-workspace .pos-billing-cart {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+
+  .pos-workspace .pos-billing-checkout {
+    overflow: visible !important;
+    padding: .65rem .55rem 11rem !important;
+  }
+  .pos-workspace .pos-checkout-steps {
+    position: sticky !important;
+    top: 56px !important;
+    z-index: 12 !important;
+    width: 100%;
+    gap: .2rem;
+  }
+  .pos-workspace .pos-checkout-steps button {
+    flex: 1 1 0;
+    min-width: 0 !important;
+    padding-inline: .2rem !important;
+    overflow: hidden;
+  }
+  .pos-workspace .pos-checkout-steps button > * {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  /* Search icon and input text must have separate, predictable space. */
+  .pos-workspace .pos-barcode-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 48px;
+    gap: .5rem !important;
+    align-items: center;
+  }
+  .pos-workspace .pos-barcode-row > div {
+    position: relative !important;
+    width: 100%;
+    min-width: 0 !important;
+    grid-column: 1;
+  }
+  .pos-workspace .pos-barcode-row > div > svg {
+    z-index: 1;
+    left: .8rem !important;
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+  .pos-workspace .pos-barcode-row input {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    padding-left: 2.8rem !important;
+    padding-right: .65rem !important;
+    font-size: .9rem !important;
+    line-height: 1.25;
+  }
+  .pos-workspace .pos-barcode-row > button[type="submit"] {
+    grid-column: 2;
+    grid-row: 1;
+    width: 48px;
+    min-width: 48px;
+  }
+  .pos-workspace .pos-barcode-row > button[type="button"] {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  /* Product cards: stock and actions stack instead of competing for width. */
+  .pos-workspace .pos-product-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: stretch;
+    gap: .6rem !important;
+  }
+  .pos-workspace .pos-product-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .pos-workspace .pos-product-card > img,
+  .pos-workspace .pos-product-card [role="img"] {
+    width: 100%;
+    max-width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+  }
+  .pos-workspace .pos-product-card > div:last-child {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 0;
+    gap: .55rem !important;
+    padding: .6rem !important;
+  }
+  .pos-workspace .pos-product-card h3 {
+    min-height: 2.35rem;
+    overflow-wrap: anywhere;
+    font-size: .78rem !important;
+    line-height: 1.25;
+  }
+  .pos-workspace .pos-product-card .flex.items-center.gap-2:has(> label[aria-label^="Select"]) {
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr);
+    gap: .45rem !important;
+    width: 100%;
+  }
+  .pos-workspace .pos-product-card label[aria-label^="Select"] {
+    display: grid !important;
+    grid-template-columns: 16px minmax(0,1fr);
+    align-items: center;
+    gap: .3rem .45rem !important;
+    width: 100%;
+    min-width: 0;
+    min-height: 0 !important;
+    padding: .45rem !important;
+    border-radius: .65rem !important;
+    white-space: normal;
+  }
+  .pos-workspace .pos-product-card label[aria-label^="Select"] > span:last-child {
+    grid-column: 1 / -1;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: .68rem;
+    line-height: 1.2;
+  }
+  .pos-workspace .pos-product-card .flex.items-center.gap-2:has(> label[aria-label^="Select"]) > button {
+    width: 100%;
+    min-height: 2.35rem;
+    height: auto;
+    white-space: nowrap;
+  }
+  .pos-workspace .pos-product-card select {
+    width: 100%;
+    min-width: 0;
+  }
+  .pos-workspace .pos-product-card .pos-product-stock {
+    overflow-wrap: anywhere;
+  }
+
+  /* Customer and checkout forms use a single readable column on phones. */
+  .pos-workspace .pos-checkout-details .pos-checkout-fields,
+  .pos-workspace .pos-checkout-details .pos-payment-row {
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) !important;
+    gap: .75rem !important;
+    width: 100%;
+  }
+  .pos-workspace .pos-checkout-details label,
+  .pos-workspace .pos-checkout-details .pos-checkout-fields > *,
+  .pos-workspace .pos-checkout-details input,
+  .pos-workspace .pos-checkout-details select,
+  .pos-workspace .pos-payment-collection,
+  .pos-workspace .pos-payment-collection > * {
+    width: 100%;
+    min-width: 0 !important;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .pos-workspace .pos-checkout-details input,
+  .pos-workspace .pos-checkout-details select {
+    min-height: 44px !important;
+    height: auto !important;
+    padding: .65rem .75rem !important;
+    font-size: 16px !important;
+  }
+  .pos-workspace .pos-payment-collection {
+    display: block;
+    overflow: visible;
+  }
+  .pos-workspace .pos-payment-row > * {
+    grid-column: 1 !important;
+    width: 100%;
+    min-width: 0 !important;
+  }
+
+  /* Keep the sticky action bar above the app's bottom navigation, with
+     enough document space that it never covers the final form controls. */
+  .pos-workspace .pos-checkout-footer-app,
+  .pos-workspace .pos-checkout-footer-standalone {
+    bottom: calc(5.25rem + env(safe-area-inset-bottom)) !important;
+    z-index: 30 !important;
+    left: 0;
+    right: 0;
+  }
+  .pos-workspace .pos-checkout-footer {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .pos-workspace .pos-checkout-footer-inner {
+    grid-template-columns: minmax(0,1fr) auto !important;
+    gap: .45rem !important;
+    align-items: center;
+  }
+  .pos-workspace .pos-checkout-footer-inner > div:first-child,
+  .pos-workspace .pos-checkout-footer-inner > div:last-child {
+    min-width: 0;
+  }
+  .pos-workspace .pos-checkout-footer-inner > div:last-child button {
+    min-height: 42px;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
