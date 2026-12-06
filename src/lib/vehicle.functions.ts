@@ -33,7 +33,7 @@ async function loadAllVehicleActivity(client: SupabaseClient, businessId: string
 export const getVehicleWorkspace = createServerFn({ method: 'GET' })
   .middleware([requireSupabaseAuth]).inputValidator(businessInput)
   .handler(async ({ data, context }) => {
-    const [branches, vehicles, drivers, logs, loans, payments, accountingLinks, loanAccountingLinks, postingRole] = await Promise.all([
+    const [branches, vehicles, drivers, logs, loans, payments, accountingLinks, loanAccountingLinks, serviceSchedules, postingRole] = await Promise.all([
       db(context.supabase).from('branches').select('id,name').eq('business_id',data.businessId).eq('is_active',true).order('name'),
       db(context.supabase).from('vehicle_records').select('id,branch_id,registration_number,make_model,vehicle_type,energy_type,purchase_date,opening_odometer,current_odometer,status,notes,created_at').eq('business_id',data.businessId).order('registration_number'),
       db(context.supabase).from('vehicle_drivers').select('id,full_name,phone,licence_number,licence_expiry,notes,status').eq('business_id',data.businessId).order('full_name'),
@@ -42,9 +42,10 @@ export const getVehicleWorkspace = createServerFn({ method: 'GET' })
       db(context.supabase).from('vehicle_loan_payments').select('id,loan_id,payment_date,amount,principal_component,interest_component,reference,notes,updated_at,record_status,voided_at,voided_by').eq('business_id',data.businessId).order('payment_date',{ascending:false}).limit(300),
       db(context.supabase).from('vehicle_accounting_links').select('activity_id,voucher_id').eq('business_id',data.businessId),
       db(context.supabase).from('vehicle_loan_accounting_links').select('source_kind,source_id,voucher_id,payment_account_id').eq('business_id',data.businessId),
+      db(context.supabase).from('vehicle_service_schedules').select('id,vehicle_id,branch_id,service_name,last_service_date,last_service_odometer,due_date,due_odometer,interval_days,interval_km,notes,created_at').eq('business_id',data.businessId).order('created_at',{ascending:false}),
       db(context.supabase).rpc('has_business_role',{_business_id:data.businessId,_min_role:'accountant'}),
     ]);
-    const error = [branches,vehicles,drivers,logs,loans,payments,accountingLinks,loanAccountingLinks].find(x=>x.error);
+    const error = [branches,vehicles,drivers,logs,loans,payments,accountingLinks,loanAccountingLinks,serviceSchedules].find(x=>x.error);
     if (error?.error) fail('Vehicle Management data could not be loaded. Check your business permissions.',error.error);
     const [approvalResult,financialApprovalResult]=await Promise.all([
       context.supabase.rpc('list_vehicle_record_change_requests',{_business_id:data.businessId}),
@@ -54,7 +55,7 @@ export const getVehicleWorkspace = createServerFn({ method: 'GET' })
     if(financialApprovalResult.error)fail('Vehicle financial approval requests could not be loaded. Check vehicle view access.',financialApprovalResult.error);
     const accountResult=postingRole.data===true?await context.supabase.rpc('account_balances',{_business:data.businessId}):null;
     if(accountResult?.error)fail('Payment accounts could not be loaded for vehicle posting.',accountResult.error);
-    return { userId:context.userId, branches:branches.data??[], vehicles:vehicles.data??[], drivers:drivers.data??[], logs:logs.data??[], loans:loans.data??[], payments:payments.data??[], accountingLinks:accountingLinks.data??[], loanAccountingLinks:loanAccountingLinks.data??[], approvalRequests:approvalResult.data??[], financialApprovalRequests:financialApprovalResult.data??[], canPostAccounting:postingRole.data===true, paymentAccounts:accountResult?.data?.accounts??[] };
+    return { userId:context.userId, branches:branches.data??[], vehicles:vehicles.data??[], drivers:drivers.data??[], logs:logs.data??[], loans:loans.data??[], payments:payments.data??[], accountingLinks:accountingLinks.data??[], loanAccountingLinks:loanAccountingLinks.data??[], serviceSchedules:serviceSchedules.data??[], approvalRequests:approvalResult.data??[], financialApprovalRequests:financialApprovalResult.data??[], canPostAccounting:postingRole.data===true, paymentAccounts:accountResult?.data?.accounts??[] };
   });
 
 const vehicleInput = z.object({
@@ -165,4 +166,28 @@ export const executeVehicleFinancialRecordChange=createServerFn({method:'POST'})
     });
     if(error||!executionId)fail('Approved vehicle financial change could not be executed. Verify that the source is unposted and unchanged.',error??undefined);
     return {executionId:executionId as string};
+  });
+
+const serviceScheduleInput=z.object({
+  businessId:id,vehicleId:id,serviceName:z.string().trim().min(2).max(80),
+  lastServiceDate:day.nullable().optional(),lastServiceOdometer:z.number().finite().min(0).max(99999999).nullable().optional(),
+  dueDate:day.nullable().optional(),dueOdometer:z.number().finite().min(0).max(99999999).nullable().optional(),
+  intervalDays:z.number().int().min(1).max(3650).nullable().optional(),
+  intervalKm:z.number().finite().min(1).max(1000000).nullable().optional(),notes:z.string().max(1000).nullable().optional(),
+}).refine(v=>!!v.dueDate||v.dueOdometer!=null,{message:'Set at least a due date or due odometer.'});
+export const saveVehicleServiceSchedule=createServerFn({method:'POST'})
+  .middleware([requireSupabaseAuth]).inputValidator(serviceScheduleInput)
+  .handler(async({data,context})=>{
+    const {data:vehicle,error:vehicleError}=await context.supabase.from('vehicle_records')
+      .select('branch_id').eq('business_id',data.businessId).eq('id',data.vehicleId).maybeSingle();
+    if(vehicleError||!vehicle)fail('Vehicle not found or not accessible.',vehicleError??undefined);
+    const {data:row,error}=await context.supabase.from('vehicle_service_schedules').insert({
+      business_id:data.businessId,branch_id:vehicle.branch_id,vehicle_id:data.vehicleId,
+      service_name:data.serviceName,last_service_date:data.lastServiceDate||null,
+      last_service_odometer:data.lastServiceOdometer??null,due_date:data.dueDate||null,
+      due_odometer:data.dueOdometer??null,interval_days:data.intervalDays??null,
+      interval_km:data.intervalKm??null,notes:data.notes||null,created_by:context.userId,
+    }).select('id').single();
+    if(error||!row)fail('Vehicle service reminder could not be saved. Check vehicle create permission and branch access.',error??undefined);
+    return {id:row.id as string};
   });
