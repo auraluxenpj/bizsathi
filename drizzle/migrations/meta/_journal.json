@@ -743,6 +743,13 @@
       "when": 1796470000000,
       "tag": "0199_hr_email_only_acceptance",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1796553600000,
+      "tag": "0200_vehicle_service_schedules",
+      "breakpoints": true
     }
   ]
 }
