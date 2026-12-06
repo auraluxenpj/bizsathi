@@ -6,16 +6,20 @@ type Tab = { to: string; label: string; icon: LucideIcon; match: string[]; permi
 
 const home: Tab = { to: '/dashboard', label: 'Home', icon: Home, match: ['/dashboard'] };
 const pos: Tab = { to: '/pos', label: 'Billing', icon: ShoppingCart, match: ['/pos'], permission: 'sales.create' };
-const parties: Tab = { to: '/parties', label: 'Customers', icon: Users, match: ['/parties', '/contacts'], permission: 'customers.view' };
-const transactions: Tab = { to: '/transactions', label: 'Activity', icon: ClipboardList, match: ['/transactions'], permission: 'reports.view' };
+const parties: Tab = { to: '/parties', label: 'Parties', icon: Users, match: ['/parties', '/contacts'], permission: 'customers.view' };
+const transactions: Tab = { to: '/transactions', label: 'Transactions', icon: ClipboardList, match: ['/transactions'], permission: 'reports.view' };
+const inventory: Tab = { to: '/products', label: 'Inventory', icon: Package, match: ['/products', '/categories'], permission: 'inventory.view' };
+const businessInventory: Tab = { ...inventory, match: [...inventory.match, '/inventory'] };
 const more: Tab = { to: '/more', label: 'More', icon: LayoutGrid, match: ['/more'] };
 
 /** Each role gets only the destinations intended for its workspace. Permissions still gate every restricted tab. */
 const tabsByKind: Record<DashboardKind, Tab[]> = {
-  business: [home, pos, transactions, parties, more],
+  // Keep the five most-used business areas visible, using familiar accounting terms.
+  // Billing remains available from the dashboard's Quick Billing action and More menu.
+  business: [home, transactions, parties, businessInventory, more],
   // Billing staff are limited to the terminal; a one-item tab bar would only repeat the current destination.
   cashier: [pos],
-  stock: [home, { to: '/inventory', label: 'Stock', icon: Archive, match: ['/inventory'], permission: 'inventory.view' }, { to: '/products', label: 'Products', icon: Package, match: ['/products', '/categories'], permission: 'inventory.view' }, { to: '/purchases', label: 'Purchases', icon: Truck, match: ['/purchases', '/purchase-orders'], permission: 'purchases.view' }, more],
+  stock: [home, { to: '/inventory', label: 'Stock', icon: Archive, match: ['/inventory'], permission: 'inventory.view' }, inventory, { to: '/purchases', label: 'Purchases', icon: Truck, match: ['/purchases', '/purchase-orders'], permission: 'purchases.view' }, more],
   entry: [home, { to: '/sales', label: 'Sales', icon: Receipt, match: ['/sales'], permission: 'sales.view' }, transactions, { to: '/purchases', label: 'Purchases', icon: Truck, match: ['/purchases'], permission: 'purchases.view' }, more],
 };
 
