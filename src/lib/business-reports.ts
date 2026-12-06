@@ -257,22 +257,29 @@ export function buildBusinessReport(s:BusinessSnapshot,f:ReportInput,docLines:Do
  if(f.view==='discounts'){
   const parents=new Map(docsIn.map(d=>[d.id,d]));
   const parties=new Map(s.parties.map(p=>[p.id,p.name]));
-  const rows:ReportRow[]=[];
+  const grouped=new Map<string,{partyName:string;sales:Decimal;purchases:Decimal}>();
   for(const doc of docLines){
    const parent=parents.get(doc.id);
    if(!parent||!['sale','purchase','sale_return','purchase_return'].includes(doc.kind)||doc.document_date<f.from||doc.document_date>f.to)continue;
+   if(f.userId&&parent.actor_id!==f.userId)continue;
    const sign=doc.kind.endsWith('_return')?-1:1;
+   const partyId=parent.party_id??'';
+   const partyName=parties.get(partyId)||'Walk-in / unassigned';
+   const key=partyId||'unassigned';
+   const current=grouped.get(key)??{partyName,sales:new Decimal(0),purchases:new Decimal(0)};
    for(const raw of Array.isArray(doc.lines)?doc.lines:[]){
     if(!raw||typeof raw!=='object')continue;
-    const line=raw as {variantId?:string;quantity?:number;price?:number;discount?:number};
+    const line=raw as {discount?:number};
     const discount=new Decimal(line.discount??0).times(sign);
-    if(discount.isZero())continue;
-    const variant=s.variants.find(v=>v.id===line.variantId);
-    if(f.userId&&parent.actor_id!==f.userId)continue;
-    rows.push({Date:doc.document_date,Reference:parent.reference,Type:doc.kind.startsWith('sale')?'Sales discount':'Purchase discount',Party:parties.get(parent.party_id??'')??'Walk-in / unassigned',Product:variant?.name??line.variantId??'Unknown item',SKU:variant?.sku??'',Quantity:String(line.quantity??0),'Gross amount':D(new Decimal(line.quantity??0).times(line.price??0).times(sign)),'Discount amount':D(discount),'Net after discount':D(new Decimal(line.quantity??0).times(line.price??0).minus(line.discount??0).times(sign)),'Posted by':actor(parent.actor_id),'Source type':'document','Source ID':doc.id,'Document ID':doc.id});
+    if(doc.kind.startsWith('sale'))current.sales=current.sales.plus(discount);
+    else current.purchases=current.purchases.plus(discount);
    }
+   grouped.set(key,current);
   }
-  return done(rows,'Confirmed invoice-line discounts only. Sales and purchase returns reverse the original discount. Loyalty redemption is included within the recorded line discount and is not double-counted.');
+  const rows:ReportRow[]=[...grouped.values()].map(value=>({'Party Name':value.partyName,'Total Sales Discount':D(value.sales),'Total Purchase Discount':D(value.purchases)}))
+   .filter(row=>!new Decimal(row['Total Sales Discount']).isZero()||!new Decimal(row['Total Purchase Discount']).isZero())
+   .sort((a,b)=>String(a['Party Name']).localeCompare(String(b['Party Name'])));
+  return done(rows,'Confirmed invoice-line discounts grouped by party. Sales and purchase returns reverse the original discount. Loyalty redemption is included within the recorded line discount and is not double-counted.');
  }
  if(f.view==='profit'){
   const reconciliation=reconcileInventoryCost(s,f,costEvents);
