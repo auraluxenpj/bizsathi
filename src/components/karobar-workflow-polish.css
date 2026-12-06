@@ -4503,3 +4503,124 @@
   .app-workspace .voucher-history-table tbody tr,
   .app-workspace .cash-bank-account-row { transition: none; }
 }
+
+
+/* Release 65: Reports workspace — presentation-only hierarchy and readability. */
+.app-workspace .reports-hub-header,
+.app-workspace .reports-guide,
+.app-workspace .reports-hub-filters,
+.app-workspace .accounting-report-header,
+.app-workspace .accounting-report-filters,
+.app-workspace .accounting-report-notice,
+.app-workspace .report-table-wrap,
+.app-workspace .report-summary {
+  border-color: #e8e6e1;
+  border-radius: 15px;
+  box-shadow: 0 7px 22px -20px rgb(38 67 55 / 24%);
+}
+.app-workspace .reports-hub-header,
+.app-workspace .accounting-report-header {
+  background: linear-gradient(120deg, #fff 0%, #fbfaf6 100%);
+}
+.app-workspace .reports-hub-group-heading {
+  padding-left: .8rem;
+  border-left: 3px solid #36c39c;
+}
+.app-workspace .reports-hub-group-heading h2 { color: #263b33; }
+.dark .app-workspace .reports-hub-group-heading h2 { color: #e8f2ed; }
+.app-workspace .report-link-card {
+  border-color: #e8e6e1;
+  background: linear-gradient(145deg, #fff 0%, #fbfaf7 100%);
+  box-shadow: 0 6px 20px -19px rgb(30 75 57 / 30%);
+}
+.app-workspace .report-link-card:hover {
+  border-color: #8bd9bf;
+  background: #f5fcf8;
+}
+.dark .app-workspace .report-link-card {
+  border-color: #34473f;
+  background: linear-gradient(145deg, #202d28 0%, #26352f 100%);
+}
+.dark .app-workspace .report-link-card:hover { background: #2b4037; border-color: #4e9b7d; }
+.app-workspace .report-link-card:focus-visible,
+.app-workspace .accounting-reports button:focus-visible,
+.app-workspace .reports-hub button:focus-visible {
+  outline: 2px solid #36c39c;
+  outline-offset: 2px;
+}
+.app-workspace .reports-guide { background: #fff; }
+.dark .app-workspace .reports-guide { background: #202d28; }
+.app-workspace .reports-hub-filters,
+.app-workspace .accounting-report-filters {
+  background: #fff;
+}
+.dark .app-workspace .reports-hub-filters,
+.dark .app-workspace .accounting-report-filters { background: #202d28; }
+.app-workspace .accounting-report-results-head {
+  gap: 1rem;
+  border-bottom: 1px solid #e8e6e1;
+}
+.app-workspace .accounting-report-notice {
+  margin-top: .75rem;
+  padding: .9rem 1rem;
+  background: #f7faf8;
+}
+.dark .app-workspace .accounting-report-notice {
+  border-color: #34473f;
+  background: #26352f;
+}
+.app-workspace .report-table-wrap {
+  overflow: auto;
+  background: #fff;
+}
+.dark .app-workspace .report-table-wrap { background: #202d28; }
+.app-workspace .report-table { border-collapse: separate; border-spacing: 0; }
+.app-workspace .report-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f0f7f3;
+}
+.app-workspace .report-table th {
+  color: #476257;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+.dark .app-workspace .report-table thead { background: #2b4037; }
+.dark .app-workspace .report-table th { color: #c5ddd1; }
+.app-workspace .report-table tbody tr { transition: background-color .14s ease; }
+.app-workspace .report-table tbody tr:hover { background: #f5faf7; }
+.dark .app-workspace .report-table tbody tr:hover { background: #293a33; }
+.app-workspace .report-table td,
+.app-workspace .report-table th { border-color: #eceeea; }
+.dark .app-workspace .report-table td,
+.dark .app-workspace .report-table th { border-color: #34473f; }
+.app-workspace .report-summary { overflow: hidden; background: #fff; }
+.dark .app-workspace .report-summary { background: #202d28; }
+.app-workspace .report-summary-total {
+  background: #edf8f2;
+  color: #176b4c;
+}
+.dark .app-workspace .report-summary-total { background: #2a4438; color: #a6e2c5; }
+.app-workspace .accounting-reports input[type="date"] {
+  min-height: 40px;
+  border-color: #dedfd9;
+  border-radius: 9px;
+}
+.app-workspace .accounting-reports input[type="checkbox"] { accent-color: #00b382; }
+@media (max-width: 767px) {
+  .app-workspace .reports-hub-header,
+  .app-workspace .accounting-report-header { align-items: flex-start; }
+  .app-workspace .accounting-report-results-head { align-items: flex-start; }
+  .app-workspace .accounting-report-results-head > div:last-child {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .app-workspace .accounting-report-results-head > div:last-child button { flex: 1 1 5rem; }
+  .app-workspace .report-table-wrap { max-height: 68dvh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-workspace .report-link-card,
+  .app-workspace .report-table tbody tr { transition: none; }
+}
