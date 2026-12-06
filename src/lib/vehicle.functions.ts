@@ -49,10 +49,12 @@ export const getVehicleWorkspace = createServerFn({ method: 'GET' })
     if (error?.error) fail('Vehicle Management data could not be loaded. Check your business permissions.',error.error);
     const [approvalResult,financialApprovalResult,serviceApprovalResult]=await Promise.all([
       context.supabase.rpc('list_vehicle_record_change_requests',{_business_id:data.businessId}),
-      context.supabase.rpc('list_vehicle_financial_record_change_requests',{_business_id:data.businessId}),\n      context.supabase.rpc('list_vehicle_service_schedule_change_requests',{_business_id:data.businessId}),
+      context.supabase.rpc('list_vehicle_financial_record_change_requests',{_business_id:data.businessId}),
+      context.supabase.rpc('list_vehicle_service_schedule_change_requests',{_business_id:data.businessId}),
     ]);
     if(approvalResult.error)fail('Vehicle approval requests could not be loaded. Check vehicle view access.',approvalResult.error);
-    if(financialApprovalResult.error)fail('Vehicle financial approval requests could not be loaded. Check vehicle view access.',financialApprovalResult.error);\n    if(serviceApprovalResult.error)fail('Vehicle service reminder approval requests could not be loaded. Check vehicle view access.',serviceApprovalResult.error);
+    if(financialApprovalResult.error)fail('Vehicle financial approval requests could not be loaded. Check vehicle view access.',financialApprovalResult.error);
+    if(serviceApprovalResult.error)fail('Vehicle service reminder approval requests could not be loaded. Check vehicle view access.',serviceApprovalResult.error);
     const accountResult=postingRole.data===true?await context.supabase.rpc('account_balances',{_business:data.businessId}):null;
     if(accountResult?.error)fail('Payment accounts could not be loaded for vehicle posting.',accountResult.error);
     return { userId:context.userId, branches:branches.data??[], vehicles:vehicles.data??[], drivers:drivers.data??[], logs:logs.data??[], loans:loans.data??[], payments:payments.data??[], accountingLinks:accountingLinks.data??[], loanAccountingLinks:loanAccountingLinks.data??[], serviceSchedules:serviceSchedules.data??[], approvalRequests:approvalResult.data??[], financialApprovalRequests:financialApprovalResult.data??[], serviceApprovalRequests:serviceApprovalResult.data??[], canPostAccounting:postingRole.data===true, paymentAccounts:accountResult?.data?.accounts??[] };
