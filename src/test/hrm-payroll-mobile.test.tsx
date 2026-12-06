@@ -7,8 +7,8 @@ const mocks = vi.hoisted(() => {
   const state: { workspace: Record<string, any> } = { workspace: {} };
   return {
     state,
-    getHrmWorkspace: vi.fn(async () => state.workspace),
-    getHrmReports: vi.fn(async () => ({ branches: [], employees: [], attendance: [], leaveRequests: [], leaveTypes: [], payrollRuns: [], payrollItems: [] })),
+    getHrmWorkspace: vi.fn(async () => ({ data: state.workspace })),
+    getHrmReports: vi.fn(async () => ({ data: { branches: [], employees: [], attendance: [], leaveRequests: [], leaveTypes: [], payrollRuns: [], payrollItems: [] } })),
   };
 });
 
