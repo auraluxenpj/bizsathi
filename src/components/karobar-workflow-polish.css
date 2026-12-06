@@ -1044,10 +1044,25 @@
 .dark .app-workspace .transactions-filter-panel,
 .dark .app-workspace .transactions-summary > article,
 .dark .app-workspace .transactions-search,
-.dark .app-workspace .transactions-list { background: #202b3d; }
-.dark .app-workspace .transactions-type-filters { background: #252d3a; border-color: #39465b; }
-.dark .app-workspace .transactions-row:hover { background: #29364a; }
-.dark .app-workspace .transactions-row { border-color: #39465b; }
+.dark .app-workspace .transactions-list {
+  background: #211E25;
+  border-color: #39343D;
+}
+.dark .app-workspace .transactions-type-filters {
+  background: #29252E;
+  border-color: #39343D;
+}
+.dark .app-workspace .transactions-type-filters button[aria-pressed="true"] {
+  border-color: #397D65 !important;
+  background: #253B32 !important;
+  color: #8BE0BD !important;
+}
+.dark .app-workspace .transactions-row:hover { background: #29252E; }
+.dark .app-workspace .transactions-row { border-color: #39343D; }
+.dark .app-workspace .transactions-workspace :where(button, input, a):focus-visible {
+  outline: 2px solid #36C39C;
+  outline-offset: 2px;
+}
 @media (max-width: 767px) {
   .app-workspace .transactions-summary { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .app-workspace .transactions-summary > article { padding: .75rem; }
