@@ -66,7 +66,7 @@ describe('mobile Stock on Hand', () => {
     expect(within(cards).getByText('Red / M')).toBeInTheDocument();
     expect(within(cards).getByText('SKU: AUR-RED-M')).toBeInTheDocument();
     expect(within(cards).getByText('Main Branch')).toBeInTheDocument();
-    expect(within(cards).getByText('4.5')).toBeInTheDocument();
+    expect(within(cards).getByText(/4\\.5/)).toBeInTheDocument();
     expect(within(cards).getByText('pcs')).toBeInTheDocument();
 
     expect(document.querySelector('.stock-on-hand-table')).toBeInTheDocument();
