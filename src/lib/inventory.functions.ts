@@ -92,12 +92,13 @@ export const editVariant = createServerFn({method:'POST'}).middleware([requireSu
 export const previewUnusedProductSkus=createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).inputValidator(z.object({businessId:z.string().uuid()})).handler(async({data,context})=>{const {data:rows,error}=await context.supabase.rpc('preview_unused_product_skus',{_business_id:data.businessId});if(error)throw new Error('Unused SKU eligibility could not be checked.');return rows??[];});
 export const deleteUnusedProductSkus=createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(z.object({businessId:z.string().uuid(),variantIds:z.array(z.string().uuid()).min(1).max(1000)})).handler(async({data,context})=>{const {data:deleted,error}=await context.supabase.rpc('delete_unused_product_skus',{_business_id:data.businessId,_variant_ids:data.variantIds});if(error)throw new Error(error.message.includes('confirmed sale or sales return')?'At least one selected SKU now has a confirmed sale or sales return. Refresh the preview.':'Selected SKUs could not be archived. Refresh the preview and check administrator access.');return{deleted:Number(deleted??0)};});
 export const saveParty = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(partyInput).handler(async ({data,context})=>{
+ if(data.id) throw new Error('Changes to existing contacts must be submitted for authority approval.');
  const area=data.kind==='customer'?'customers':'suppliers';
- const action=data.id?'edit':'create';
- const {data:allowed,error:accessError}=await context.supabase.rpc('has_permission',{_business:data.businessId,_perm:`${area}.${action}`});
- if(accessError || !allowed) throw new Error(`${data.kind==='customer'?'Customer':'Supplier'} ${action} permission is required.`);
- const {businessId,id,...values}=data; const query=id ? context.supabase.from('parties').update(values).eq('business_id',businessId).eq('id',id) : context.supabase.from('parties').insert({...values,business_id:businessId});
- const {data:saved,error}=await query.select('id').single(); if(error || !saved)throw new Error('Contact could not be saved.');return {ok:true};
+ const {data:allowed,error:accessError}=await context.supabase.rpc('has_permission',{_business:data.businessId,_perm:`${area}.create`});
+ if(accessError || !allowed) throw new Error(`${data.kind==='customer'?'Customer':'Supplier'} create permission is required.`);
+ const {businessId,...values}=data;
+ const {data:saved,error}=await context.supabase.from('parties').insert({...values,business_id:businessId}).select('id').single();
+ if(error || !saved)throw new Error('Contact could not be created.');return {ok:true};
 });
 export const postStock = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(stockInput).handler(async ({data,context})=>{
  const {unitCost,...request}=data; const {data:id,error}=await context.supabase.rpc('post_stock_request',{_request:{...request,approvedUnitCost:unitCost}});
