@@ -31,7 +31,7 @@ export const routePermission:Record<string,string>={
  '/categories':'categories.view','/contacts':'customers.view','/cash-bank':'accounts.view','/parties':'customers.view',
  '/hrm':'hr.self.view','/pos':'sales.create','/cash-counters':'sales.create','/membership':'customers.view',
  '/credit-reminder':'customers.view','/calculators':'accounts.view','/notebook':'notebook.view','/storefront-collections':'settings.edit',
- '/transactions':'reports.view','/bill-gallery':'features.business_cards','/more':'staff.view',
+ '/transactions':'reports.view','/approvals':'expenses.view','/bill-gallery':'features.business_cards','/more':'staff.view',
 };
 
 /** Resolve route-specific permissions for pages whose data scope is selected by search params. */
