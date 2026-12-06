@@ -102,7 +102,7 @@ DECLARE
   schedule_row public.vehicle_service_schedules%ROWTYPE;
   action_row public.record_change_action_registry%ROWTYPE;
   existing_request public.record_change_requests%ROWTYPE;
-  action_code text;
+  v_action_code text;
   request_id uuid;
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication is required' USING ERRCODE='42501'; END IF;
@@ -123,10 +123,10 @@ BEGIN
     RAISE EXCEPTION 'Active service reminder not found or edit permission denied' USING ERRCODE='42501';
   END IF;
 
-  action_code:=CASE _operation WHEN 'edit' THEN 'vehicle_service_schedule_edit' ELSE 'vehicle_service_schedule_cancel' END;
+  v_action_code:=CASE _operation WHEN 'edit' THEN 'vehicle_service_schedule_edit' ELSE 'vehicle_service_schedule_cancel' END;
   SELECT * INTO action_row FROM public.record_change_action_registry
   WHERE scope_kind='business' AND domain_code='vehicles'
-    AND action_code=request_vehicle_service_schedule_change.action_code
+    AND action_code=v_action_code
     AND operation=_operation AND is_active;
   IF NOT FOUND THEN RAISE EXCEPTION 'Service reminder approval action is not active'; END IF;
 
@@ -311,28 +311,65 @@ AS $function$
 DECLARE
   req public.record_change_requests%ROWTYPE;
   action_row public.record_change_action_registry%ROWTYPE;
+  party_kind text;
   actor_rank smallint;
 BEGIN
   IF auth.uid() IS NULL THEN RETURN false; END IF;
   SELECT * INTO req FROM public.record_change_requests WHERE id=_request_id;
-  IF NOT FOUND OR req.scope_kind<>'business' THEN RETURN false; END IF;
-  actor_rank:=COALESCE(public.business_role_rank(req.business_id,auth.uid()),0);
-  IF actor_rank<=0 OR (req.requested_by<>auth.uid() AND actor_rank<50)
-     OR req.branch_id IS NULL OR NOT public.can_access_branch(req.business_id,req.branch_id) THEN
+  IF NOT FOUND THEN RETURN false; END IF;
+  IF req.scope_kind='business' THEN
+    actor_rank:=COALESCE(public.business_role_rank(req.business_id,auth.uid()),0);
+    IF actor_rank<=0
+       OR (req.requested_by<>auth.uid() AND actor_rank<50)
+       OR (req.branch_id IS NOT NULL AND NOT public.can_access_branch(req.business_id,req.branch_id)) THEN
+      RETURN false;
+    END IF;
+    SELECT * INTO action_row FROM public.record_change_action_registry WHERE id=req.action_id;
+    IF NOT FOUND THEN RETURN false; END IF;
+    IF action_row.domain_code='parties' THEN
+      SELECT kind INTO party_kind FROM public.parties
+      WHERE id=req.source_record_id AND business_id=req.business_id;
+      IF NOT FOUND THEN RETURN false; END IF;
+      IF party_kind='customer' THEN RETURN public.has_permission(req.business_id,'customers.view'); END IF;
+      IF party_kind='supplier' THEN RETURN public.has_permission(req.business_id,'suppliers.view'); END IF;
+      RETURN false;
+    ELSIF action_row.domain_code='quotations' THEN
+      RETURN public.has_permission(req.business_id,'sales.view')
+        AND public.can_access_branch(req.business_id,req.branch_id);
+    ELSIF action_row.domain_code='vehicles' THEN
+      IF action_row.action_code IN ('vehicle_edit','vehicle_deactivate') THEN
+        RETURN EXISTS (
+          SELECT 1 FROM public.vehicle_records v
+          WHERE v.id=req.source_record_id AND v.business_id=req.business_id
+            AND v.branch_id=req.branch_id
+            AND public.has_permission(req.business_id,'expenses.view')
+            AND public.can_access_branch(req.business_id,v.branch_id)
+        );
+      ELSIF action_row.action_code IN ('driver_edit','driver_deactivate') THEN
+        RETURN req.branch_id IS NULL
+          AND EXISTS (SELECT 1 FROM public.vehicle_drivers d
+            WHERE d.id=req.source_record_id AND d.business_id=req.business_id)
+          AND public.has_permission(req.business_id,'expenses.view');
+      ELSIF action_row.action_code IN ('vehicle_service_schedule_edit','vehicle_service_schedule_cancel') THEN
+        RETURN EXISTS (SELECT 1 FROM public.vehicle_service_schedules s
+          WHERE s.id=req.source_record_id AND s.business_id=req.business_id
+            AND s.branch_id=req.branch_id
+            AND public.has_permission(req.business_id,'expenses.view')
+            AND public.can_access_branch(req.business_id,s.branch_id));
+      END IF;
+      RETURN false;
+    END IF;
     RETURN false;
+  ELSIF req.scope_kind='rental_workspace' THEN
+    IF NOT rental_private.is_member(req.workspace_id) THEN RETURN false; END IF;
+    RETURN req.requested_by=auth.uid()
+      OR rental_private.has_role(req.workspace_id,'accountant');
   END IF;
-  SELECT * INTO action_row FROM public.record_change_action_registry WHERE id=req.action_id;
-  IF NOT FOUND OR action_row.domain_code<>'vehicles' THEN RETURN false; END IF;
-  IF action_row.action_code IN ('vehicle_service_schedule_edit','vehicle_service_schedule_cancel') THEN
-    RETURN public.has_permission(req.business_id,'expenses.view')
-      AND EXISTS(SELECT 1 FROM public.vehicle_service_schedules s
-        WHERE s.id=req.source_record_id AND s.business_id=req.business_id
-          AND s.branch_id=req.branch_id);
-  END IF;
-  -- Preserve the existing explicit vehicle/driver and other-domain resolver.
   RETURN false;
 END;
 $function$;
+REVOKE ALL ON FUNCTION public.can_read_record_change_request(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.can_read_record_change_request(uuid) TO authenticated;
 
 REVOKE ALL ON FUNCTION public.guard_vehicle_service_schedule_approved_update() FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON FUNCTION public.request_vehicle_service_schedule_change(uuid,uuid,text,jsonb,text,text) FROM PUBLIC,anon;
