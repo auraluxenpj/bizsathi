@@ -135,6 +135,7 @@ jobs:
             supabase/tests/voucher_isolation.sql \
             supabase/tests/other_income_vouchers.sql \
             supabase/tests/vehicle_accounting_integration.sql \
+            supabase/tests/vehicle_trip_details.sql \
             supabase/tests/vehicle_record_change_approval.sql \
             supabase/tests/vehicle_record_change_approval_flow.sql \
             supabase/tests/vehicle_financial_record_change_approval.sql \
